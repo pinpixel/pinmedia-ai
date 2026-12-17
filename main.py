@@ -3,7 +3,7 @@
 top-up manual (admin), generate video/gambar via fal.ai bila FAL_KEY tersedia.
 Token & kunci dibaca dari environment, tidak pernah ditulis di kode."""
 import os, json, sqlite3, time, urllib.request, threading, requests, re as _re_harga
-import katalog, dompet, pembayaran, fitur, email_otp, email_guard, hashlib as _hashlib_idem, uuid as _uuid
+import katalog, dompet, pembayaran, fitur, email_otp, email_guard, gudang_prompt, hashlib as _hashlib_idem, uuid as _uuid
 SESI = requests.Session()
 
 def _bersihkan_nilai_env(kunci, nilai):
@@ -4909,6 +4909,10 @@ class Handler(BaseHTTPRequestHandler):
         elif u.path in ("/api/web/catalog", "/api/web/models"):
             self._json(200, {"models": _katalog_publik(),
                              "karakter": _katalog_karakter()})
+        elif u.path == "/api/web/gudang-prompt":
+            # Guest boleh melihat/menyalin prompt; generate wajib login.
+            self._json(200, gudang_prompt.publik(),
+                       {"Cache-Control": "public, max-age=3600"})
         elif u.path == "/api/web/motion/options":
             # Guest boleh melihat template/gaya & harga; buat naskah
             # dan render tetap wajib login.

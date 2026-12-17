@@ -876,6 +876,16 @@ textarea.pm-input{min-height:0}
 .pm-ref-stat{display:flex;gap:18px;flex-wrap:wrap;font-size:.86rem;color:#cdbd9d;margin-top:10px}
 .pm-ref-stat b{color:#f3ecdd;word-break:break-all}
 @media(max-width:560px){.pm-tool-grid{grid-template-columns:1fr 1fr}}
+/* Gudang Prompt: kartu prompt ratusan, font kecil ringkas */
+.pm-gudang-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.pm-gudang-kartu{background:#16130e;border:1px solid #2c2619;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.pm-gudang-kartu b{font-size:.86rem;line-height:1.3}
+.pm-gudang-meta{color:#c9a45c;font-size:.72rem;font-weight:700;letter-spacing:.02em}
+.pm-gudang-isi{color:#b7a888;font-size:.78rem;line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;flex:1}
+.pm-gudang-aksi{display:flex;gap:6px}
+.pm-gudang-aksi .pm-btn,.pm-gudang-aksi .pm-btn2{flex:1;padding:7px 8px;font-size:.78rem;border-radius:10px}
+.pm-gudang-lebih{align-self:center}
+@media(max-width:560px){.pm-gudang-grid{grid-template-columns:1fr}}
 </style>
 <div class="pm-top">
 <button type="button" class="pm-app-burger" id="pmAppBurger" aria-label="Buka menu" aria-expanded="false"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -1456,12 +1466,15 @@ textarea.pm-input{min-height:0}
 <div data-panel="gudang" data-page="gudang-prompt" role="region" aria-label="Halaman Gudang Prompt" style="display:none">
 <div class="pm-tool">
 <div class="pm-card pm-mg-hero"><h3>Gudang Prompt</h3>
-<p>Prompt siap pakai per kategori. Cari atau saring, klik kartu untuk mengisi Studio Kreasi — gratis dilihat Guest, generate setelah masuk.</p></div>
+<p>Ratusan prompt siap pakai bahasa Indonesia &amp; Inggris: gambar, video, motion, karakter, produk, iklan, faceless, musik. Cari, saring, salin, atau langsung pakai di Studio Kreasi — gratis dilihat Guest, generate setelah masuk.</p></div>
 <div class="pm-card"><div class="pm-tool-grid">
 <label>Cari prompt<input id="pmGudangCari" class="pm-input" type="search" placeholder="Cari judul, kategori, isi prompt…"></label>
-<label>Kategori<select id="pmGudangKategori" class="pm-input"><option value="semua">Semua kategori</option><option value="Produk">Produk</option><option value="Kuliner">Kuliner</option><option value="Karakter">Karakter</option><option value="Alam &amp; Kota">Alam &amp; Kota</option><option value="Bisnis">Bisnis</option><option value="Edukasi">Edukasi</option><option value="Musik">Musik</option><option value="Motion">Motion</option></select></label>
+<label>Kategori<select id="pmGudangKategori" class="pm-input"><option value="semua">Semua kategori</option><option value="Gambar">Gambar</option><option value="Video">Video</option><option value="Motion">Motion</option><option value="Karakter">Karakter</option><option value="Produk">Produk</option><option value="Iklan">Iklan</option><option value="Faceless">Faceless</option><option value="Musik">Musik</option></select></label>
+<label>Jenis studio<select id="pmGudangJenis" class="pm-input"><option value="semua">Semua jenis</option><option value="gambar">Gambar</option><option value="video">Video</option><option value="motion">Motion</option><option value="musik">Musik</option></select></label>
+<label>Bahasa prompt<select id="pmGudangBahasa" class="pm-input"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select></label>
 </div><p class="pm-tool-status" id="pmGudangJumlah" role="status"></p></div>
-<div id="pmGudang" class="pm-grid"></div>
+<div id="pmGudang" class="pm-gudang-grid"></div>
+<button type="button" class="pm-btn2 pm-gudang-lebih" id="pmGudangLebih" style="display:none">Tampilkan lebih banyak</button>
 </div>
 </div>
 
@@ -1798,6 +1811,7 @@ if(view==='galeri')muatGaleri();
 if(view==='topup')muatTopup();
 if(view==='devapi')muatApiKeys();
 if(view==='motion')muatMotion();
+if(view==='gudang')muatGudang();
 }
 document.querySelectorAll('.pm-menu[data-view]').forEach(function(b){b.onclick=function(){buka(b.dataset.view)}});
 document.querySelectorAll('[data-goto]').forEach(function(b){b.onclick=function(){buka(b.dataset.goto)}});
@@ -2380,33 +2394,58 @@ var r=await fetch('/api/web/admin/merge-users',{method:'POST',headers:H,body:JSO
 var d2=await r.json();if(!r.ok){alert(d2.error||'Penggabungan gagal.');return}
 alert('Akun tergabung. Saldo uid '+tujuan+': '+fmt(d2.saldo)+' kredit.');muatAdmin();muat();};});
 }
-var PROMPTS=[
-['Video produk sinematik','video','Video produk sinematik, pencahayaan studio lembut, kamera bergerak perlahan mengelilingi produk, latar bersih elegan, detail tajam','Produk'],
-['Foto produk premium','gambar','Foto produk premium di atas permukaan marmer, cahaya jendela lembut, bayangan halus, komposisi minimalis mewah','Produk'],
-['Unboxing produk UMKM','video','Video unboxing produk UMKM vertikal, tangan membuka kemasan perlahan, close-up tekstur produk, cahaya jendela hangat, teks harga muncul di akhir','Produk'],
-['Kuliner menggugah','video','Video kuliner close-up, uap mengepul, saus dituang perlahan, cahaya hangat, sangat menggugah selera','Kuliner'],
-['Foto menu restoran','gambar','Foto menu restoran dari atas, piring utama di tengah, properti kayu dan daun segar, cahaya alami, warna makanan kaya','Kuliner'],
-['Potret karakter','gambar','Potret karakter detail tinggi, ekspresi percaya diri, pencahayaan Rembrandt, latar studio gelap elegan','Karakter'],
-['Karakter anime berjalan','video','Karakter anime berjalan di jalan kota saat senja, rambut tertiup angin, kamera mengikuti dari samping, warna hangat','Karakter'],
-['Kota masa depan','video','Kota masa depan saat senja, kendaraan terbang, lampu neon hangat, kamera drone menyusuri jalan, sinematik','Alam & Kota'],
-['Pemandangan alam','gambar','Pemandangan pegunungan saat fajar, kabut tipis di lembah, cahaya emas pertama, fotografi alam profesional','Alam & Kota'],
-['Iklan jasa lokal','video','Video iklan jasa lokal 15 detik, pemilik usaha tersenyum melayani pelanggan, teks layanan dan nomor kontak muncul bersih di akhir','Bisnis'],
-['Poster promo toko','gambar','Poster promo toko modern, produk hero di tengah, ruang kosong untuk teks diskon di atas, warna kontras cerah','Bisnis'],
-['Fakta sains faceless','video','Video faceless vertikal fakta sains, animasi ilustrasi bergerak, teks besar per poin, transisi cepat, tanpa wajah','Edukasi'],
-['Infografis belajar','gambar','Infografis edukasi bersih, ikon flat berwarna lembut, judul besar di atas, tiga poin berurutan dengan ruang teks lega','Edukasi'],
-['Jingle produk ceria','musik','Jingle pop ceria 30 detik tentang produk lokal, vokal perempuan bahasa Indonesia, hook mudah diingat, beat ringan','Musik'],
-['Lo-fi untuk belajar','musik','Musik lo-fi instrumental santai, piano lembut dan vinyl crackle, tempo pelan, cocok untuk belajar dan bekerja','Musik'],
-['Logo motion elegan','motion','Motion grafis logo elegan, garis emas menggambar logo di latar hitam hangat, partikel halus, teks nama brand muncul per huruf','Motion'],
-['Teks promo bergerak','motion','Motion grafis teks promo, kata besar muncul per kata mengikuti beat, kartu harga meluncur masuk, latar gradasi gelap','Motion']];
-function renderGudang(){var q=(el('pmGudangCari').value||'').toLowerCase(),kat=el('pmGudangKategori').value;
-var daftar=PROMPTS.map(function(p,i){return {p:p,i:i}}).filter(function(x){
-return (kat==='semua'||x.p[3]===kat)&&(!q||(x.p[0]+' '+x.p[1]+' '+x.p[3]+' '+x.p[2]).toLowerCase().indexOf(q)>=0)});
-el('pmGudangJumlah').textContent=daftar.length+' dari '+PROMPTS.length+' prompt'+(kat!=='semua'?' · kategori '+kat:'')+(q?' · pencarian "'+el('pmGudangCari').value+'"':'');
-el('pmGudang').innerHTML=daftar.length?daftar.map(function(x){return '<button type="button" class="pm-model" data-gudang="'+x.i+'"><b>'+esc(x.p[0])+'</b><br><small>'+esc(x.p[3])+' · '+esc(x.p[1])+' · klik untuk pakai</small></button>'}).join(''):'<p class="pm-sub">Tidak ada prompt yang cocok. Coba kata atau kategori lain.</p>';
-document.querySelectorAll('[data-gudang]').forEach(function(b){b.onclick=function(){var p=PROMPTS[+b.dataset.gudang];keStudio(p[2],p[1]);}});}
-el('pmGudangCari').oninput=renderGudang;
-el('pmGudangKategori').onchange=renderGudang;
-renderGudang();
+/* Gudang Prompt: ratusan prompt dwibahasa dimuat sekali dari server
+   (guest boleh lihat/salin; generate tetap wajib login di Studio). */
+var gudangData=null,gudangMemuat=false,gudangTampil=60;
+function gudangBahasa(){return el('pmGudangBahasa').value==='en'?'en':'id'}
+function muatGudang(){
+if(gudangData){renderGudang();return}
+if(gudangMemuat)return;
+gudangMemuat=true;
+el('pmGudangJumlah').textContent='Memuat gudang prompt…';
+fetch('/api/web/gudang-prompt').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+.then(function(d){gudangData=(d&&d.prompts)||[];gudangMemuat=false;renderGudang()})
+.catch(function(){gudangMemuat=false;
+el('pmGudangJumlah').textContent='Gudang prompt gagal dimuat. Cek koneksi lalu buka lagi menu ini.';
+el('pmGudang').innerHTML='';el('pmGudangLebih').style.display='none'});}
+function renderGudang(){
+if(!gudangData)return;
+var q=(el('pmGudangCari').value||'').toLowerCase().trim(),
+kat=el('pmGudangKategori').value,jenis=el('pmGudangJenis').value,bhs=gudangBahasa();
+var daftar=gudangData.map(function(p,i){return{p:p,i:i}}).filter(function(x){
+var p=x.p;
+if(kat!=='semua'&&p.kategori!==kat)return false;
+if(jenis!=='semua'&&p.jenis!==jenis)return false;
+if(!q)return true;
+return (p.judul+' '+p.judul_en+' '+p.kategori+' '+p.jenis+' '+p.id+' '+p.en).toLowerCase().indexOf(q)>=0});
+var tampil=daftar.slice(0,gudangTampil);
+el('pmGudangJumlah').textContent=daftar.length+' dari '+gudangData.length+' prompt'
++(kat!=='semua'?' · kategori '+kat:'')+(jenis!=='semua'?' · jenis '+jenis:'')
++' · bahasa '+(bhs==='en'?'English':'Indonesia')
++(q?' · pencarian "'+el('pmGudangCari').value+'"':'')
++(daftar.length>tampil.length?' · menampilkan '+tampil.length+' pertama':'');
+el('pmGudang').innerHTML=tampil.length?tampil.map(function(x){
+var p=x.p;
+return '<div class="pm-gudang-kartu"><b>'+esc(bhs==='en'?p.judul_en:p.judul)+'</b>'
++'<span class="pm-gudang-meta">'+esc(p.kategori)+' · '+esc(p.jenis)+(p.rasio?' · '+esc(p.rasio):'')+'</span>'
++'<p class="pm-gudang-isi">'+esc(p[bhs])+'</p>'
++'<div class="pm-gudang-aksi"><button type="button" class="pm-btn" data-gudang-pakai="'+x.i+'">Pakai di Studio</button>'
++'<button type="button" class="pm-btn2" data-gudang-salin="'+x.i+'">Salin</button></div></div>'}).join('')
+:'<p class="pm-sub">Tidak ada prompt yang cocok. Coba kata, kategori, atau jenis lain.</p>';
+el('pmGudangLebih').style.display=daftar.length>tampil.length?'':'none';
+document.querySelectorAll('[data-gudang-pakai]').forEach(function(b){b.onclick=function(){
+var p=gudangData[+b.dataset.gudangPakai];
+if(p.rasio&&typeof keStudioRasio==='function')keStudioRasio(p[gudangBahasa()],p.jenis,p.rasio);
+else keStudio(p[gudangBahasa()],p.jenis);}});
+document.querySelectorAll('[data-gudang-salin]').forEach(function(b){b.onclick=function(){
+var p=gudangData[+b.dataset.gudangSalin];
+salinTeks(p[gudangBahasa()],el('pmGudangJumlah'),'Prompt "'+(gudangBahasa()==='en'?p.judul_en:p.judul)+'" tersalin.');}});}
+function gudangFilterBaru(){gudangTampil=60;renderGudang()}
+el('pmGudangCari').oninput=gudangFilterBaru;
+el('pmGudangKategori').onchange=gudangFilterBaru;
+el('pmGudangJenis').onchange=gudangFilterBaru;
+el('pmGudangBahasa').onchange=renderGudang;
+el('pmGudangLebih').onclick=function(){gudangTampil+=60;renderGudang()};
 
 /* ===== Studio Karakter ===== */
 var karakterCache=[],karakterAktifId=null,karakterAksi='pembuat',karakterModelKey='g_nb3v17',karakterFotoKedua=null,karakterTools=null,karakterPoll=null;

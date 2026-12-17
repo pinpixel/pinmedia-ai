@@ -153,7 +153,11 @@ belum disamakan dengan web.
   simple elegan mewah pro untuk pemula (landing + dashboard).
 - Jalan di web: Dashboard ringkasan, Studio Kreasi (generate Muller),
   Studio Karakter/Video Faceless/Buat Prompt AI/Gudang Prompt
-  (penyusun prompt -> Studio), Riwayat, Aset Saya, Kreator &
+  (penyusun prompt -> Studio; Gudang Prompt berisi 320 prompt siap
+  pakai dwibahasa Indonesia/Inggris di `gudang_prompt.py` — 40 per
+  kategori Gambar/Video/Motion/Karakter/Produk/Iklan/Faceless/Musik,
+  cari + filter kategori/jenis/bahasa + salin + pakai di Studio,
+  endpoint guest `GET /api/web/gudang-prompt`), Riwayat, Aset Saya, Kreator &
   Afiliasi (poin/tukar/cair), Top up (QRIS bila gateway aktif),
   Daftar Harga Model (katalog Muller standar x1,40 /
   premium x1,30 auto-update,
