@@ -1375,7 +1375,7 @@ def main():
                 c.execute("INSERT OR REPLACE INTO gen_sesi(id,cbkey,tahap,foto) VALUES(?,?,?,?)", (uid, data, "foto1", "")); c.commit()
                 kirim(chat, f"{judul}\n————————————\n🖼 LANGKAH 1/2: FOTO UTAMA / SUMBER\n\n{langkah}\n\nSilakan kirim 1 file Foto (JPG/PNG/WEBP):", [[("📁 Ambil dari Aset Saya","aset")],[("⬅️ Kembali","karakter")]])
             elif data == "saldo":
-                kirim(chat, "🙂 PROFIL SAYA\nKredit, riwayat, aset, gudang prompt, dan akun kamu ada di sini.\n\n🌐 Mau login di web pinmedia.biz.id? Tap tombol SAMBUNGKAN KE WEB di bawah untuk dapat kode login.", [[("💰 KREDIT", "profil_kredit"), ("🕐 RIWAYAT", "profil_riwayat")], [("🌐 SAMBUNGKAN KE WEB — KODE LOGIN", "profil_web")], [("📁 ASET SAYA", "profil_aset")], [("🗄 GUDANG PROMPT", "prompt")], [("🪪 CEK ID", "profil_id")], [("⬅️ Menu Utama", "menu")]])
+                kirim(chat, "🙂 PROFIL SAYA\nKredit, riwayat, aset, Prompt Tool gratis, dan akun kamu ada di sini.\n\n🌐 Mau login di web pinmedia.biz.id? Tap tombol SAMBUNGKAN KE WEB di bawah untuk dapat kode login.", [[("💰 KREDIT", "profil_kredit"), ("🕐 RIWAYAT", "profil_riwayat")], [("🌐 SAMBUNGKAN KE WEB — KODE LOGIN", "profil_web")], [("📁 ASET SAYA", "profil_aset")], [("✨ PROMPT TOOL GRATIS", "prompt")], [("🪪 CEK ID", "profil_id")], [("⬅️ Menu Utama", "menu")]])
             elif data == "profil_kredit":
                 kirim(chat, f"💰 INFORMASI KREDIT ANDA\n————————————\n👤 User ID: {uid}\n⭐ Status: Member\n📦 Paket: Basic • Storage 1 GB\n🪪 Telegram ID: {uid}\n🌐 Web Studio: belum terhubung\n\n💰 TOTAL KREDIT:\n👉 {saldo(uid):,} Kredit\n🪙 Poin: {saldo_poin(uid):,} poin (1 poin = Rp1; tukar ke kredit 1:1 / cair mulai Rp50.000)\n————————————\n💡 Top Up & Paket Langganan tersedia di tombol ⚡ Top Up Kredit dan Langganan.".replace(",", "."), [[("⚡ Top Up & Langganan","topup")],[("🪙 POIN SAYA","poin"),("📜 RIWAYAT KREDIT","profil_mutasi")],[("⬅️ Menu Utama","menu")]])
             elif data == "profil_riwayat":
@@ -2615,6 +2615,39 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
                  "harga": total, "harga_per_hasil": harga,
                  "jumlah": jumlah, "saldo": saldo(uid),
                  "kirim_telegram": kirim_telegram}
+
+def remake_generate(uid, data):
+    """Generate Remake Video langsung dari halaman Remake.
+
+    Jalur uangnya sengaja memakai web_generate yang sama dengan
+    Studio: harga ditentukan server dari katalog, saldo dipotong
+    atomik per order, hasil masuk Riwayat/Aset Saya, dan kegagalan
+    supplier/timeout di-refund tepat sekali oleh dompet. Bedanya
+    hanya validasi khusus Remake (wajib video acuan + pernyataan
+    hak) dan source order "web-remake" agar riwayat di halaman
+    Remake bisa dipisahkan dari generate Studio biasa.
+    """
+    data = data if isinstance(data, dict) else {}
+    if data.get("hak") is not True:
+        return 400, {"error": "Centang pernyataan hak dulu: video acuan "
+                              "milikmu atau kamu berizin memakainya."}
+    cbkey = str(data.get("model") or "")
+    if cbkey not in WEB_MODELS or MODELS[cbkey][1] != "video":
+        return 400, {"error": "Model Remake tidak tersedia."}
+    mode = str(data.get("mode") or "")
+    aturan = next((m for m in (katalog.metadata(cbkey).get("modes") or [])
+                   if m.get("mode") == mode), None)
+    if not aturan or not (aturan.get("video") or {}).get("required"):
+        return 400, {"error": "Mode model ini tidak menerima video acuan. "
+                              "Pilih model/mode Remake lain."}
+    if not data.get("video"):
+        return 400, {"error": "Upload video acuan dulu."}
+    return web_generate(
+        uid, cbkey, data.get("prompt"),
+        str(data.get("aspect_ratio") or "9:16"),
+        str(data.get("idempotency_key") or "")[:80],
+        data, source="web-remake")
+
 
 # ===== Motion Grafis (template animasi dari satu tema) =====
 # Alur sama seperti studio supplier: tema -> naskah GRATIS (kredit
@@ -4633,7 +4666,7 @@ img,video{max-width:100%}
       <a href="#/video-faceless" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16v6c0 5-3.6 8.5-8 8.5S4 16 4 11z"/><circle cx="8.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><path d="M9.5 15.5c.8.7 4.2.7 5 0"/></svg> Video Faceless</a>
       <a href="#/remake-video" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></svg> Remake Video</a>
       <a href="#/motion-grafis" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9c3-5 6 5 9 0s6 5 9 0"/><path d="M3 16c3-5 6 5 9 0s6 5 9 0"/></svg> Motion Grafis</a>
-      <a href="#/gudang-prompt" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 4a2 2 0 0 1 2-2h13v18H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 1 2-2h13"/></svg> Gudang Prompt</a>
+      <a href="#/prompt-tool" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 4a2 2 0 0 1 2-2h13v18H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 1 2-2h13"/></svg> Prompt Tool <span class="pm-badge">Gratis</span></a>
       <a href="#/galeri-kreator" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg> Galeri Kreator</a>
       <h5>AKUN</h5>
       <a href="#/profil" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg> Profil Saya</a>
@@ -5814,7 +5847,7 @@ class Handler(BaseHTTPRequestHandler):
                 str(data_api.get("idempotency_key") or "")[:80], data_api,
                 source="developer-rest")
             self._json(kode_http, hasil); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/referral/claim", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/support-tickets", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/faceless/scripts", "/api/web/faceless/revise", "/api/web/faceless/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust", "/api/web/admin/support-ticket-update") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/remake/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/referral/claim", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/support-tickets", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/faceless/scripts", "/api/web/faceless/revise", "/api/web/faceless/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust", "/api/web/admin/support-ticket-update") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
@@ -6319,6 +6352,9 @@ class Handler(BaseHTTPRequestHandler):
                 try: api("sendMessage", {"chat_id": info["user"], "text": f"💸 Pencairan #{cair_id} Rp{info['jumlah']:,} {'sudah dibayar ✅' if data.get('dibayar') is True else 'ditolak, poin kembali utuh.'}".replace(",", ".")})
                 except Exception: pass
             self._json(200, {"ok": True}); return
+        if self.path == "/api/web/remake/generate":
+            kode_http, hasil = remake_generate(uid, data)
+            self._json(kode_http, hasil); return
         kode_http, hasil = web_generate(uid, str(data.get("model") or ""), data.get("prompt"),
                                          str(data.get("aspect_ratio") or "9:16"),
                                          str(data.get("idempotency_key") or "")[:80],

@@ -416,3 +416,36 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   tersisa (mis. pemilih tanggal) ikut gelap.
 - Deploy file: `dashboard.py` saja (+ README opsional). Jangan
   timpa `.env`/`bot.db`/`storage/`.
+
+## Prompt Tool gratis pengganti Gudang Prompt (belum deploy)
+- Menu **Gudang Prompt** diganti **Prompt Tool** (`#/prompt-tool`;
+  hash lama `#/gudang-prompt` tetap membuka halaman yang sama).
+  Tema sama hitam hangat/ivory/emas, semua dropdown custom
+  PIN MEDIA, font kecil ringkas, Guest boleh memakai.
+- **100% gratis dan lokal di browser**: menyusun prompt tidak
+  memotong kredit user dan tidak memakai stok supplier. Kredit
+  hanya terpakai bila user lanjut generate di Studio Kreasi
+  (harga generate tampil di kartu/pilihan model).
+- Tab: **Builder** (mode Gambar/Video, model tujuan dari katalog
+  web yang sama dengan Studio, framework per mode, rasio/durasi
+  mengikuti varian model, preset cepat, negative cepat, skor
+  kelengkapan, prompt Indonesia + English, 3 variasi, tips per
+  keluarga model, salin/simpan/unduh/pakai di Studio dengan model
+  terpilih), **Alur Lengkap** (satu ide jadi 3 judul, 3 hook,
+  prompt gambar, prompt video dari gambar, naskah per adegan
+  bertimestamp 15/30/45/60 detik dengan visual + voiceover/dialog
+  + teks layar, caption/hashtag/CTA, unduh paket .txt dan
+  subtitle .srt), **Template 320** (koleksi prompt dwibahasa lama
+  tetap ada, kini sebagai tab; bisa salin/pakai Studio/muat ke
+  Builder), **Katalog Model** (cari + filter jenis/kelas dari
+  katalog live), **Improve & Cek** (analisis 13 elemen, skor,
+  saran, lengkapi otomatis), **Karakter** (kartu karakter
+  terkunci ID/EN + 6 prompt pose + 2 adegan video), **Tersimpan**
+  (localStorage perangkat ini, maks 60).
+- Fokus gambar & video + naskah video; tidak ada copywriting
+  umum/teks. Versi English memakai struktur Inggris lokal;
+  istilah khusus dari ide user tetap perlu diperiksa user.
+- File: `dashboard.py`, `main.py` (label landing + bot),
+  `README.md`. `gudang_prompt.py` tetap wajib (data Template 320
+  lewat `GET /api/web/gudang-prompt`). Jangan timpa
+  `.env`/`bot.db`/`storage/`.
