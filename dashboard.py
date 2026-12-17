@@ -863,6 +863,7 @@ textarea.pm-input{min-height:0}
 
 <div id="pmLogin">
 <div class="pm-auth">
+<button type="button" id="pmAuthTutup" class="pm-btn2" style="margin:0 0 16px;padding:8px 14px;border-radius:999px;font-size:.85rem">← Kembali lihat-lihat (Guest)</button>
 <p style="font-family:monospace;font-size:.66rem;letter-spacing:.26em;color:#c9a45c;margin:0 0 8px">MASUK ATAU DAFTAR</p>
 <h3>Selamat datang di studio.</h3>
 <p class="pm-sub">Masuk pakai akun Google, atau kode OTP yang dikirim ke email kamu. Akun baru otomatis dibuat saat pertama masuk. Email sementara (temp mail) tidak diterima — pakai email permanen kamu.</p>
@@ -1513,10 +1514,19 @@ curl https://pinmedia.biz.id/api/v1/status/ORDER_ID \
 <script>
 (function(){var H={'Content-Type':'application/json','X-Pinmedia-Web':'1'},modelPilih=null,hargaPilih=0,modelsWeb=[],katalogWeb=[],studioJenis='gambar',studioTier='standar',modePilih='default',telegramTerhubung=false,slotFotoTarget=0,saldoWeb=0,ordersCache=[],hargaCache=[],mediaFoto=[],mediaVideo=null,mediaAudio=null;
 function el(id){return document.getElementById(id)}
-function pesan(t){el('pmPesan').textContent=t||''}
+var pesanTimer=null,pesanTerakhir='';
+function pesan(t,detik){var box=el('pmPesan');clearTimeout(pesanTimer);
+if(!t){pesanTerakhir='';box.textContent='';return}
+if(t===pesanTerakhir&&box.textContent===t){/* pesan sama: cukup perpanjang, jangan tampil ulang */}
+else{pesanTerakhir=t;box.textContent=t}
+pesanTimer=setTimeout(function(){pesanTerakhir='';box.textContent=''},(detik||5)*1000)}
 var sudahMasuk=false;
 var MENU_PRIBADI={riwayat:1,aset:1,posting:1,autopost:1,afiliasi:1,topup:1,devapi:1,profil:1};
-function wajibMasuk(aksi){if(sudahMasuk)return false;window.pmOpenAuth('masuk');pesan('Masuk dulu untuk '+(aksi||'melanjutkan')+'. Mode Guest hanya untuk melihat-lihat.');return true}
+function authTerbuka(){return el('studio-web').classList.contains('pm-login-buka')}
+function wajibMasuk(aksi){if(sudahMasuk)return false;
+if(!authTerbuka()){window.pmOpenAuth('masuk');
+pesan('Masuk dulu untuk '+(aksi||'melanjutkan')+'. Mode Guest hanya untuk melihat-lihat.')}
+return true}
 function fmt(n){return Number(n).toLocaleString('id-ID')}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function ikonModel(nama){var n=String(nama||'').toLowerCase(),d='pinmedia.biz.id';
@@ -1669,7 +1679,8 @@ el('pmAppBurger').onclick=bukaDrawer;
 el('pmSideScrim').onclick=tutupDrawer;
 el('pmCreditPill').onclick=function(){buka('topup')};
 el('pmTopAvatar').onclick=function(){buka('profil')};
-document.addEventListener('keydown',function(e){if(e.key==='Escape'){tutupDrawer();tutupPopupModel()}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){tutupDrawer();tutupPopupModel();
+if(typeof tutupAuth==='function'&&authTerbuka()&&!sudahMasuk)tutupAuth()}});
 function keStudio(prompt,jenis){
 el('pmPrompt').value=prompt;el('pmPrompt').oninput();
 bukaStudioJenis(['gambar','musik','motion'].indexOf(jenis)>=0?jenis:'video');
@@ -1921,8 +1932,12 @@ el('pmDashBadge').textContent=fmt(modelsWeb.length)+' model · semua bisa di web
 el('pmDashPopuler').innerHTML=populer.map(function(x){return '<div class="pm-card pm-dash-model">'+ikonModel(x.nama)+'<b>'+esc(x.nama)+'</b><div class="pm-model-meta"><span class="pm-model-jenis">'+esc(x.motion?'motion':x.jenis)+(x.durasi?' · '+x.durasi+' dtk':'')+'</span><span class="pm-model-harga">'+fmt(x.harga)+' <small>kredit</small></span></div><button class="pm-btn2 pmPopulerPakai" data-k="'+esc(x.key)+'">Pakai model</button></div>'}).join('');
 document.querySelectorAll('.pmPopulerPakai').forEach(function(b){b.onclick=function(){pilihModel(b.dataset.k,true)}});
 }
-async function muat(coba){try{var r=await fetch('/api/web/me',{cache:'no-store',credentials:'same-origin'});if(!r.ok){if(new URLSearchParams(location.search).get('pm_auth')==='ok'&&(coba||0)<4){setTimeout(function(){muat((coba||0)+1)},700)}else{sudahMasuk=false;saldoWeb=0;el('studio-web').classList.remove('pm-masuk','pm-admin');el('studio-web').classList.add('pm-tamu');document.body.classList.remove('pm-masuk');document.body.classList.add('pm-tamu');el('pmSapaNama').textContent=', Guest';await muatKatalog();ruteDariHash(true)}return}var d=await r.json();
-sudahMasuk=true;el('studio-web').classList.add('pm-masuk');el('studio-web').classList.remove('pm-admin','pm-tamu','pm-login-buka');
+async function muat(coba){try{var r=await fetch('/api/web/me',{cache:'no-store',credentials:'same-origin'});if(!r.ok){if(new URLSearchParams(location.search).get('pm_auth')==='ok'&&(coba||0)<4){setTimeout(function(){muat((coba||0)+1)},700)}else{sudahMasuk=false;saldoWeb=0;el('studio-web').classList.remove('pm-masuk','pm-admin');el('studio-web').classList.add('pm-tamu');document.body.classList.remove('pm-masuk');document.body.classList.add('pm-tamu');el('pmSapaNama').textContent=', Guest';await muatKatalog();if(!authTerbuka())ruteDariHash(true)}return}var d=await r.json();
+sudahMasuk=true;
+try{var qq=new URLSearchParams(location.search);
+if(qq.get('pm_auth')){qq.delete('pm_auth');
+history.replaceState(null,'',location.pathname+(qq.toString()?'?'+qq.toString():'')+location.hash)}}catch(e){}
+el('studio-web').classList.add('pm-masuk');el('studio-web').classList.remove('pm-admin','pm-tamu','pm-login-buka');
 document.body.classList.add('pm-masuk');document.body.classList.remove('pm-tamu');
 el('pmProfilNama').textContent=d.nama||'Kreator PIN MEDIA';
 el('pmProfilEmail').textContent=d.email||'';
@@ -2382,12 +2397,14 @@ var t=el('pmFlTopik').value||'fakta menarik';
 keStudio('Video faceless vertikal tentang '+t+', visual B-roll relevan tanpa wajah, teks besar mudah dibaca, transisi cepat, gaya konten viral','video');};
 el('pmMasuk').onclick=async function(){pesan('Memeriksa kode...');
 var r=await fetch('/api/web/login',{method:'POST',headers:H,body:JSON.stringify({code:el('pmKode').value.trim()})});
-var d=await r.json();if(!r.ok){pesan(d.error||'Kode salah.');return}pesan('');muat();};
+var d=await r.json();if(!r.ok){pesan(d.error||'Kode salah.',7);return}
+el('studio-web').classList.remove('pm-login-buka');pesan('Berhasil masuk.',4);muat();};
 el('pmSambungBot').onclick=async function(){var st=el('pmSambungBotStatus');st.textContent='Menyambungkan akun...';
 var r=await fetch('/api/web/link-bot',{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify({code:el('pmKodeBot').value.trim()})});
 var d=await r.json();if(!r.ok){st.textContent=d.error||'Kode salah.';return}
 st.textContent=d.pesan||'Akun tersambung.';el('pmKodeBot').value='';await muat();muatProfil();muatDashboard();};
 var modeAuth='masuk';var captchaToken='',turnstileWidget=null;
+var otpTerkirimEmail='',otpSedangKirim=false,otpSedangVerifikasi=false,otpAutoTerakhir='';
 function pasangTurnstile(siteKey){if(!siteKey||turnstileWidget!==null)return;
 var box=el('pmTurnstile');box.style.display='block';
 function render(){if(!window.turnstile||turnstileWidget!==null)return;
@@ -2408,41 +2425,80 @@ el('pmAuthJudul').textContent=m==='masuk'
 ?'Masuk: isi email terdaftar, kami kirim kode OTP 6 angka.'
 :'Daftar Akun: isi nama + email, kami kirim kode OTP untuk verifikasi.';
 el('pmOtpKirim').textContent=m==='masuk'?'Kirim Kode OTP':'Daftar & Kirim Kode OTP';
-el('pmOtpKodeBox').style.display='none';}
+if(!otpTerkirimEmail)el('pmOtpKodeBox').style.display='none';}
 el('pmTabMasuk').onclick=function(){setModeAuth('masuk')};
 el('pmTabDaftar').onclick=function(){setModeAuth('daftar')};
 window.pmOpenAuth=function(m){masukApp();el('pmPageTitle').textContent='Masuk Studio';
-if(sudahMasuk){buka('dashboard');return}el('studio-web').classList.add('pm-login-buka');setModeAuth(m==='daftar'?'daftar':'masuk');
-el('pmOtpBox').style.display='block';
-setTimeout(function(){if(el('pmLogin').style.display!=='none')el('pmEmail').focus({preventScroll:true});},80);};
+if(sudahMasuk){el('studio-web').classList.remove('pm-login-buka');buka('dashboard');return}
+var sudahTerbuka=authTerbuka();
+el('studio-web').classList.add('pm-login-buka');
+if(!sudahTerbuka){setModeAuth(m==='daftar'?'daftar':'masuk');el('pmOtpBox').style.display='block';
+var tg=el('pmOtpToggle');if(tg)tg.setAttribute('aria-expanded','true');
+setTimeout(function(){if(!authTerbuka())return;
+var target=otpTerkirimEmail?el('pmOtpKode'):el('pmEmail');
+if(target)target.focus({preventScroll:true})},80)}};
+function tutupAuth(){if(sudahMasuk){el('studio-web').classList.remove('pm-login-buka');buka('dashboard');return}
+el('studio-web').classList.remove('pm-login-buka');pesan('');
+history.replaceState(null,'','#/dashboard');buka('dashboard',true)}
+el('pmAuthTutup').onclick=tutupAuth;
 document.querySelectorAll('[data-guest-masuk]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();window.pmOpenAuth('masuk')})});
 document.querySelectorAll('[data-open-auth]').forEach(function(a){
 a.addEventListener('click',function(e){e.preventDefault();
 history.replaceState(null,'','#studio-web');window.pmOpenAuth(a.dataset.openAuth);});});
 var otpJedaTimer=null;
-function jedaKirimUlang(detik){var b=el('pmOtpUlang');if(!b)return;clearInterval(otpJedaTimer);
-var sisa=Math.max(0,detik|0);b.disabled=sisa>0;
-b.textContent=sisa>0?'Kirim ulang kode ('+sisa+' dtk)':'Kirim ulang kode';
-if(sisa>0)otpJedaTimer=setInterval(function(){sisa--;b.disabled=sisa>0;
-b.textContent=sisa>0?'Kirim ulang kode ('+sisa+' dtk)':'Kirim ulang kode';
+function jedaKirimUlang(detik){var b=el('pmOtpUlang'),k=el('pmOtpKirim');if(!b)return;clearInterval(otpJedaTimer);
+var sisa=Math.max(0,detik|0);
+function gambar(){b.disabled=sisa>0||otpSedangKirim;if(k)k.disabled=sisa>0||otpSedangKirim;
+b.textContent=sisa>0?'Kirim ulang kode ('+sisa+' dtk)':'Kirim ulang kode'}
+gambar();
+if(sisa>0)otpJedaTimer=setInterval(function(){sisa--;gambar();
 if(sisa<=0)clearInterval(otpJedaTimer);},1000);}
-async function kirimOtp(){pesan('Mengirim kode OTP...');
+async function kirimOtp(){if(otpSedangKirim)return;
+var email=el('pmEmail').value.trim();
+if(otpTerkirimEmail&&email.toLowerCase()===otpTerkirimEmail.toLowerCase()&&el('pmOtpUlang').disabled){
+pesan('Kode OTP sudah terkirim ke email itu. Cek inbox/Spam, atau tunggu hitung mundur untuk kirim ulang.');return}
+otpSedangKirim=true;el('pmOtpKirim').disabled=true;el('pmOtpUlang').disabled=true;
+pesan('Mengirim kode OTP...',15);
+try{
 var r=await fetch('/api/web/otp/request',{method:'POST',headers:H,
-body:JSON.stringify({mode:modeAuth,email:el('pmEmail').value.trim(),nama:el('pmNama').value.trim(),website:el('pmWebsite').value,captcha_token:captchaToken})});
+body:JSON.stringify({mode:modeAuth,email:email,nama:el('pmNama').value.trim(),website:el('pmWebsite').value,captcha_token:captchaToken})});
 var d=await r.json();resetTurnstile();
-if(!r.ok){pesan(d.error||'Gagal mengirim OTP.');if(d.retry_after)jedaKirimUlang(Math.min(d.retry_after,60));return}
-pesan(d.pesan||'Kode OTP terkirim. Cek email kamu, termasuk folder Spam/Promosi.');
-el('pmOtpKodeBox').style.display='flex';jedaKirimUlang(d.jeda_kirim_ulang||60);
-el('pmOtpKode').focus({preventScroll:true});}
+if(!r.ok){pesan(d.error||'Gagal mengirim OTP.',7);
+otpSedangKirim=false;
+if(d.retry_after)jedaKirimUlang(Math.min(d.retry_after,60));
+else{el('pmOtpKirim').disabled=false;el('pmOtpUlang').disabled=false}
+return}
+otpTerkirimEmail=email;otpAutoTerakhir='';el('pmOtpKode').value='';
+pesan(d.pesan||'Kode OTP terkirim. Cek email kamu, termasuk folder Spam/Promosi.',6);
+el('pmOtpKodeBox').style.display='flex';
+otpSedangKirim=false;jedaKirimUlang(d.jeda_kirim_ulang||60);
+el('pmOtpKode').focus({preventScroll:true});
+}catch(e){otpSedangKirim=false;el('pmOtpKirim').disabled=false;el('pmOtpUlang').disabled=false;
+pesan('Gagal mengirim OTP. Cek koneksi lalu coba lagi.',7)}}
 el('pmOtpKirim').onclick=kirimOtp;
 el('pmOtpUlang').onclick=kirimOtp;
-el('pmOtpKode').addEventListener('input',function(){this.value=this.value.replace(/[^0-9]/g,'').slice(0,6);if(this.value.length===6)el('pmOtpVerifikasi').click();});
-el('pmOtpVerifikasi').onclick=async function(){pesan('Memverifikasi...');
+el('pmOtpKode').addEventListener('input',function(){this.value=this.value.replace(/[^0-9]/g,'').slice(0,6);
+if(this.value.length<6)otpAutoTerakhir='';
+else if(this.value!==otpAutoTerakhir&&!otpSedangVerifikasi){otpAutoTerakhir=this.value;el('pmOtpVerifikasi').click()}});
+el('pmOtpVerifikasi').onclick=async function(){if(otpSedangVerifikasi)return;
+var kode=el('pmOtpKode').value.trim();
+if(kode.length!==6){pesan('Isi kode OTP 6 angka dari email kamu.');return}
+otpSedangVerifikasi=true;el('pmOtpVerifikasi').disabled=true;
+pesan('Memverifikasi...',15);
+try{
 var r=await fetch('/api/web/otp/verify',{method:'POST',headers:H,
-body:JSON.stringify({email:el('pmEmail').value.trim(),code:el('pmOtpKode').value.trim()})});
+body:JSON.stringify({email:el('pmEmail').value.trim(),code:kode})});
 var d=await r.json();
-if(!r.ok){pesan(d.error||'Kode OTP salah.');return}
-pesan('');muat();};
+if(!r.ok){otpSedangVerifikasi=false;el('pmOtpVerifikasi').disabled=false;
+otpAutoTerakhir='';el('pmOtpKode').select();
+pesan(d.error||'Kode OTP salah.',7);return}
+otpTerkirimEmail='';otpAutoTerakhir='';el('pmOtpKode').value='';
+el('pmOtpKodeBox').style.display='none';clearInterval(otpJedaTimer);
+el('studio-web').classList.remove('pm-login-buka');
+pesan('Berhasil masuk. Selamat datang di PIN MEDIA AI.',4);
+await muat();
+}catch(e){otpSedangVerifikasi=false;el('pmOtpVerifikasi').disabled=false;
+pesan('Verifikasi gagal. Cek koneksi lalu coba lagi.',7)}};
 async function keluar(){try{await fetch('/api/web/logout',{method:'POST',headers:H,body:'{}'})}catch(e){}location.reload();}
 el('pmKeluar').onclick=keluar;
 document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('[data-logout]'):null;if(b){e.preventDefault();keluar();}});
@@ -2581,7 +2637,10 @@ else{keluarApp();document.title='PIN MEDIA AI — Studio Video & Gambar AI'}
 }
 window.addEventListener('hashchange',function(){ruteDariHash(false)});
 window.addEventListener('popstate',function(){ruteDariHash(false)});
-var q=new URLSearchParams(location.search);if(q.get('pm_auth_error')){pesan(q.get('pm_auth_error'));var ae=el('pmAuthError');ae.textContent=q.get('pm_auth_error');ae.style.display='block'}
+var q=new URLSearchParams(location.search);
+if(q.get('pm_auth_error')){pesan(q.get('pm_auth_error'),7);var ae=el('pmAuthError');ae.textContent=q.get('pm_auth_error');ae.style.display='block';
+q.delete('pm_auth_error');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash)}
+
 muat();})();
 </script>
 """
