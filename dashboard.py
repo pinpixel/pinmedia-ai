@@ -3,8 +3,8 @@
 
 Sidebar semua menu, tema hitam hangat + gading + emas champagne.
 Fungsi web: Studio video/gambar/musik/motion, posting dan auto-post
-jadwal Galeri Kreator, profil sosial, AI Editing, downloader file
-langsung legal, Developer API, invoice manual top up/paket, storage
+jadwal Galeri Kreator, profil sosial, AI Editing, downloader
+TikTok/YouTube/Reels berizin + file langsung legal, Developer API, invoice manual top up/paket, storage
 salinan hasil, riwayat, aset, poin, admin. Kalodata tampil sebagai
 Coming Soon; API/impor datanya belum dibuka. Auto-post eksternal
 tidak diklaim aktif tanpa OAuth/API resmi.
@@ -1536,10 +1536,11 @@ Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1
 </div>
 
 <div data-panel="downloader" data-page="video-downloader" role="region" aria-label="Halaman Video Downloader" style="display:none">
-<h3>Video Downloader</h3><p class="pm-sub">Unduh <b>tautan file media langsung</b> MP4/WEBM/MOV/MP3/JPG/PNG/WEBP yang kamu miliki atau berhak unduh, lalu simpan ke Aset Saya dan storage PIN MEDIA. Tautan halaman YouTube/TikTok/Instagram/Facebook/X tidak didukung.</p>
-<div class="pm-card"><input id="pmDownloadUrl" class="pm-input" type="url" placeholder="https://…/video.mp4">
+<h3>Video Downloader</h3><p class="pm-sub">Unduh video <b>TikTok, YouTube/Shorts, Instagram Reels, Facebook Reels</b> publik atau tautan file media langsung, lalu simpan ke <b>Riwayat &amp; Aset Saya</b>. Hanya konten milikmu atau yang kamu punya izin/hak mengunduhnya.</p>
+<div class="pm-card"><input id="pmDownloadUrl" class="pm-input" type="url" placeholder="Tempel link TikTok / YouTube / Reels…">
 <input id="pmDownloadJudul" class="pm-input" maxlength="160" placeholder="Judul aset (opsional)">
-<label style="display:block;line-height:1.6;margin:12px 0"><input id="pmDownloadHak" type="checkbox"> Saya pemilik file ini atau punya izin/hak untuk mengunduh dan menyimpannya.</label>
+<p class="pm-sub" style="margin:12px 0">Batas aman: 1 video, maks 20 menit, maks 1080p, maks 100 MB, maks 10 video platform/jam. Konten privat, login, DRM/paywall, live, playlist, dan penghapusan watermark <b>tidak didukung</b>.</p>
+<label style="display:block;line-height:1.6;margin:12px 0"><input id="pmDownloadHak" type="checkbox"> Saya menyatakan konten ini milik saya atau saya punya izin/hak untuk mengunduh dan menyimpannya.</label>
 <button class="pm-btn" id="pmDownloadBtn">Unduh ke Aset Saya</button><p id="pmDownloadStatus"></p></div></div>
 <div data-panel="kalodata" data-page="integrasi-kalodata" role="region" aria-label="Halaman Kalodata" style="display:none">
 <h3>Kalodata <span class="pm-badge">Coming Soon</span></h3><p class="pm-sub">Integrasi riset produk Kalodata sedang disiapkan dan <b>belum aktif</b>.</p>
@@ -2991,9 +2992,9 @@ el('pmAutoBtn').onclick=function(){kirimPosting('pmAutoPilih','pmAutoJudul','pmA
 var EDITING=[['Transformasi foto','g_nb3v17','Ubah foto ini menjadi versi premium sinematik, pertahankan subjek dan komposisi utama'],['Ganti latar foto','g_nb3v17','Pertahankan subjek, ganti latar menjadi studio elegan hitam hangat dengan cahaya emas lembut'],['Upscale gambar HD','g_upscale',''],['Upscale wajah','g_upscale_face',''],['Upscale Pro','g_upscale_pro',''],['Remake video','m_omni','Buat ulang gerakan video acuan dengan karakter dan gaya baru, gerakan tetap natural'],['Motion Control','m_mc30std','Gerakkan karakter mengikuti video acuan'],['Foto ke video','m_muse','Hidupkan foto ini dengan gerakan kamera perlahan dan detail sinematik']];
 el('pmEditingGrid').innerHTML=EDITING.map(function(x,i){return '<button class="pm-model" data-editing="'+i+'" style="text-align:left"><b>'+esc(x[0])+'</b><br><small>Upload media & atur hasil di Studio</small></button>'}).join('');
 document.querySelectorAll('[data-editing]').forEach(function(b){b.onclick=function(){var x=EDITING[+b.dataset.editing];el('pmPrompt').value=x[2];el('pmPrompt').oninput();pilihModel(x[1],true)}});
-el('pmDownloadBtn').onclick=async function(){el('pmDownloadStatus').textContent='Mengunduh dan menyimpan ke storage…';
-var r=await apiPost('/api/web/downloader',{url:el('pmDownloadUrl').value,judul:el('pmDownloadJudul').value,hak:el('pmDownloadHak').checked});
-el('pmDownloadStatus').innerHTML=r.ok?'Berhasil disimpan ke Aset Saya. <a class="pm-link" href="'+esc(r.data.url)+'?download=1">Unduh file</a>':esc(r.data.error||'Downloader gagal.');if(r.ok)muatDashboard()};
+el('pmDownloadBtn').onclick=async function(){var btn=el('pmDownloadBtn');if(btn.disabled)return;if(!el('pmDownloadHak').checked){el('pmDownloadStatus').textContent='Centang pernyataan hak dulu ya.';return}btn.disabled=true;el('pmDownloadStatus').textContent='Mengunduh dan menyimpan ke Riwayat & Aset Saya…';
+try{var r=await apiPost('/api/web/downloader',{url:el('pmDownloadUrl').value,judul:el('pmDownloadJudul').value,hak:el('pmDownloadHak').checked});
+el('pmDownloadStatus').innerHTML=r.ok?'Berhasil'+(r.data.platform_label?' dari '+esc(r.data.platform_label):'')+' disimpan ke Riwayat & Aset Saya. <a class="pm-link" href="'+esc(r.data.url)+'?download=1">Unduh file</a> · <button type="button" class="pm-link" data-goto="aset" style="background:none;border:0;cursor:pointer;font:inherit;padding:0">Buka Aset Saya</button>':esc(r.data.error||'Downloader gagal.');if(r.ok){el('pmDownloadHak').checked=false;muatDashboard()}}finally{btn.disabled=false}};
 async function muatApiKeys(){var d=await (await fetch('/api/web/api-keys')).json();
 el('pmApiKeys').innerHTML=(d.api_keys||[]).length?d.api_keys.map(function(k){return '<p class="pm-baris"><b>'+esc(k.nama)+'</b> · '+esc(k.prefix)+' · '+(k.dicabut?'dicabut':'aktif')+(k.terakhir_dipakai?' · terakhir '+new Date(k.terakhir_dipakai*1000).toLocaleString('id-ID'):'')+(!k.dicabut?' <button class="pm-btn2" data-cabut-key="'+k.id+'">Cabut</button>':'')+'</p>'}).join(''):'<p class="pm-sub">Belum ada API key.</p>';
 el('pmApiKeys').querySelectorAll('[data-cabut-key]').forEach(function(b){b.onclick=async function(){if(!confirm('Cabut API key ini? Aplikasi yang memakainya langsung berhenti.'))return;await apiPost('/api/web/api-keys/revoke',{id:+b.dataset.cabutKey});muatApiKeys()}})}

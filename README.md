@@ -196,7 +196,7 @@ belum disamakan dengan web.
   API `/api/web/catalog`), Admin (khusus admin).
 - Segera hadir (jujur, belum aktif): Posting Karya, Auto Post,
   AI Editing, Remake Video, Motion Grafis web, Galeri Kreator,
-  Video Downloader web, Kalodata (Coming Soon), Developer API,
+  Kalodata (Coming Soon), Developer API,
   langganan bulanan.
 
 ## Landing awal seperti studio AI (header + hero + katalog)
@@ -270,7 +270,11 @@ belum disamakan dengan web.
 - `fitur.py`: Posting Karya + jadwal Auto Post ke Galeri Kreator,
   profil sosial nyata (pengikut/mengikuti/like/komentar/simpan/
   laporan/moderasi), avatar/cover, AI Editing preset, downloader
-  file media langsung legal, Developer API PIN MEDIA
+  TikTok/YouTube/Instagram Reels/Facebook Reels publik milik
+  pengguna/berizin + file media langsung legal (pernyataan hak wajib;
+  tanpa cookies/login, konten privat, DRM/paywall, live, playlist, atau
+  penghapusan watermark; maks 20 menit/1080p/100 MB web, 50 MB bot,
+  10 video platform/jam; hasil masuk Riwayat & Aset Saya), Developer API PIN MEDIA
   (`/api/v1/models|balance|generate|status`, OpenAPI, kunci hash),
   invoice manual top up/paket + persetujuan admin, storage salinan
   hasil dengan kuota Basic 1 GB/Standar 5 GB/Pro 20 GB/Ultra 50 GB.

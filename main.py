@@ -876,63 +876,72 @@ def layar_karakter(chat, uid):
       [("🔄 Reset Setelan","kar_reset"),("⬅️ Menu Utama","menu")]]
     kirim(chat, f"🧑 PEMBUAT KARAKTER AI\n💰 {saldo(uid):,} Kredit\n\nResolusi: {st['res']}\nJumlah Output: {st['jumlah']} Foto Sekaligus\nRasio Gambar: {st['rasio']}\n\n💰 Estimasi Biaya: Est. 220 – 440 Kredit\n(Biaya final menyesuaikan hasil; kelebihan otomatis dikembalikan)".replace(",","."), rows)
 
-_DL_DOMAIN = ("tiktok.com", "youtube.com", "youtu.be", "facebook.com",
-              "fb.watch", "instagram.com")
-_DL_SEMAFOR = threading.BoundedSemaphore(2)
-def _url_download_bot_valid(url):
-    from urllib.parse import urlparse as _up
-    url = str(url or "").strip()
-    if len(url) > 2048 or any(ch.isspace() for ch in url):
-        return None
-    u = _up(url)
-    host = (u.hostname or "").lower()
-    if u.scheme != "https" or u.username or u.password:
-        return None
-    if not any(host == d or host.endswith("." + d) for d in _DL_DOMAIN):
-        return None
-    return url
+
+def minta_hak_download(chat, uid, url):
+    try:
+        terdeteksi = fitur.deteksi_platform_downloader(url)
+    except Exception as e:
+        kirim(chat, "❌ " + str(e),
+              [[("⬇️ Download Lagi", "download")],
+               [("⬅️ Menu Utama", "menu")]])
+        return
+    if not terdeteksi:
+        kirim(chat, "❌ Link tidak didukung. Kirim link video publik "
+                    "TikTok, YouTube/Shorts, Instagram Reels, atau "
+                    "Facebook Reels.",
+              [[("⬇️ Download Lagi", "download")],
+               [("⬅️ Menu Utama", "menu")]])
+        return
+    c = db()
+    c.execute("CREATE TABLE IF NOT EXISTS gen_sesi(id INTEGER PRIMARY KEY, "
+              "cbkey TEXT, tahap TEXT, foto TEXT)")
+    c.execute("INSERT OR REPLACE INTO gen_sesi(id,cbkey,tahap,foto) "
+              "VALUES(?,?,?,?)", (uid, "download", "hak", terdeteksi[2]))
+    c.commit()
+    kirim(chat,
+          f"⬇️ {terdeteksi[1]}\n\n"
+          "Pernyataan hak: konten ini milik saya atau saya punya "
+          "izin/hak untuk mengunduh dan menyimpannya.\n\n"
+          "Konten privat, login, DRM/paywall, live, playlist, dan "
+          "penghapusan watermark tidak didukung.",
+          [[("✅ Saya pemilik / berizin", "download_hak_ya")],
+           [("❌ Batal", "menu")]])
+
+
 def unduh_video(chat, uid, url):
-    import subprocess, os, threading, tempfile
-    url = _url_download_bot_valid(url)
-    if not url:
-        kirim(chat, "❌ Link tidak didukung. Kirim link HTTPS publik dari TikTok, YouTube, Facebook, atau Instagram.",
-              [[("⬇️ Download Lagi", "download")], [("⬅️ Menu Utama", "menu")]])
-        return
-    if not _DL_SEMAFOR.acquire(blocking=False):
-        kirim(chat, "⏳ Downloader sedang sibuk. Coba lagi sebentar lagi.",
-              [[("⬅️ Menu Utama", "menu")]])
-        return
+    # Dipanggil hanya setelah tombol pernyataan hak ditekan.
     def kerja():
         try:
             kirim(chat, "⏳ Mengunduh video, tunggu sebentar...")
-            with tempfile.TemporaryDirectory(prefix="pinmedia-dl-") as folder:
-                out = os.path.join(folder, "%(id)s.%(ext)s")
-                # "--" + allowlist: teks user tidak pernah bisa jadi opsi
-                # yt-dlp (mis. --exec = perintah shell). --no-config agar
-                # file config di server tidak mengubah perilaku.
-                r = subprocess.run(
-                    [os.environ.get("YT_DLP_BIN", "yt-dlp"), "--no-config",
-                     "--no-playlist", "--no-warnings",
-                     "-f", "mp4/best[height<=1080]/best",
-                     "--max-filesize", "50M", "-o", out, "--", url],
-                    capture_output=True, text=True, timeout=300)
-                files = [os.path.join(folder, f) for f in os.listdir(folder)
-                         if os.path.isfile(os.path.join(folder, f))]
-                if not files:
-                    kirim(chat, "❌ Gagal mengunduh. Pastikan link publik dan benar, lalu coba lagi.", [[("⬇️ Download Lagi","download")],[("⬅️ Menu Utama","menu")]])
-                    return
-                f = max(files, key=os.path.getsize)
-                if os.path.getsize(f) > 50 * 1024 * 1024:
-                    kirim(chat, "❌ File melewati batas 50 MB.", [[("⬅️ Menu Utama","menu")]])
-                    return
-                with open(f, "rb") as fh:
-                    SESI.post(f"https://api.telegram.org/bot{TOKEN}/sendVideo", data={"chat_id":chat,"caption":"✅ Selesai! Diunduh via PIN MEDIA AI"}, files={"video":fh}, timeout=600)
-            kirim(chat, "Mau unduh video lain?", [[("⬇️ Download Lagi","download")],[("⬅️ Menu Utama","menu")]])
+            kode, hasil = fitur.unduh_ke_aset(
+                db(), uid, url, "", True,
+                batas_bytes=50 * 1024 * 1024)
+            if kode >= 400:
+                kirim(chat, "❌ " + str(hasil.get("error") or
+                                        "Gagal mengunduh."),
+                      [[("⬇️ Download Lagi", "download")],
+                       [("⬅️ Menu Utama", "menu")]])
+                return
+            info = fitur.info_media(db(), hasil["order_id"],
+                                    viewer_uid=uid)
+            if not info:
+                raise RuntimeError("file hasil tidak ditemukan")
+            with open(info["path"], "rb") as fh:
+                SESI.post(
+                    f"https://api.telegram.org/bot{TOKEN}/sendVideo",
+                    data={"chat_id": chat,
+                          "caption": "✅ Selesai! Tersimpan di Riwayat & "
+                                     "Aset Saya PIN MEDIA."},
+                    files={"video": fh}, timeout=600)
+            kirim(chat, "Mau unduh video lain?",
+                  [[("⬇️ Download Lagi", "download")],
+                   [("⬅️ Menu Utama", "menu")]])
         except Exception:
-            kirim(chat, "❌ Gagal mengunduh. Coba link lain ya.", [[("⬇️ Download Lagi","download")],[("⬅️ Menu Utama","menu")]])
-        finally:
-            _DL_SEMAFOR.release()
+            kirim(chat, "❌ Gagal mengunduh. Coba link lain ya.",
+                  [[("⬇️ Download Lagi", "download")],
+                   [("⬅️ Menu Utama", "menu")]])
     threading.Thread(target=kerja, daemon=True).start()
+
 
 def main():
     pulihkan_order()
@@ -1139,7 +1148,15 @@ def main():
             elif data == "download":
                 c = db(); c.execute("CREATE TABLE IF NOT EXISTS gen_sesi(id INTEGER PRIMARY KEY, cbkey TEXT, tahap TEXT, foto TEXT)")
                 c.execute("INSERT OR REPLACE INTO gen_sesi(id,cbkey,tahap,foto) VALUES(?,?,?,NULL)", (uid, "download", "link")); c.commit()
-                kirim(chat, "⬇️ DOWNLOAD VIDEO\n————————————\nKirim link video dari:\n• TikTok (vt.tiktok.com/...)\n• YouTube Shorts\n• Facebook Reel\n• Instagram Reel\n\nℹ️ TikTok tanpa watermark. YouTube kualitas maks 1080p, durasi maks 20 menit. Facebook & Instagram hanya video publik (bukan akun privat).\n\n👉 Kirimkan link-nya sekarang untuk langsung mengunduh!", [[("🚫 Beli Layanan Tanpa Iklan (6.250 Kredit/Bulan)","download_noads")],[("❌ Batal","menu")]])
+                kirim(chat, "⬇️ DOWNLOAD VIDEO\n————————————\nKirim link video publik milikmu/berizin dari:\n• TikTok\n• YouTube / Shorts\n• Instagram Reels\n• Facebook Reels\n\nℹ️ Maks 20 menit, 1080p, 50 MB di bot, 10 video/jam. Hasil masuk Riwayat & Aset Saya. Konten privat, login, DRM/paywall, live, playlist, dan penghapusan watermark tidak didukung.\n\n👉 Kirim link-nya, lalu tekan pernyataan hak.", [[("🚫 Beli Layanan Tanpa Iklan (6.250 Kredit/Bulan)","download_noads")],[("❌ Batal","menu")]])
+            elif data == "download_hak_ya":
+                c = db(); c.execute("CREATE TABLE IF NOT EXISTS gen_sesi(id INTEGER PRIMARY KEY, cbkey TEXT, tahap TEXT, foto TEXT)")
+                row = c.execute("SELECT foto FROM gen_sesi WHERE id=? AND cbkey='download' AND tahap='hak'", (uid,)).fetchone()
+                c.execute("DELETE FROM gen_sesi WHERE id=?", (uid,)); c.commit()
+                if row and row[0]:
+                    unduh_video(chat, uid, row[0])
+                else:
+                    kirim(chat, "Link download sudah kedaluwarsa. Kirim ulang link-nya ya.", [[("⬇️ Download", "download")], [("⬅️ Menu Utama", "menu")]])
             elif data == "download_noads":
                 kirim(chat, "🚫 LAYANAN TANPA IKLAN\n6.250 Kredit/Bulan\n\nFitur ini segera aktif. Sementara download tetap bisa dipakai gratis.", [[("⬅️ Kembali","download")]])
             elif data in ("multi_foto","video_acuan","ubah_foto","foto_model","suara","perjelas","klip_yt"):
@@ -1479,7 +1496,7 @@ def main():
                         else:
                             layar_topup(chat, uid)
                     elif grow[0] == "download":
-                        unduh_video(chat, uid, teks.strip())
+                        minta_hak_download(chat, uid, teks.strip())
                     elif grow[0].startswith("f_"):
                         files = []
                         if grow[2]:
@@ -4401,13 +4418,22 @@ dan menampilkan masukan serta hasil hanya sejauh diperlukan menjalankan
 layanan dan fitur yang kamu pilih, misalnya mempublikasikan karya ke
 galeri. Kamu bertanggung jawab memastikan bahan masukan dan pemakaian
 hasil tidak melanggar hak orang lain.</p>
-<h2>8. Ketersediaan dan perubahan</h2>
+<h2>8. Video Downloader</h2>
+<p>Downloader TikTok, YouTube, dan Reels hanya untuk video publik yang
+kamu miliki atau kamu punya izin/hak mengunduhnya, dan kamu wajib
+menyetujui pernyataan hak sebelum proses. PIN MEDIA tidak menyediakan
+cara melewati akun/konten privat, login, DRM, paywall, pembatasan
+platform, atau menghapus watermark. Batas durasi, ukuran, kualitas, dan
+jumlah unduhan yang tampil di fitur berlaku; hasil tersimpan di Riwayat
+dan Aset Saya sesuai kuota storage. Kamu bertanggung jawab atas hak dan
+pemakaian ulang konten yang kamu unduh.</p>
+<h2>9. Ketersediaan dan perubahan</h2>
 <p>Model, harga, fitur, dan batas pemakaian dapat berubah; harga yang
 berlaku adalah yang tampil sebelum generate atau sebelum invoice dibuat.
 Layanan dapat terganggu untuk pemeliharaan atau gangguan pihak ketiga.
 Sejauh diizinkan hukum, tanggung jawab kami terbatas pada kredit atau
 poin yang terbukti salah potong karena kesalahan sistem.</p>
-<h2>9. Kontak dan hukum</h2>
+<h2>10. Kontak dan hukum</h2>
 <p>Pertanyaan dan keluhan disampaikan lewat <a href="/kontak">halaman
 kontak</a>. Syarat ini tunduk pada hukum Republik Indonesia.</p>
 """),

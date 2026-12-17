@@ -213,6 +213,11 @@ NAMA_TAMPIL = {
  "f_multi": "Multi Foto ke Video", "f_ref": "Video Referensi",
  "f_transform": "Transformasi Foto", "f_model": "Foto Model AI",
  "f_voice": "Studio Suara", "f_sharpen": "Video Upscaler",
+ "downloader": "Video Downloader",
+ "downloader_tiktok": "Downloader TikTok",
+ "downloader_youtube": "Downloader YouTube",
+ "downloader_instagram": "Downloader Instagram Reels",
+ "downloader_facebook": "Downloader Facebook Reels",
 }
 
 

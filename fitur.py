@@ -10,9 +10,12 @@ import hashlib
 import json
 import ipaddress
 import os
+import re
 import secrets
 import shutil
 import socket
+import subprocess
+import tempfile
 import threading
 import time
 import urllib.error
@@ -652,6 +655,22 @@ def putuskan_invoice(c, ref, disetujui):
                  "invoice": _serial_invoice(inv, admin=True)}
 
 
+_BLOKIR_HOST = (
+    "youtube.com", "youtu.be", "tiktok.com", "instagram.com",
+    "facebook.com", "fb.watch", "x.com", "twitter.com")
+_BATAS_MEDIA = {
+    "image": 20 * 1024 ** 2,
+    "video": 100 * 1024 ** 2,
+    "audio": 50 * 1024 ** 2,
+}
+_MIME_EXT = {
+    "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
+    "image/gif": "gif", "video/mp4": "mp4", "video/webm": "webm",
+    "video/quicktime": "mov", "audio/mpeg": "mp3", "audio/wav": "wav",
+    "audio/ogg": "ogg", "audio/mp4": "m4a",
+}
+
+
 def _host_publik(host):
     host = (host or "").strip().lower().rstrip(".")
     if not host or host == "localhost" or host.endswith((".local", ".internal")):
@@ -685,8 +704,8 @@ def _validasi_url_publik(url, blokir_platform=False):
     if blokir_platform and any(host == d or host.endswith("." + d)
                                for d in _BLOKIR_HOST):
         raise ValueError(
-            "Downloader hanya untuk tautan file media langsung yang kamu "
-            "miliki/berhak unduh. Platform tersebut tidak didukung.")
+            "Tautan platform itu harus berupa video TikTok, YouTube, "
+            "atau Reels publik yang kamu miliki/berhak unduh.")
     if not _host_publik(host):
         raise ValueError("Host media tidak publik atau tidak terjangkau.")
     return url
@@ -907,34 +926,289 @@ def info_media(c, oid, viewer_uid=None, admin=False):
             "filename": os.path.basename(row[1]), "publik": publik}
 
 
-def unduh_ke_aset(c, uid, url, judul="", hak=False):
+# --- Downloader platform (TikTok / YouTube / Reels) -------------------
+# Hanya tautan video publik milik pengguna/berizin. Server tidak memakai
+# cookies, akun login, token, atau cara lain untuk melewati konten
+# privat, paywall/DRM, pembatasan umur/wilayah, maupun watermark.
+_PLATFORM_LABEL = {
+    "tiktok": "TikTok",
+    "youtube": "YouTube",
+    "instagram": "Instagram Reels",
+    "facebook": "Facebook Reels",
+}
+_PLATFORM_SEMAFOR = threading.BoundedSemaphore(2)
+_BATAS_DURASI_PLATFORM = 20 * 60
+_BATAS_PLATFORM_PER_JAM = 10
+
+
+def deteksi_platform_downloader(url):
+    """Kembalikan (platform, label, url_kanonis) atau None.
+
+    None berarti bukan tautan platform yang didukung (mungkin file media
+    langsung). Tautan platform dengan bentuk salah/prinsip berbahaya
+    ditolak ValueError agar tidak diteruskan mentah ke yt-dlp.
+    """
+    url = str(url or "").strip()
+    if not url or len(url) > 2048 or any(ch.isspace() for ch in url):
+        return None
+    u = urllib.parse.urlparse(url)
+    host = (u.hostname or "").lower().rstrip(".")
+    platform_hosts = {
+        "tiktok": {"tiktok.com", "www.tiktok.com", "m.tiktok.com",
+                   "vt.tiktok.com", "vm.tiktok.com"},
+        "youtube": {"youtube.com", "www.youtube.com", "m.youtube.com",
+                    "music.youtube.com", "youtu.be", "www.youtu.be"},
+        "instagram": {"instagram.com", "www.instagram.com",
+                      "m.instagram.com"},
+        "facebook": {"facebook.com", "www.facebook.com", "m.facebook.com",
+                     "web.facebook.com", "fb.watch", "www.fb.watch"},
+    }
+    platform = next((k for k, hosts in platform_hosts.items()
+                     if host in hosts), None)
+    if not platform:
+        # Subdomain platform lain tidak dipercaya sebagai tautan video.
+        if any(host == d or host.endswith("." + d)
+               for d in ("tiktok.com", "youtube.com", "youtu.be",
+                         "instagram.com", "facebook.com", "fb.watch")):
+            raise ValueError("Tautan platform tidak didukung.")
+        return None
+    if u.scheme != "https" or u.username or u.password or u.port not in (None, 443):
+        raise ValueError("Tautan harus HTTPS publik tanpa kredensial.")
+    path = urllib.parse.unquote(u.path or "/")
+    q = urllib.parse.parse_qs(u.query)
+    kanonis = None
+    if platform == "tiktok":
+        m = re.fullmatch(r"/(@[A-Za-z0-9._-]{1,64})/video/(\d{5,30})/?", path)
+        if m:
+            kanonis = f"https://www.tiktok.com/{m.group(1)}/video/{m.group(2)}"
+        else:
+            m = re.fullmatch(r"/(?:t/)?([A-Za-z0-9_-]{5,40})/?", path)
+            if host in ("vt.tiktok.com", "vm.tiktok.com") and m:
+                kanonis = f"https://{host}/{m.group(1)}/"
+            elif host in ("tiktok.com", "www.tiktok.com", "m.tiktok.com"):
+                m = re.fullmatch(r"/t/([A-Za-z0-9_-]{5,40})/?", path)
+                if m:
+                    kanonis = f"https://www.tiktok.com/t/{m.group(1)}/"
+    elif platform == "youtube":
+        vid = None
+        if host.endswith("youtu.be"):
+            m = re.fullmatch(r"/([A-Za-z0-9_-]{6,20})/?", path)
+            vid = m.group(1) if m else None
+        elif path.rstrip("/") == "/watch":
+            vid = (q.get("v") or [None])[0]
+            if vid and not re.fullmatch(r"[A-Za-z0-9_-]{6,20}", vid):
+                vid = None
+        else:
+            m = re.fullmatch(r"/(?:shorts|embed)/([A-Za-z0-9_-]{6,20})/?", path)
+            vid = m.group(1) if m else None
+        if vid:
+            kanonis = f"https://www.youtube.com/watch?v={vid}"
+    elif platform == "instagram":
+        m = re.fullmatch(r"/reels?/([A-Za-z0-9_-]{5,40})/?", path)
+        if m:
+            kanonis = f"https://www.instagram.com/reel/{m.group(1)}/"
+    elif platform == "facebook":
+        if host.endswith("fb.watch"):
+            m = re.fullmatch(r"/([A-Za-z0-9_-]{5,60})/?", path)
+            if m:
+                kanonis = f"https://fb.watch/{m.group(1)}/"
+        else:
+            m = re.fullmatch(r"/reel/(\d{5,30})/?", path)
+            if m:
+                kanonis = f"https://www.facebook.com/reel/{m.group(1)}/"
+            else:
+                m = re.fullmatch(r"/share/[rv]/([A-Za-z0-9_-]{5,60})/?", path)
+                if m:
+                    kanonis = ("https://www.facebook.com/share/r/"
+                               f"{m.group(1)}/")
+    if not kanonis:
+        raise ValueError(
+            "Tautan harus video TikTok, YouTube/Shorts, Instagram Reels, "
+            "atau Facebook Reels publik. Playlist, profil, live, dan "
+            "halaman lain tidak didukung.")
+    return platform, _PLATFORM_LABEL[platform], kanonis
+
+
+def _pesan_gagal_platform(teks):
+    rendah = str(teks or "").lower()
+    if any(x in rendah for x in (
+            "private", "login required", "sign in", "cookies",
+            "age-restricted", "age restricted", "confirm your age",
+            "members-only", "premium", "drm", "not available in your country",
+            "geo", "blocked in your country")):
+        return ("Video tidak bisa diunduh tanpa login/izin khusus. "
+                "PIN MEDIA tidak melewati konten privat, DRM, paywall, "
+                "atau pembatasan platform.")
+    if "video unavailable" in rendah or "not found" in rendah or "404" in rendah:
+        return "Video tidak ditemukan atau sudah tidak publik."
+    if "429" in rendah or "too many requests" in rendah:
+        return "Platform sedang membatasi unduhan. Coba lagi nanti."
+    return ("Gagal mengunduh dari platform. Pastikan tautan publik, "
+            "benar, dan video milikmu/berizin.")
+
+
+def _jalankan_ytdlp(argumen, timeout):
+    biner = os.environ.get("YT_DLP_BIN", "yt-dlp")
+    try:
+        return subprocess.run(
+            [biner, "--no-config", "--no-playlist", "--no-warnings",
+             "--socket-timeout", "30", "--retries", "2",
+             "--fragment-retries", "2", *argumen],
+            capture_output=True, text=True, timeout=timeout)
+    except FileNotFoundError:
+        raise ValueError("Downloader platform belum tersedia di server.")
+    except subprocess.TimeoutExpired:
+        raise ValueError("Unduhan melewati batas waktu. Coba lagi nanti.")
+
+
+def unduh_platform_data(url, batas_bytes=None):
+    """Unduh satu video platform publik; kembalikan data/mime/metadata."""
+    terdeteksi = deteksi_platform_downloader(url)
+    if not terdeteksi:
+        raise ValueError("Tautan platform tidak didukung.")
+    platform, label, kanonis = terdeteksi
+    batas = min(int(batas_bytes or _BATAS_MEDIA["video"]),
+                _BATAS_MEDIA["video"])
+    if not _PLATFORM_SEMAFOR.acquire(timeout=10):
+        raise ValueError("Downloader sedang sibuk. Coba lagi sebentar.")
+    try:
+        meta_run = _jalankan_ytdlp(
+            ["--dump-single-json", "--skip-download", "--", kanonis], 90)
+        if meta_run.returncode != 0:
+            raise ValueError(_pesan_gagal_platform(
+                meta_run.stderr or meta_run.stdout))
+        try:
+            meta = json.loads(meta_run.stdout or "{}")
+        except Exception:
+            raise ValueError("Metadata video tidak valid.")
+        if meta.get("entries"):
+            raise ValueError("Playlist tidak didukung; kirim satu video.")
+        if meta.get("is_live") or meta.get("live_status") in (
+                "is_live", "is_upcoming"):
+            raise ValueError("Live/upcoming tidak didukung.")
+        if str(meta.get("availability") or "").lower() in (
+                "private", "premium_only", "subscriber_only", "needs_auth"):
+            raise ValueError(
+                "Video privat/berbayar tidak didukung dan tidak dilewati.")
+        durasi = meta.get("duration")
+        try:
+            durasi = float(durasi) if durasi is not None else None
+        except Exception:
+            durasi = None
+        if durasi and durasi > _BATAS_DURASI_PLATFORM:
+            raise ValueError("Durasi maksimal downloader 20 menit.")
+        webpage = meta.get("webpage_url") or meta.get("original_url")
+        if webpage:
+            try:
+                tujuan = deteksi_platform_downloader(webpage)
+            except ValueError:
+                tujuan = None
+            if not tujuan or tujuan[0] != platform:
+                raise ValueError("Tautan mengarah ke platform lain.")
+            kanonis = tujuan[2]
+        judul_meta = " ".join(str(meta.get("title") or "").split())[:160]
+        with tempfile.TemporaryDirectory(prefix="pinmedia-dl-") as folder:
+            pola = os.path.join(folder, "video.%(ext)s")
+            run = _jalankan_ytdlp(
+                ["-f", "best[height<=1080][ext=mp4]/"
+                       "best[height<=1080]/best",
+                 "--max-filesize", str(batas),
+                 "--restrict-filenames", "-o", pola, "--", kanonis], 300)
+            if run.returncode != 0:
+                raise ValueError(_pesan_gagal_platform(
+                    run.stderr or run.stdout))
+            berkas = [os.path.join(folder, f) for f in os.listdir(folder)
+                      if os.path.isfile(os.path.join(folder, f))]
+            if len(berkas) != 1:
+                raise ValueError("Hasil unduhan platform tidak valid.")
+            if os.path.getsize(berkas[0]) > batas:
+                raise ValueError(
+                    f"File melewati batas {batas // (1024 * 1024)} MB.")
+            with open(berkas[0], "rb") as fh:
+                data = fh.read(batas + 1)
+        if len(data) > batas:
+            raise ValueError(f"File melewati batas {batas // (1024 * 1024)} MB.")
+        mime = _sniff_media(data[:32])
+        if not mime or not mime.startswith("video/"):
+            raise ValueError("Hasil unduhan bukan file video yang didukung.")
+        return data, mime, {
+            "platform": platform, "label": label, "url": kanonis,
+            "judul": judul_meta, "durasi": durasi,
+        }
+    finally:
+        _PLATFORM_SEMAFOR.release()
+
+
+
+def unduh_ke_aset(c, uid, url, judul="", hak=False, batas_bytes=None):
     migrasi(c)
     if not hak:
-        return 400, {"error": "Centang pernyataan bahwa kamu pemilik/berhak mengunduh file ini."}
+        return 400, {"error": "Centang pernyataan bahwa ini konten milikmu "
+                              "atau kamu punya izin/hak mengunduhnya."}
+    platform_info = None
     try:
-        data, mime = unduh_media_publik(url, blokir_platform=True)
+        terdeteksi = deteksi_platform_downloader(url)
+    except Exception as e:
+        return 400, {"error": str(e)}
+    try:
+        if terdeteksi:
+            kini = int(time.time())
+            try:
+                jumlah = c.execute(
+                    "SELECT COUNT(*) FROM orders WHERE uid=? AND "
+                    "source LIKE 'downloader:%' AND dibuat>?",
+                    (uid, kini - 3600)).fetchone()[0]
+            except Exception:
+                jumlah = 0
+            if jumlah >= _BATAS_PLATFORM_PER_JAM:
+                return 429, {"error": "Batas downloader platform "
+                                      "10 video per jam tercapai."}
+            data, mime, platform_info = unduh_platform_data(
+                terdeteksi[2], batas_bytes=batas_bytes)
+            url_sumber = platform_info["url"]
+        else:
+            data, mime = unduh_media_publik(url, blokir_platform=True)
+            if batas_bytes and len(data) > int(batas_bytes):
+                raise ValueError(
+                    f"File melewati batas {int(batas_bytes)//(1024*1024)} MB.")
+            url_sumber = str(url or "").strip()
     except Exception as e:
         return 400, {"error": str(e) or "Media gagal diunduh."}
     jenis = {"image": "gambar", "video": "video", "audio": "musik"}[
         mime.split("/", 1)[0]]
     oid = "dl-" + uuid.uuid4().hex[:20]
-    judul = " ".join(str(judul or "Media unduhan").split())[:160]
+    judul = " ".join(str(judul or "").split())[:160]
+    if not judul and platform_info:
+        judul = platform_info.get("judul") or ""
+    if not judul:
+        judul = (f"Video {platform_info['label']}" if platform_info
+                 else "Media unduhan")
     kini = int(time.time())
+    cbkey = ("downloader_" + platform_info["platform"]
+             if platform_info else "downloader")
+    sumber = ("downloader:" + platform_info["platform"]
+              if platform_info else "downloader")
     try:
-        tersimpan = _simpan_bytes(c, uid, oid, data, mime, url)
+        tersimpan = _simpan_bytes(c, uid, oid, data, mime, url_sumber)
         c.execute(
             "INSERT INTO orders(oid,uid,chat,cbkey,harga,status,prompt,source,"
             "idem,jenis,dibuat,diperbarui,url) VALUES(?,?,?,?,0,'succeeded',?,"
-            "'downloader',?,?,?,?,?)",
-            (oid, uid, uid, "downloader", judul, "downloader:" + oid,
-             jenis, kini, kini, url))
+            "?,?,?,?,?,?)",
+            (oid, uid, uid, cbkey, judul, sumber,
+             "downloader:" + oid, jenis, kini, kini, url_sumber))
         c.commit()
     except Exception as e:
         c.execute("DELETE FROM stored_assets WHERE oid=?", (oid,))
         c.commit()
         return 400, {"error": str(e) or "Media gagal disimpan."}
-    return 201, {"ok": True, "order_id": oid, "jenis": jenis,
-                 "judul": judul, **tersimpan}
+    hasil = {"ok": True, "order_id": oid, "jenis": jenis,
+             "judul": judul, **tersimpan}
+    if platform_info:
+        hasil.update({"platform": platform_info["platform"],
+                      "platform_label": platform_info["label"],
+                      "durasi": platform_info.get("durasi"),
+                      "sumber_url": url_sumber})
+    return 201, hasil
 
 
 def simpan_avatar_cover(c, uid, jenis, data, mime):
