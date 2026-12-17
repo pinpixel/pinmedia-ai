@@ -886,6 +886,48 @@ textarea.pm-input{min-height:0}
 .pm-gudang-aksi .pm-btn,.pm-gudang-aksi .pm-btn2{flex:1;padding:7px 8px;font-size:.78rem;border-radius:10px}
 .pm-gudang-lebih{align-self:center}
 @media(max-width:560px){.pm-gudang-grid{grid-template-columns:1fr}}
+
+/* ===== Panel Admin rapi: navigasi, ringkasan tindakan, KPI ===== */
+.pm-badge:empty{display:none}
+.pm-admin-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border:1px solid #2c2619;border-radius:14px;background:#12100c}
+.pm-admin-toolbar b{font-size:.86rem}
+.pm-admin-toolbar small{color:#a89e8a}
+.pm-admin-toolbar .pm-btn2{margin-left:auto;padding:7px 13px;font-size:.8rem}
+.pm-admin-nav-mobile{display:none}
+.pm-admin-panel h4{margin:20px 0 8px}
+.pm-admin-panel h4:first-of-type{margin-top:6px}
+.pm-admin-seksi{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#c9a45c;font-weight:800;margin:18px 0 9px}
+.pm-admin-seksi:first-child{margin-top:2px}
+.pm-admin-alerts{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+.pm-admin-alert{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid rgba(230,200,135,.45);background:rgba(201,164,92,.08);color:#f3ecdd;border-radius:13px;padding:10px 12px;cursor:pointer;font:inherit;font-size:.86rem;line-height:1.45}
+.pm-admin-alert b{color:#e6c887}
+.pm-admin-alert span:last-child{margin-left:auto;color:#c9a45c;font-weight:800;white-space:nowrap}
+.pm-admin-aman{border:1px solid #2c2619;background:#12100c;color:#cdbd9d;border-radius:13px;padding:10px 12px;font-size:.86rem;margin-bottom:6px}
+button.pm-admin-kpi{text-align:left;cursor:pointer;font:inherit;color:#f3ecdd;width:100%}
+.pm-admin-kpi{margin:0}
+.pm-admin-kpi small{display:block;color:#a89e8a;line-height:1.45}
+.pm-admin-kpi .pm-angka{margin:3px 0}
+.pm-admin-kpi.perhatian{border-color:rgba(230,200,135,.55)}
+.pm-admin-chips{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 4px}
+.pm-admin-chip-stat{border:1px solid #3a2f1d;background:#14100a;color:#d8c9a3;border-radius:999px;padding:5px 11px;font-size:.78rem}
+.pm-admin-chip-stat b{color:#f3ecdd}
+.pm-admin-chip-stat.aktif b{color:#e6c887}
+.pm-admin-empty{border:1px dashed #3a2f1d;border-radius:13px;padding:14px;color:#a89e8a;font-size:.87rem;line-height:1.55;margin:8px 0}
+.pm-admin-cari{margin:10px 0 4px}
+.pm-admin-cari-info{color:#a89e8a;font-size:.78rem;margin:5px 0 0}
+.pm-admin-aksi{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.pm-admin-aksi .pm-btn,.pm-admin-aksi .pm-btn2{padding:8px 14px;font-size:.83rem}
+#pmAdminConsole .pm-menu:focus-visible,.pm-admin-alert:focus-visible,button.pm-admin-kpi:focus-visible,.pm-admin-chip:focus-visible{outline:2px solid #c9a45c;outline-offset:2px}
+@media(max-width:760px){
+ .pm-admin-nav-mobile{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .pm-admin-nav-mobile::-webkit-scrollbar{display:none}
+ .pm-admin-chip{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid #3a2f1d;background:#14100a;color:#d8c9a3;border-radius:999px;padding:8px 13px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap}
+ .pm-admin-chip.aktif{background:#c9a45c;border-color:#c9a45c;color:#221a08}
+ .pm-admin-chip .pm-badge{margin-left:2px}
+ .pm-admin-chip.aktif .pm-badge{border-color:#221a08;color:#221a08}
+ .pm-admin-toolbar small{flex:1 1 100%}
+ .pm-admin-toolbar .pm-btn2{margin-left:0}
+}
 </style>
 <div class="pm-top">
 <button type="button" class="pm-app-burger" id="pmAppBurger" aria-label="Buka menu" aria-expanded="false"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -1646,23 +1688,27 @@ curl https://pinmedia.biz.id/api/v1/status/ORDER_ID \
 <div class="pm-layout">
 <nav class="pm-side" aria-label="Menu admin">
 <h5>KONSOL ADMIN</h5>
+<h5>Operasional</h5>
 <button class="pm-menu aktif" data-admin-view="ringkasan"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20v-9M10 20V4M16 20v-7M3 21h18"/></svg> Ringkasan</button>
-<button class="pm-menu" data-admin-view="order"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/></svg> Order &amp; Pembayaran</button>
-<button class="pm-menu" data-admin-view="pencairan"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg> Pencairan Poin <span class="pm-badge" id="pmAdminCairBadge"></span></button>
-<button class="pm-menu" data-admin-view="harga"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.1" fill="currentColor" stroke="none"/></svg> Harga &amp; Margin</button>
-<button class="pm-menu" data-admin-view="stok"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg> Stok Supplier <span class="pm-badge" id="pmAdminStokBadge"></span></button>
-<button class="pm-menu" data-admin-view="tiket"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 13a8 8 0 0 1 16 0"/><path d="M3 16a2 2 0 0 1 2-2h1v6H5a2 2 0 0 1-2-2zM21 16a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2z"/><path d="M18 20a3 3 0 0 1-3 2h-2"/></svg> Tiket Support <span class="pm-badge" id="pmAdminTiketBadge"></span></button>
+<button class="pm-menu" data-admin-view="stok"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg> Stok Supplier <span class="pm-badge" data-admin-badge="stok"></span></button>
+<button class="pm-menu" data-admin-view="order"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/></svg> Order &amp; Pembayaran <span class="pm-badge" data-admin-badge="order"></span></button>
 <button class="pm-menu" data-admin-view="pengguna"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.4 3.2-5 6.5-5s5.8 1.6 6.5 5"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18.5 15.3c1.7.7 2.7 2.2 3 4.7"/></svg> Pengguna</button>
+<button class="pm-menu" data-admin-view="tiket"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 13a8 8 0 0 1 16 0"/><path d="M3 16a2 2 0 0 1 2-2h1v6H5a2 2 0 0 1-2-2zM21 16a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2z"/><path d="M18 20a3 3 0 0 1-3 2h-2"/></svg> Tiket Support <span class="pm-badge" data-admin-badge="tiket"></span></button>
+<h5>Keuangan</h5>
+<button class="pm-menu" data-admin-view="harga"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.1" fill="currentColor" stroke="none"/></svg> Harga &amp; Margin <span class="pm-badge" data-admin-badge="harga"></span></button>
+<button class="pm-menu" data-admin-view="pencairan"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg> Pencairan Poin <span class="pm-badge" data-admin-badge="cair"></span></button>
 <div class="pm-profil"><b>Konsol admin</b><br>PIN MEDIA AI</div>
 </nav>
 <div class="pm-main">
-<div data-admin-panel="ringkasan" data-page="admin/ringkasan" role="region" aria-label="Halaman Admin Ringkasan"><h3>Ringkasan</h3><p class="pm-sub">Angka dari data asli web + bot.</p><div id="pmAdminRingkasan">Memuat...</div></div>
-<div data-admin-panel="order" data-page="admin/order-pembayaran" role="region" aria-label="Halaman Admin Order Pembayaran" style="display:none"><h3>Order &amp; Pembayaran</h3><p class="pm-sub">Order generate terbaru dan invoice top up.</p><div id="pmAdminOrder">Memuat...</div></div>
-<div data-admin-panel="pencairan" data-page="admin/pencairan-poin" role="region" aria-label="Halaman Admin Pencairan Poin" style="display:none"><h3>Pencairan Poin</h3><p class="pm-sub">Putuskan pengajuan cair: dibayar atau ditolak (poin kembali).</p><div id="pmAdminPencairan">Memuat...</div></div>
-<div data-admin-panel="harga" data-page="admin/harga-margin" role="region" aria-label="Halaman Admin Harga Margin" style="display:none"><h3>Harga &amp; Margin</h3><p class="pm-sub">Biaya supplier internal + margin layanan, diperbarui otomatis. Hanya tampil di konsol admin.</p><div id="pmAdminHarga">Memuat...</div></div>
-<div data-admin-panel="stok" data-page="admin/stok-supplier" role="region" aria-label="Halaman Admin Stok Supplier" style="display:none"><h3>Stok Supplier</h3><p class="pm-sub">Modal kredit generate di akun supplier internal. Hanya tampil di konsol admin — tidak pernah dilihat user. Saldo user dan stok supplier terpisah: generate memotong kredit user (harga jual) dan stok ini (biaya supplier), selisihnya margin.</p><div id="pmAdminStok">Memuat...</div></div>
-<div data-admin-panel="tiket" data-page="admin/tiket-support" role="region" aria-label="Halaman Admin Tiket Support" style="display:none"><h3>Tiket Support</h3><p class="pm-sub">Antrean lokal PIN MEDIA adalah sumber utama. Jira hanya sinkronisasi internal opsional bila diaktifkan pemilik.</p><div id="pmAdminTiket">Memuat...</div></div>
-<div data-admin-panel="pengguna" data-page="admin/pengguna" role="region" aria-label="Halaman Admin Pengguna" style="display:none"><h3>Pengguna</h3><p class="pm-sub">Akun web terdaftar dan saldo teratas.</p><div id="pmAdminPengguna">Memuat...</div></div>
+<div class="pm-admin-toolbar"><b>Panel Admin</b><small id="pmAdminDimuat">Data operasional PIN MEDIA AI</small><button type="button" class="pm-btn2" id="pmAdminRefresh">Muat ulang data</button></div>
+<nav class="pm-admin-nav-mobile" aria-label="Menu admin (geser)"><button type="button" class="pm-admin-chip" data-admin-view="ringkasan">Ringkasan</button><button type="button" class="pm-admin-chip" data-admin-view="stok">Stok Supplier <span class="pm-badge" data-admin-badge="stok"></span></button><button type="button" class="pm-admin-chip" data-admin-view="order">Order &amp; Pembayaran <span class="pm-badge" data-admin-badge="order"></span></button><button type="button" class="pm-admin-chip" data-admin-view="pengguna">Pengguna</button><button type="button" class="pm-admin-chip" data-admin-view="tiket">Tiket Support <span class="pm-badge" data-admin-badge="tiket"></span></button><button type="button" class="pm-admin-chip" data-admin-view="harga">Harga &amp; Margin <span class="pm-badge" data-admin-badge="harga"></span></button><button type="button" class="pm-admin-chip" data-admin-view="pencairan">Pencairan Poin <span class="pm-badge" data-admin-badge="cair"></span></button></nav>
+<div class="pm-admin-panel" data-admin-panel="ringkasan" data-page="admin/ringkasan" role="region" aria-label="Halaman Admin Ringkasan"><h3>Ringkasan</h3><p class="pm-sub">Yang perlu tindakan dulu, lalu angka utama dari data asli web + bot. Kartu bisa diklik untuk membuka menunya.</p><div id="pmAdminRingkasan">Memuat...</div></div>
+<div class="pm-admin-panel" data-admin-panel="order" data-page="admin/order-pembayaran" role="region" aria-label="Halaman Admin Order Pembayaran" style="display:none"><h3>Order &amp; Pembayaran</h3><p class="pm-sub">Verifikasi invoice manual, cek gateway QRIS, moderasi, dan order generate terbaru.</p><div id="pmAdminOrder">Memuat...</div></div>
+<div class="pm-admin-panel" data-admin-panel="pencairan" data-page="admin/pencairan-poin" role="region" aria-label="Halaman Admin Pencairan Poin" style="display:none"><h3>Pencairan Poin</h3><p class="pm-sub">Putuskan pengajuan cair: dibayar atau ditolak (poin kembali).</p><div id="pmAdminPencairan">Memuat...</div></div>
+<div class="pm-admin-panel" data-admin-panel="harga" data-page="admin/harga-margin" role="region" aria-label="Halaman Admin Harga Margin" style="display:none"><h3>Harga &amp; Margin</h3><p class="pm-sub">Biaya supplier internal + margin layanan, diperbarui otomatis. Hanya tampil di konsol admin.</p><div id="pmAdminHarga">Memuat...</div></div>
+<div class="pm-admin-panel" data-admin-panel="stok" data-page="admin/stok-supplier" role="region" aria-label="Halaman Admin Stok Supplier" style="display:none"><h3>Stok Supplier</h3><p class="pm-sub">Modal kredit generate internal, hanya untuk admin. Saldo user terpisah: generate memotong kredit user (harga jual) dan stok ini (biaya supplier), selisihnya margin.</p><div id="pmAdminStok">Memuat...</div></div>
+<div class="pm-admin-panel" data-admin-panel="tiket" data-page="admin/tiket-support" role="region" aria-label="Halaman Admin Tiket Support" style="display:none"><h3>Tiket Support</h3><p class="pm-sub">Antrean lokal PIN MEDIA adalah sumber utama. Jira hanya sinkronisasi internal opsional bila diaktifkan pemilik.</p><div id="pmAdminTiket">Memuat...</div></div>
+<div class="pm-admin-panel" data-admin-panel="pengguna" data-page="admin/pengguna" role="region" aria-label="Halaman Admin Pengguna" style="display:none"><h3>Pengguna</h3><p class="pm-sub">Cari akun, tambah/kurangi kredit, dan gabung akun yang terbelah.</p><div id="pmAdminPengguna">Memuat...</div></div>
 </div></div></div>
 <p id="pmPesan" style="padding:0 20px 16px;line-height:1.6;margin:0"></p></section>
 <script>
@@ -2310,11 +2356,12 @@ if(!HALAMAN_ADMIN[view])view='ringkasan';
 masukApp();simpanScroll();halamanAktif='admin:'+view;el('pmPageTitle').textContent=HALAMAN_ADMIN[view][1];
 if(!lewatiHash)setHash('#/admin/'+HALAMAN_ADMIN[view][0]);
 document.title=HALAMAN_ADMIN[view][1]+' — Admin PIN MEDIA AI';
-document.querySelectorAll('.pm-menu[data-admin-view]').forEach(function(b){var a=b.dataset.adminView===view;b.classList.toggle('aktif',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+document.querySelectorAll('[data-admin-view]').forEach(function(b){var a=b.dataset.adminView===view;if(a&&b.classList.contains('pm-admin-chip'))b.scrollIntoView({block:'nearest',inline:'center'});b.classList.toggle('aktif',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 document.querySelectorAll('[data-admin-panel]').forEach(function(p){var a=p.dataset.adminPanel===view;p.style.display=a?'block':'none';p.setAttribute('aria-hidden',a?'false':'true')});
 tutupDrawer();tutupPopupModel();pulihkanScroll(halamanAktif);muatAdmin();
 }
-document.querySelectorAll('.pm-menu[data-admin-view]').forEach(function(b){b.onclick=function(){bukaAdmin(b.dataset.adminView)}});
+document.querySelectorAll('[data-admin-view]').forEach(function(b){b.onclick=function(){bukaAdmin(b.dataset.adminView)}});
+el('pmAdminRefresh').onclick=function(){muatAdmin()};
 function setMode(mode){
 var admin=mode==='admin';
 el('pmModeUser').classList.toggle('aktif',!admin);
@@ -2370,53 +2417,116 @@ el('pmTiketStatus').textContent=(d.pesan||'Tiket tercatat.')+' Nomor tiket #'+d.
 el('pmTiketJudul').value='';el('pmTiketPesan').value='';el('pmTiketReferensi').value='';tiketIdem=null;
 await muatTiketSupport();}catch(e){el('pmTiketStatus').textContent=e.message||'Tiket gagal dikirim. Coba lagi.'}
 finally{tombol.disabled=false;tombol.textContent='Kirim Tiket'}};
-async function muatAdmin(paksaStok){var r=await fetch('/api/web/admin'+(paksaStok?'?stok=1':''));
-if(!r.ok){el('pmAdminRingkasan').textContent='Khusus admin.';return}
+
+function badgeAdmin(kunci,teks){document.querySelectorAll('[data-admin-badge="'+kunci+'"]').forEach(function(x){x.textContent=teks||''})}
+function labelStatusOrder(st){return {succeeded:'Berhasil',failed:'Gagal',pending:'Menunggu',processing:'Diproses',refunded:'Refund',cancelled:'Dibatalkan',expired:'Kedaluwarsa'}[st]||st}
+function ikatGotoAdmin(){document.querySelectorAll('[data-admin-goto]').forEach(function(b){b.onclick=function(){bukaAdmin(b.dataset.adminGoto)}})}
+function pasangCariAdmin(inputId,infoId,selektor,label){
+var inp=el(inputId);if(!inp)return;
+function saring(){var q=(inp.value||'').toLowerCase().trim(),tampil=0,total=0;
+document.querySelectorAll(selektor).forEach(function(r){total++;var cocok=!q||(r.dataset.cari||'').indexOf(q)>=0;r.style.display=cocok?'':'none';if(cocok)tampil++});
+var info=el(infoId);if(info)info.textContent=q?('Menampilkan '+tampil+' dari '+total+' '+label+'.'):(total+' '+label+'.');}
+inp.oninput=saring;saring();}
+async function muatAdmin(paksaStok){
+var tombolRefresh=el('pmAdminRefresh');
+if(tombolRefresh){tombolRefresh.disabled=true;tombolRefresh.textContent='Memuat…'}
+var r;
+try{r=await fetch('/api/web/admin'+(paksaStok?'?stok=1':''),{cache:'no-store',credentials:'same-origin'})}
+catch(e){el('pmAdminDimuat').textContent='Gagal menghubungi server. Coba Muat ulang data.';
+if(tombolRefresh){tombolRefresh.disabled=false;tombolRefresh.textContent='Muat ulang data'}return}
+if(!r.ok){el('pmAdminRingkasan').innerHTML='<div class="pm-admin-empty">Khusus admin. Masuk dengan email admin terverifikasi (Google/OTP), lalu buka lagi panel ini.</div>';
+el('pmAdminDimuat').textContent='Akses admin belum aktif untuk sesi ini.';
+if(tombolRefresh){tombolRefresh.disabled=false;tombolRefresh.textContent='Muat ulang data'}return}
 var d=await r.json();adminData=d;
-el('pmAdminCairBadge').textContent=d.cair_menunggu?String(d.cair_menunggu):'';
-el('pmAdminStokBadge').textContent=((d.stok_supplier||{}).level==='rendah'||(d.stok_supplier||{}).level==='kritis')?'!':'';
-el('pmAdminTiketBadge').textContent=((d.tiket_support_ringkasan||{}).terbuka)?String(d.tiket_support_ringkasan.terbuka):'';
-function kartu(label,angka,ket){return '<div class="pm-card"><small>'+label+'</small><div class="pm-angka">'+angka+'</div><small>'+ket+'</small></div>'}
-el('pmAdminRingkasan').innerHTML='<div class="pm-grid">'
-+kartu('Pengguna (users)',fmt(d.total_user),'web + bot')
-+kartu('Kredit beredar',fmt(d.total_kredit),'1 kredit = Rp1')
-+kartu('Poin beredar',fmt(d.total_poin),'1 poin = Rp1')
-+kartu('Pencairan menunggu',fmt(d.cair_menunggu),'Rp'+fmt(d.cair_total_rp))
-+kartu('Stok supplier',(d.stok_supplier&&d.stok_supplier.saldo!=null)?fmt(d.stok_supplier.saldo)+' kredit':'Tidak terjangkau',esc((d.stok_supplier||{}).peringatan||('Level '+((d.stok_supplier||{}).level||'-')+' · pakai 7 hari '+fmt((d.stok_supplier||{}).pemakaian_7_hari||0)+' kredit')))
-+kartu('QRIS',d.qris_aktif?'AKTIF':'Nonaktif',esc(((d.qris||{}).provider||'-')+' · '+((d.qris||{}).mode||'')+' · menunggu '+fmt(((d.qris||{}).menunggu_qris||{}).jumlah||0)+' · perlu cek '+fmt((d.qris||{}).perlu_cek||0)))
-+kartu('OTP email',d.otp_email_aktif?'AKTIF':'Belum aktif',esc((d.otp_email_status||{}).pengirim||'noreply@pinmedia.biz.id')+' · '+esc((d.otp_email_status||{}).mode||''))
-+kartu('Login Google',d.google_aktif?'AKTIF':'Belum aktif','OAuth web')
-+kartu('Tiket support',fmt(((d.tiket_support_ringkasan||{}).terbuka)||0)+' terbuka','Jira '+(((d.jira||{}).aktif)?'AKTIF':'nonaktif')+' · antrean lokal tetap jalan')
-+'</div><h4>Order per status</h4><p class="pm-baris">'+esc(JSON.stringify(d.order_per_status))+'</p>'
-+'<h4>Saldo teratas</h4>'+d.saldo_teratas.map(function(x){return '<p class="pm-baris">User '+x.user+' — '+fmt(x.kredit)+' kredit • '+fmt(x.poin)+' poin</p>'}).join('');
-el('pmAdminOrder').innerHTML='<h4>Order generate terbaru</h4>'
-+(d.order_terbaru.length?d.order_terbaru.map(function(x){return '<p class="pm-baris">'+esc(x.model)+' • '+fmt(x.harga)+' kredit • '+esc(x.status)+' • user '+x.user+' ('+esc(x.source)+')</p>'}).join(''):'<p>Belum ada order.</p>')
+el('pmAdminDimuat').textContent='Terakhir dimuat '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' WIB';
+if(tombolRefresh){tombolRefresh.disabled=false;tombolRefresh.textContent='Muat ulang data'}
+var stokSupAwal=d.stok_supplier||{},invoiceMenunggu=(d.invoice_terbaru||[]).filter(function(x){return x.status==='menunggu'}).length,
+invoicePerluCek=(d.qris||{}).perlu_cek||0,laporanMenunggu=(d.laporan_menunggu||[]).length,
+hargaTertahan=Object.keys(d.harga_tertahan||{}).length,tiketTerbuka=((d.tiket_support_ringkasan||{}).terbuka)||0;
+badgeAdmin('cair',d.cair_menunggu?String(d.cair_menunggu):'');
+badgeAdmin('stok',(stokSupAwal.level==='rendah'||stokSupAwal.level==='kritis')?'!':'');
+badgeAdmin('tiket',tiketTerbuka?String(tiketTerbuka):'');
+badgeAdmin('order',(invoiceMenunggu+invoicePerluCek+laporanMenunggu)?String(invoiceMenunggu+invoicePerluCek+laporanMenunggu):'');
+badgeAdmin('harga',hargaTertahan?String(hargaTertahan):'');
+function kartu(label,angka,ket,view,perhatian){
+var isi='<small>'+label+'</small><div class="pm-angka">'+angka+'</div><small>'+ket+'</small>';
+return view?'<button type="button" class="pm-card pm-admin-kpi'+(perhatian?' perhatian':'')+'" data-admin-goto="'+view+'">'+isi+'</button>'
+:'<div class="pm-card pm-admin-kpi">'+isi+'</div>'}
+var tindakan=[];
+if(stokSupAwal.level==='kritis'||stokSupAwal.level==='rendah')tindakan.push(['stok','Stok supplier '+esc(stokSupAwal.level),'sisa '+(stokSupAwal.saldo!=null?fmt(stokSupAwal.saldo)+' kredit':'tidak diketahui')+' — pertimbangkan top-up stok.']);
+else if(stokSupAwal.saldo==null)tindakan.push(['stok','Stok supplier tidak terjangkau','cek ulang dari menu Stok Supplier.']);
+if(invoiceMenunggu)tindakan.push(['order',fmt(invoiceMenunggu)+' invoice menunggu','di daftar terbaru — verifikasi pembayaran lalu aktifkan/tolak.']);
+if(invoicePerluCek)tindakan.push(['order',fmt(invoicePerluCek)+' invoice QRIS perlu cek','rekonsiliasi status gateway.']);
+if(d.cair_menunggu)tindakan.push(['pencairan',fmt(d.cair_menunggu)+' pencairan poin menunggu','total Rp'+fmt(d.cair_total_rp)+' — tandai dibayar atau tolak.']);
+if(tiketTerbuka)tindakan.push(['tiket',fmt(tiketTerbuka)+' tiket support terbuka','balas/ubah status dari antrean lokal.']);
+if(hargaTertahan)tindakan.push(['harga',fmt(hargaTertahan)+' perubahan harga tertahan','biaya supplier berubah besar — setujui bila benar.']);
+if(laporanMenunggu)tindakan.push(['order',fmt(laporanMenunggu)+' laporan moderasi menunggu','tinjau karya/komentar yang dilaporkan.']);
+var totalOrder=Object.keys(d.order_per_status||{}).reduce(function(a,k){return a+(+d.order_per_status[k]||0)},0);
+el('pmAdminRingkasan').innerHTML='<p class="pm-admin-seksi">Perlu tindakan</p>'
++(tindakan.length?'<div class="pm-admin-alerts">'+tindakan.map(function(t){
+return '<button type="button" class="pm-admin-alert" data-admin-goto="'+t[0]+'"><span><b>'+t[1]+'</b> — '+t[2]+'</span><span>Buka ›</span></button>'}).join('')+'</div>'
+:'<div class="pm-admin-aman">Tidak ada antrean mendesak. Stok, invoice, pencairan, tiket, harga, dan moderasi bersih.</div>')
++'<p class="pm-admin-seksi">Angka utama</p><div class="pm-grid">'
++kartu('Stok supplier',stokSupAwal.saldo!=null?fmt(stokSupAwal.saldo)+' kredit':'Tidak terjangkau',
+esc(stokSupAwal.peringatan||('Level '+(stokSupAwal.level||'-')+' · pakai 7 hari '+fmt(stokSupAwal.pemakaian_7_hari||0)+' kredit')),'stok',stokSupAwal.level==='rendah'||stokSupAwal.level==='kritis'||stokSupAwal.saldo==null)
++kartu('Pengguna',fmt(d.total_user),'web + bot','pengguna')
++kartu('Kredit beredar',fmt(d.total_kredit),'saldo user · 1 kredit = Rp1','pengguna')
++kartu('Poin beredar',fmt(d.total_poin),'1 poin = Rp1','pencairan')
++kartu('Total order',fmt(totalOrder),'semua status generate','order')
++kartu('Invoice menunggu',fmt(invoiceMenunggu),'dari 30 invoice terbaru','order',invoiceMenunggu>0)
++kartu('Pencairan menunggu',fmt(d.cair_menunggu),'Rp'+fmt(d.cair_total_rp),'pencairan',d.cair_menunggu>0)
++kartu('Tiket terbuka',fmt(tiketTerbuka),'Jira '+(((d.jira||{}).aktif)?'AKTIF':'nonaktif'),'tiket',tiketTerbuka>0)
++'</div>'
++'<p class="pm-admin-seksi">Status sistem</p><div class="pm-admin-chips">'
++'<span class="pm-admin-chip-stat'+(d.qris_aktif?' aktif':'')+'">QRIS <b>'+(d.qris_aktif?'AKTIF':'Nonaktif')+'</b>'+((d.qris||{}).provider?' · '+esc(d.qris.provider):'')+'</span>'
++'<span class="pm-admin-chip-stat'+(d.otp_email_aktif?' aktif':'')+'">OTP email <b>'+(d.otp_email_aktif?'AKTIF':'Belum aktif')+'</b></span>'
++'<span class="pm-admin-chip-stat'+(d.google_aktif?' aktif':'')+'">Login Google <b>'+(d.google_aktif?'AKTIF':'Belum aktif')+'</b></span>'
++'<span class="pm-admin-chip-stat'+(((d.jira||{}).aktif)?' aktif':'')+'">Jira <b>'+(((d.jira||{}).aktif)?'AKTIF':'Nonaktif')+'</b></span>'
++'<span class="pm-admin-chip-stat'+(d.turnstile_aktif?' aktif':'')+'">Turnstile <b>'+(d.turnstile_aktif?'AKTIF':'Nonaktif')+'</b></span>'
++'<span class="pm-admin-chip-stat aktif">Anti temp-mail <b>AKTIF</b></span>'
++'</div>'
++'<p class="pm-admin-seksi">Order per status</p>'
++(totalOrder?'<div class="pm-admin-chips">'+Object.keys(d.order_per_status).sort(function(a,b){return d.order_per_status[b]-d.order_per_status[a]}).map(function(k){
+return '<span class="pm-admin-chip-stat">'+esc(labelStatusOrder(k))+' <b>'+fmt(d.order_per_status[k])+'</b></span>'}).join('')+'</div>'
+:'<div class="pm-admin-empty">Belum ada order generate.</div>')
++'<p class="pm-admin-seksi">Saldo teratas</p>'
++((d.saldo_teratas||[]).length?d.saldo_teratas.map(function(x){
+return '<p class="pm-baris">User '+x.user+' — <b>'+fmt(x.kredit)+' kredit</b> · '+fmt(x.poin)+' poin</p>'}).join('')
+:'<div class="pm-admin-empty">Belum ada saldo user.</div>');
+el('pmAdminOrder').innerHTML='<div class="pm-admin-chips">'+'<span class="pm-admin-chip-stat">Invoice menunggu <b>'+fmt(invoiceMenunggu)+'</b></span>'+'<span class="pm-admin-chip-stat">QRIS perlu cek <b>'+fmt(invoicePerluCek)+'</b></span>'+'<span class="pm-admin-chip-stat">Laporan moderasi <b>'+fmt(laporanMenunggu)+'</b></span></div>'+'<h4>Order generate terbaru</h4>'
++(d.order_terbaru.length?d.order_terbaru.map(function(x){return '<p class="pm-baris">'+esc(x.model)+' • '+fmt(x.harga)+' kredit • '+esc(x.status)+' • user '+x.user+' ('+esc(x.source)+')</p>'}).join(''):'<div class="pm-admin-empty">Belum ada order generate.</div>')
 +'<h4>Invoice top up terbaru</h4>'
 +'<p class="pm-sub">Gateway: '+esc((d.qris||{}).provider||'-')+' · '+esc((d.qris||{}).mode||'')+' · callback '+esc((d.qris||{}).callback_url||'')+' · kredensial lengkap: '+((d.qris||{}).provider_kredensial_lengkap?'ya':'belum')+' · QRIS lunas '+fmt(((d.qris||{}).lunas_qris||{}).jumlah||0)+' (Rp'+fmt(((d.qris||{}).lunas_qris||{}).total_rp||0)+', fee Rp'+fmt(((d.qris||{}).lunas_qris||{}).fee_rp||0)+')</p>'
-+((d.invoice_terbaru||[]).length?d.invoice_terbaru.map(function(x){var qris=x.metode==='qris';return '<div class="pm-invoice"><b>'+esc(x.ref)+'</b> • user '+x.user+' • '+esc(x.metode||'manual')+(x.gateway?'/'+esc(x.gateway):'')+' • Rp'+fmt(x.jumlah_rp)+' • '+fmt(x.kredit||x.jumlah_rp)+' kredit'+(x.paket?' • paket '+esc(x.paket):'')+' • <b>'+esc(x.status)+'</b>'+(x.gateway_ref?' • ref gateway '+esc(x.gateway_ref):'')+(x.fee_rp!=null?' • fee Rp'+fmt(x.fee_rp):'')+(x.kedaluwarsa?' • expiry '+new Date(x.kedaluwarsa*1000).toLocaleString('id-ID'):'')+(x.paid_at?' • lunas '+new Date(x.paid_at*1000).toLocaleString('id-ID'):'')+(x.last_error?' • <span>'+esc(x.last_error)+'</span>':'')+(!qris&&x.status==='menunggu'?' <button class="pmInvoicePutus pm-btn" data-ref="'+esc(x.ref)+'" data-setuju="1">Verifikasi & Aktifkan</button> <button class="pmInvoicePutus pm-btn2" data-ref="'+esc(x.ref)+'" data-setuju="0">Tolak</button>':'')+(qris&&['menunggu','perlu_cek','kedaluwarsa','gagal'].indexOf(x.status)>=0?' <button class="pmInvoiceReconcile pm-btn" data-ref="'+esc(x.ref)+'">Cek Status Gateway</button>':'')+'</div>'}).join(''):'<p>Belum ada invoice.</p>')
-+'<h4>Laporan moderasi</h4>'+((d.laporan_menunggu||[]).length?d.laporan_menunggu.map(function(x){return '<p class="pm-baris">#'+x.id+' user '+x.user+' • '+esc(x.alasan)+' '+(x.oid?'<button class="pmModerasi pm-btn2" data-aksi="hide_post" data-oid="'+esc(x.oid)+'" data-report="'+x.id+'">Sembunyikan karya</button>':'')+(x.comment_id?'<button class="pmModerasi pm-btn2" data-aksi="hide_comment" data-comment="'+x.comment_id+'" data-report="'+x.id+'">Sembunyikan komentar</button>':'')+' <button class="pmModerasi pm-btn2" data-aksi="resolve_report" data-report="'+x.id+'">Selesai</button></p>'}).join(''):'<p>Tidak ada laporan menunggu.</p>')
++((d.invoice_terbaru||[]).length?d.invoice_terbaru.map(function(x){var qris=x.metode==='qris';return '<div class="pm-invoice"><b>'+esc(x.ref)+'</b> • user '+x.user+' • '+esc(x.metode||'manual')+(x.gateway?'/'+esc(x.gateway):'')+' • Rp'+fmt(x.jumlah_rp)+' • '+fmt(x.kredit||x.jumlah_rp)+' kredit'+(x.paket?' • paket '+esc(x.paket):'')+' • <b>'+esc(x.status)+'</b>'+(x.gateway_ref?' • ref gateway '+esc(x.gateway_ref):'')+(x.fee_rp!=null?' • fee Rp'+fmt(x.fee_rp):'')+(x.kedaluwarsa?' • expiry '+new Date(x.kedaluwarsa*1000).toLocaleString('id-ID'):'')+(x.paid_at?' • lunas '+new Date(x.paid_at*1000).toLocaleString('id-ID'):'')+(x.last_error?' • <span>'+esc(x.last_error)+'</span>':'')+(!qris&&x.status==='menunggu'?' <button class="pmInvoicePutus pm-btn" data-ref="'+esc(x.ref)+'" data-setuju="1">Verifikasi & Aktifkan</button> <button class="pmInvoicePutus pm-btn2" data-ref="'+esc(x.ref)+'" data-setuju="0">Tolak</button>':'')+(qris&&['menunggu','perlu_cek','kedaluwarsa','gagal'].indexOf(x.status)>=0?' <button class="pmInvoiceReconcile pm-btn" data-ref="'+esc(x.ref)+'">Cek Status Gateway</button>':'')+'</div>'}).join(''):'<div class="pm-admin-empty">Belum ada invoice top up.</div>')
++'<h4>Laporan moderasi</h4>'+((d.laporan_menunggu||[]).length?d.laporan_menunggu.map(function(x){return '<p class="pm-baris">#'+x.id+' user '+x.user+' • '+esc(x.alasan)+' '+(x.oid?'<button class="pmModerasi pm-btn2" data-aksi="hide_post" data-oid="'+esc(x.oid)+'" data-report="'+x.id+'">Sembunyikan karya</button>':'')+(x.comment_id?'<button class="pmModerasi pm-btn2" data-aksi="hide_comment" data-comment="'+x.comment_id+'" data-report="'+x.id+'">Sembunyikan komentar</button>':'')+' <button class="pmModerasi pm-btn2" data-aksi="resolve_report" data-report="'+x.id+'">Selesai</button></p>'}).join(''):'<div class="pm-admin-empty">Tidak ada laporan moderasi menunggu.</div>')
 +'<h4>Storage & sosial</h4><p class="pm-baris">'+fmt((d.storage||{}).file||0)+' file • '+fmt(Math.round(((d.storage||{}).bytes||0)/1048576))+' MB • '+fmt((d.storage||{}).posting||0)+' posting publik • '+fmt((d.storage||{}).api_key_aktif||0)+' API key aktif</p>';
-el('pmAdminPencairan').innerHTML=d.pencairan_menunggu.length?d.pencairan_menunggu.map(function(x){
-return '<p class="pm-baris">#'+x.id+' user '+x.user+' Rp'+fmt(x.jumlah)
-+' <button data-cair="'+x.id+'" data-bayar="1" class="pmCairPutus pm-btn" style="padding:8px 12px">Sudah Dibayar</button>'
-+' <button data-cair="'+x.id+'" data-bayar="0" class="pmCairPutus pm-btn2" style="padding:8px 12px">Tolak</button></p>'}).join('')
-:'<p>Tidak ada pencairan menunggu.</p>';
+el('pmAdminPencairan').innerHTML='<div class="pm-admin-chips">'
++'<span class="pm-admin-chip-stat">Menunggu <b>'+fmt(d.cair_menunggu)+'</b></span>'
++'<span class="pm-admin-chip-stat">Total <b>Rp'+fmt(d.cair_total_rp)+'</b></span></div>'
++(d.pencairan_menunggu.length?d.pencairan_menunggu.map(function(x){
+return '<div class="pm-invoice"><b>#'+x.id+' · user '+x.user+'</b> — Rp'+fmt(x.jumlah)
++'<div class="pm-admin-aksi"><button data-cair="'+x.id+'" data-bayar="1" class="pmCairPutus pm-btn">Sudah Dibayar</button>'
++'<button data-cair="'+x.id+'" data-bayar="0" class="pmCairPutus pm-btn2">Tolak (poin kembali)</button></div></div>'}).join('')
+:'<div class="pm-admin-empty">Tidak ada pencairan menunggu. Pengajuan baru dari kreator akan tampil di sini.</div>');
 document.querySelectorAll('.pmInvoicePutus').forEach(function(b){b.onclick=async function(){if(!confirm((b.dataset.setuju==='1'?'Verifikasi pembayaran dan aktifkan invoice ':'Tolak invoice ')+b.dataset.ref+'?'))return;var r=await fetch('/api/web/admin/invoice-decision',{method:'POST',headers:H,body:JSON.stringify({ref:b.dataset.ref,disetujui:b.dataset.setuju==='1'})});var d2=await r.json();if(!r.ok)alert(d2.error||'Invoice gagal diputuskan.');muatAdmin();muat();};});
 document.querySelectorAll('.pmInvoiceReconcile').forEach(function(b){b.onclick=async function(){b.disabled=true;b.textContent='Mengecek gateway…';var r=await fetch('/api/web/admin/invoice-reconcile',{method:'POST',headers:H,body:JSON.stringify({ref:b.dataset.ref})});var d2=await r.json();if(!r.ok)alert(d2.error||'Rekonsiliasi gagal.');else alert('Invoice '+b.dataset.ref+': '+((d2.invoice||{}).status||'-'));muatAdmin();muat();};});
 document.querySelectorAll('.pmModerasi').forEach(function(b){b.onclick=async function(){await fetch('/api/web/admin/moderation',{method:'POST',headers:H,body:JSON.stringify({aksi:b.dataset.aksi,order_id:b.dataset.oid||'',comment_id:b.dataset.comment?+b.dataset.comment:null,report_id:+b.dataset.report})});muatAdmin();};});
 document.querySelectorAll('.pmCairPutus').forEach(function(b){b.onclick=async function(){
-await fetch('/api/web/admin/payout-decision',{method:'POST',headers:H,body:JSON.stringify({id:+b.dataset.cair,dibayar:b.dataset.bayar==='1'})});muatAdmin();};});
+if(!confirm(b.dataset.bayar==='1'?'Tandai pencairan #'+b.dataset.cair+' sudah dibayar?':'Tolak pencairan #'+b.dataset.cair+'? Poin kembali ke user.'))return;
+b.disabled=true;await fetch('/api/web/admin/payout-decision',{method:'POST',headers:H,body:JSON.stringify({id:+b.dataset.cair,dibayar:b.dataset.bayar==='1'})});muatAdmin();};});
 var kh=d.katalog_harga||{},tk=Object.keys(d.harga_tertahan||{});
 el('pmAdminHarga').innerHTML='<h4>Harga tertahan ('+tk.length+')</h4>'
 +(tk.length?tk.map(function(k){var v=d.harga_tertahan[k];return '<p class="pm-baris">'+esc(k)+' ('+esc(v.model)+'): biaya '+fmt(v.biaya_lama)+' → '+fmt(v.biaya_baru)+', jual '+fmt(v.jual_lama)+' → '+fmt(v.jual_baru)+'</p>'}).join('')
 +'<div class="pm-row"><button id="pmSetujuiHarga" class="pm-btn">Setujui Semua Harga</button></div>'
-:'<p>Tidak ada perubahan besar tertahan.</p>')
-+'<h4>Katalog & margin internal</h4>'
+:'<div class="pm-admin-empty">Tidak ada perubahan besar tertahan. Harga jual mengikuti biaya supplier otomatis.</div>')
++'<h4>Katalog & margin internal ('+Object.keys(kh).length+' varian)</h4>'+'<div class="pm-admin-cari"><input id="pmAdminHargaCari" class="pm-input" type="search" placeholder="Cari model / tier…" aria-label="Cari harga model"><p class="pm-admin-cari-info" id="pmAdminHargaInfo"></p></div>'
 +Object.keys(kh).sort().map(function(k){var v=kh[k];
-return '<p class="pm-baris">'+esc(k)+' · '+esc(v.model)+' · '+esc(v.tier)+' ×'+Number(v.markup).toFixed(2).replace('.',',')
+return '<p class="pm-baris" data-cari="'+esc((k+' '+v.model+' '+v.tier).toLowerCase())+'">'+esc(k)+' · '+esc(v.model)+' · '+esc(v.tier)+' ×'+Number(v.markup).toFixed(2).replace('.',',')
 +' · biaya supplier internal '+fmt(v.biaya_supplier)+' → jual <b>'+fmt(v.harga_jual)+' kredit</b></p>'}).join('');
+pasangCariAdmin('pmAdminHargaCari','pmAdminHargaInfo','#pmAdminHarga [data-cari]','varian harga');
 var sh=el('pmSetujuiHarga');if(sh)sh.onclick=async function(){
-await fetch('/api/web/admin/approve-prices',{method:'POST',headers:H,body:'{}'});muatAdmin();};
+if(!confirm('Setujui semua harga tertahan? Harga jual berubah mengikuti biaya supplier baru.'))return;
+sh.disabled=true;await fetch('/api/web/admin/approve-prices',{method:'POST',headers:H,body:'{}'});muatAdmin();};
 
 var stokSup=d.stok_supplier||{};
 el('pmAdminStok').innerHTML=(stokSup.peringatan?'<p class="pm-baris" style="border:1px solid rgba(230,200,135,.5);border-radius:12px;padding:10px 12px">⚠️ '+esc(stokSup.peringatan)+'</p>':'')
@@ -2427,11 +2537,15 @@ el('pmAdminStok').innerHTML=(stokSup.peringatan?'<p class="pm-baris" style="bord
 +kartu('Pemakaian 30 hari',fmt(stokSup.pemakaian_30_hari||0)+' kredit','top-up stok tidak dihitung pemakaian')
 +'</div><div class="pm-row"><button id="pmStokCekUlang" class="pm-btn">Cek Ulang Stok</button></div>'
 +'<h4>Riwayat pemakaian &amp; top-up stok</h4>'
-+((stokSup.riwayat||[]).length?stokSup.riwayat.map(function(x){return '<p class="pm-baris">'+(x.ts?new Date(x.ts*1000).toLocaleString('id-ID'):'-')+' · saldo <b>'+fmt(x.saldo)+' kredit</b>'+(x.delta?' · '+(x.delta<0?'pemakaian '+fmt(-x.delta):'top-up +'+fmt(x.delta))+' kredit':' · cek')+(x.sumber?' · '+esc(x.sumber):'')+'</p>'}).join(''):'<p>Belum ada snapshot stok. Klik Cek Ulang Stok.</p>');
++((stokSup.riwayat||[]).length?stokSup.riwayat.map(function(x){return '<p class="pm-baris">'+(x.ts?new Date(x.ts*1000).toLocaleString('id-ID'):'-')+' · saldo <b>'+fmt(x.saldo)+' kredit</b>'+(x.delta?' · '+(x.delta<0?'pemakaian '+fmt(-x.delta):'top-up +'+fmt(x.delta))+' kredit':' · cek')+(x.sumber?' · '+esc(x.sumber):'')+'</p>'}).join(''):'<div class="pm-admin-empty">Belum ada snapshot stok. Klik Cek Ulang Stok untuk mencatat saldo pertama.</div>');
 var tombolStok=el('pmStokCekUlang');if(tombolStok)tombolStok.onclick=async function(){tombolStok.disabled=true;tombolStok.textContent='Mengecek…';await muatAdmin(true);};
 var jiraAdmin=d.jira||{},ringkasTiket=d.tiket_support_ringkasan||{};
 el('pmAdminTiket').innerHTML='<p class="pm-sub">Jira: <b>'+(jiraAdmin.aktif?'AKTIF':'Nonaktif')+'</b>'+(jiraAdmin.project_key?' · proyek '+esc(jiraAdmin.project_key):'')+(jiraAdmin.base_url?' · '+esc(jiraAdmin.base_url):'')+' · kredensial lengkap: '+(jiraAdmin.kredensial_lengkap?'ya':'belum')+' · email pengguna ke Jira: '+(jiraAdmin.include_email?'ya':'tidak')+'</p>'
-+'<p class="pm-baris">Terbuka '+fmt(ringkasTiket.terbuka||0)+' · baru '+fmt(ringkasTiket.baru||0)+' · Jira terkirim '+fmt(((ringkasTiket.per_jira||{}).terkirim)||0)+' · gagal '+fmt(((ringkasTiket.per_jira||{}).gagal)||0)+' · menunggu '+fmt(((ringkasTiket.per_jira||{}).menunggu)||0)+'</p>'
++'<div class="pm-admin-chips"><span class="pm-admin-chip-stat">Terbuka <b>'+fmt(ringkasTiket.terbuka||0)+'</b></span>'
++'<span class="pm-admin-chip-stat">Baru <b>'+fmt(ringkasTiket.baru||0)+'</b></span>'
++'<span class="pm-admin-chip-stat">Jira terkirim <b>'+fmt(((ringkasTiket.per_jira||{}).terkirim)||0)+'</b></span>'
++'<span class="pm-admin-chip-stat">Jira gagal <b>'+fmt(((ringkasTiket.per_jira||{}).gagal)||0)+'</b></span>'
++'<span class="pm-admin-chip-stat">Jira menunggu <b>'+fmt(((ringkasTiket.per_jira||{}).menunggu)||0)+'</b></span></div>'
 +((d.tiket_support||[]).length?d.tiket_support.map(function(x){
 var opsi=['baru','diproses','selesai','ditutup'].map(function(st){return '<option value="'+st+'"'+(x.status===st?' selected':'')+'>'+labelStatusTiket(st)+'</option>'}).join('');
 return '<div class="pm-invoice"><b>#'+x.id+' · '+esc(x.judul)+'</b> <span class="pm-badge">'+esc(labelStatusTiket(x.status))+'</span><br>'
@@ -2441,7 +2555,7 @@ return '<div class="pm-invoice"><b>#'+x.id+' · '+esc(x.judul)+'</b> <span class
 +'<div class="pm-row" style="margin-bottom:0"><select class="pm-input pmTiketStatusPilih" data-id="'+x.id+'" style="width:auto;min-width:150px" aria-label="Status tiket #'+x.id+'">'+opsi+'</select>'
 +'<button type="button" class="pm-btn2 pmTiketSimpan" data-id="'+x.id+'">Simpan Status</button>'
 +(!x.jira_key?'<button type="button" class="pm-btn2 pmTiketRetryJira" data-id="'+x.id+'"'+(jiraAdmin.aktif?'':' disabled title="Jira belum aktif"')+'>Sinkron ke Jira</button>':'')
-+'</div></div>'}).join(''):'<p>Belum ada tiket support.</p>');
++'</div></div>'}).join(''):'<div class="pm-admin-empty">Belum ada tiket support. Tiket dari menu Bantuan &amp; Tiket user akan masuk antrean ini.</div>');
 document.querySelectorAll('.pmTiketSimpan').forEach(function(b){b.onclick=async function(){
 var pilih=document.querySelector('.pmTiketStatusPilih[data-id="'+b.dataset.id+'"]');
 b.disabled=true;
@@ -2458,11 +2572,13 @@ el('pmAdminPengguna').innerHTML='<h4>Tambah / kurangi kredit manual</h4><p class
 +'<input id="pmKreditJumlah" class="pm-input" style="flex:1 1 160px;width:auto" inputmode="numeric" placeholder="Jumlah, mis. 50000 atau -5000" aria-label="Jumlah kredit">'
 +'<input id="pmKreditAlasan" class="pm-input" style="flex:2 1 200px;width:auto" maxlength="200" placeholder="Alasan (wajib), mis. bonus promo" aria-label="Alasan penyesuaian">'
 +'<button id="pmKreditKirim" class="pm-btn">Sesuaikan Kredit</button></div>'
-+'<h4>Akun web terdaftar</h4><p class="pm-sub">Akun terbelah terlihat dari uid berbeda dengan saldo/order terpisah. Gabung memindah saldo, poin, order, dan identitas ke uid tujuan; data tidak dihapus.</p>'
++'<h4>Akun web terdaftar ('+((d.pengguna||[]).length)+')</h4><p class="pm-sub">Akun terbelah terlihat dari uid berbeda dengan saldo/order terpisah. Gabung memindah saldo, poin, order, dan identitas ke uid tujuan; data tidak dihapus.</p>'+'<div class="pm-admin-cari"><input id="pmAdminUserCari" class="pm-input" type="search" placeholder="Cari nama / email / uid…" aria-label="Cari pengguna"><p class="pm-admin-cari-info" id="pmAdminUserInfo"></p></div>'
 +((d.pengguna||[]).length?d.pengguna.map(function(x){
-return '<p class="pm-baris"><b>'+esc(x.nama||'-')+'</b> · '+esc(x.email)+' · uid '+x.uid+(x.via_google?' · Google':' · OTP/email')+' · <b>'+fmt(x.saldo||0)+' kredit</b> · '+fmt(x.poin||0)+' poin · '+fmt(x.orders||0)+' order ('+fmt(x.karya||0)+' karya) <button class="pmKreditUser pm-btn2" data-uid="'+x.uid+'" style="padding:6px 12px">Kredit…</button> <button class="pmGabungUser pm-btn2" data-uid="'+x.uid+'" style="padding:6px 12px">Gabung ke uid…</button></p>'}).join('')
-:'<p>Belum ada akun web.</p>')
+return '<p class="pm-baris" data-cari="'+esc(((x.nama||'')+' '+x.email+' '+x.uid).toLowerCase())+'"><b>'+esc(x.nama||'-')+'</b> · '+esc(x.email)+' · uid '+x.uid+(x.via_google?' · Google':' · OTP/email')+' · <b>'+fmt(x.saldo||0)+' kredit</b> · '+fmt(x.poin||0)+' poin · '+fmt(x.orders||0)+' order ('+fmt(x.karya||0)+' karya) <button class="pmKreditUser pm-btn2" data-uid="'+x.uid+'" style="padding:6px 12px">Kredit…</button> <button class="pmGabungUser pm-btn2" data-uid="'+x.uid+'" style="padding:6px 12px">Gabung ke uid…</button></p>'}).join('')
+:'<div class="pm-admin-empty">Belum ada akun web terdaftar.</div>')
 +'<h4>Saldo teratas</h4>'+d.saldo_teratas.map(function(x){return '<p class="pm-baris">User '+x.user+' — '+fmt(x.kredit)+' kredit • '+fmt(x.poin)+' poin <button class="pmKreditUser pm-btn2" data-uid="'+x.user+'" style="padding:6px 12px">Kredit…</button></p>'}).join('');
+pasangCariAdmin('pmAdminUserCari','pmAdminUserInfo','#pmAdminPengguna [data-cari]','akun web');
+ikatGotoAdmin();
 var tombolKreditForm=el('pmKreditKirim');
 if(tombolKreditForm)tombolKreditForm.onclick=async function(){
 var uidTeks=el('pmKreditUid').value.trim();

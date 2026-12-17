@@ -124,6 +124,19 @@ belum disamakan dengan web.
   saldo beredar, saldo teratas, order terbaru, pencairan menunggu
   (putuskan dibayar/ditolak, user dikabari), harga katalog tertahan
   >20% (setujui semua).
+- Panel Admin web dirapikan: navigasi berkelompok Operasional
+  (Ringkasan, Stok Supplier, Order & Pembayaran, Pengguna, Tiket
+  Support) dan Keuangan (Harga & Margin, Pencairan Poin) dengan
+  badge antrean; di mobile tampil chip navigasi horizontal yang bisa
+  digeser (drawer burger tetap ada). Ringkasan menampilkan daftar
+  **Perlu tindakan** (stok rendah/kritis, invoice menunggu/perlu cek,
+  pencairan, tiket terbuka, harga tertahan, laporan moderasi) yang
+  bisa diklik ke menunya, kartu KPI yang bisa diklik, status sistem
+  (QRIS/OTP/Google/Jira/Turnstile/anti temp-mail), dan order per
+  status sebagai chip. Toolbar **Muat ulang data** + waktu terakhir
+  dimuat; pencarian lokal di Pengguna (nama/email/uid) dan Harga &
+  Margin (model/tier); konfirmasi sebelum keputusan pencairan dan
+  persetujuan harga tertahan.
 - Stok supplier khusus admin (`stok_supplier.py`, web **Admin > Stok
   Supplier** + ringkasan bot `/admin`): saldo stok kredit generate di
   akun supplier internal, level aman/rendah (<5.000)/kritis (<1.000,
