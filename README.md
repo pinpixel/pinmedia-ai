@@ -90,3 +90,17 @@ Cek tabel harga: `python3 katalog.py --cek`.
   AI Editing, Remake Video, Motion Grafis web, Galeri Kreator,
   Video Downloader web, Integrasi Kalodata, Developer API,
   langganan bulanan.
+
+## SEO & indeks Google
+- `GET /robots.txt` — izinkan halaman publik, blokir `/api/`, `/auth/`,
+  `/webhook/`, `/health`; menunjuk ke sitemap.
+- `GET /sitemap.xml` — satu URL kanonis `https://pinmedia.biz.id/`
+  (anchor/dashboard bukan URL terpisah, tidak dimasukkan).
+- Landing: meta title/description, `robots index,follow`, canonical
+  `https://pinmedia.biz.id/`, Open Graph + Twitter Card
+  (`/og-image.svg` 1200x630), JSON-LD Organization + WebSite.
+- `HEAD` didukung untuk crawler. Setelah deploy: daftarkan properti
+  Domain `pinmedia.biz.id` di Google Search Console (verifikasi DNS
+  TXT di Cloudflare), kirim sitemap `sitemap.xml`, minta indeks URL
+  beranda lewat Inspeksi URL. Panduan lengkap:
+  `zyawir-jasa/PANDUAN-SEARCH-CONSOLE.md`.

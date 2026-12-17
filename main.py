@@ -1560,7 +1560,28 @@ LANDING = """<!doctype html>
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c9a45c'/%3E%3Cpath d='M18 51V13h16.3a13.4 13.4 0 1 1 0 26.8H26V51z' fill='white'/%3E%3Cpath d='M26 21.3v10.2h8a5.1 5.1 0 0 0 0-10.2z' fill='%238a6428'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#100e0a">
 <title>PIN MEDIA AI — Studio Video &amp; Gambar AI</title>
-<meta name="description" content="Puluhan model AI video, gambar, musik, dan motion karakter dalam satu akun. Isi kredit mulai Rp5.000 via QRIS (segera hadir), tanpa langganan wajib.">
+<meta name="description" content="Buat video, gambar, musik, dan motion karakter AI dalam satu akun PIN MEDIA AI. Puluhan model AI, bayar pakai kredit, tanpa langganan wajib.">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<link rel="canonical" href="https://pinmedia.biz.id/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PIN MEDIA AI">
+<meta property="og:locale" content="id_ID">
+<meta property="og:title" content="PIN MEDIA AI — Studio Video &amp; Gambar AI">
+<meta property="og:description" content="Buat video, gambar, musik, dan motion karakter AI dalam satu akun. Puluhan model AI, bayar pakai kredit, tanpa langganan wajib.">
+<meta property="og:url" content="https://pinmedia.biz.id/">
+<meta property="og:image" content="https://pinmedia.biz.id/og-image.svg">
+<meta property="og:image:type" content="image/svg+xml">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PIN MEDIA AI — Studio Video dan Gambar AI">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PIN MEDIA AI — Studio Video &amp; Gambar AI">
+<meta name="twitter:description" content="Buat video, gambar, musik, dan motion karakter AI dalam satu akun. Puluhan model AI, bayar pakai kredit, tanpa langganan wajib.">
+<meta name="twitter:image" content="https://pinmedia.biz.id/og-image.svg">
+<meta name="twitter:image:alt" content="PIN MEDIA AI — Studio Video dan Gambar AI">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://pinmedia.biz.id/#organization","name":"PIN MEDIA AI","url":"https://pinmedia.biz.id/","logo":"https://pinmedia.biz.id/og-image.svg","sameAs":["https://t.me/pinmediaai_bot"]},{"@type":"WebSite","@id":"https://pinmedia.biz.id/#website","name":"PIN MEDIA AI","url":"https://pinmedia.biz.id/","inLanguage":"id-ID","publisher":{"@id":"https://pinmedia.biz.id/#organization"}}]}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
@@ -3044,6 +3065,44 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
 </html>
 """
 LANDING = LANDING.replace("<!--STUDIO-->", WEB_PANEL, 1)
+
+# --- SEO: robots.txt, sitemap.xml, gambar Open Graph ---
+SITE_URL = "https://pinmedia.biz.id"
+ROBOTS_TXT = """User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /webhook/
+Disallow: /health
+Disallow: /contoh-asli.json
+
+Sitemap: https://pinmedia.biz.id/sitemap.xml
+"""
+SITEMAP_XML = """<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://pinmedia.biz.id/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>
+"""
+OG_IMAGE_SVG = """<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#e6c887"/><stop offset="1" stop-color="#b98a3e"/>
+</linearGradient></defs>
+<rect width="1200" height="630" fill="#100e0a"/>
+<rect x="90" y="150" width="150" height="150" rx="36" fill="url(#g)"/>
+<path d="M132 272V178h38.4a31.5 31.5 0 1 1 0 63H151v31z" fill="#fff"/>
+<path d="M151 197.5v24h18.8a12 12 0 0 0 0-24z" fill="#8a6428"/>
+<text x="285" y="245" font-family="Georgia,serif" font-size="82" font-weight="700" fill="#f7f1e5">PIN MEDIA <tspan fill="#e6c887">AI</tspan></text>
+<text x="288" y="320" font-family="Arial,sans-serif" font-size="40" fill="#cbbfa8">Studio Video &amp; Gambar AI</text>
+<text x="288" y="385" font-family="Arial,sans-serif" font-size="30" fill="#9a8b72">Video, gambar, musik &amp; motion karakter dalam satu akun</text>
+<text x="90" y="540" font-family="Arial,sans-serif" font-size="28" letter-spacing="4" fill="#e6c887">PINMEDIA.BIZ.ID</text>
+</svg>
+"""
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     def _send(self, code, body, ctype="text/html; charset=utf-8", extra=None):
@@ -3053,7 +3112,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "same-origin")
         for k, v in (extra or {}).items(): self.send_header(k, v)
-        self.end_headers(); self.wfile.write(b)
+        self.end_headers()
+        if not getattr(self, "_head_only", False): self.wfile.write(b)
     def _json(self, code, obj, extra=None):
         self._send(code, json.dumps(obj), "application/json", extra)
     def _ip(self):
@@ -3078,10 +3138,22 @@ class Handler(BaseHTTPRequestHandler):
     def _cookie_sesi(self, token):
         aman = "; Secure" if (self.headers.get("X-Forwarded-Proto") == "https") else ""
         return f"pm_session={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={7*86400}" + aman
+    def do_HEAD(self):
+        self._head_only = True
+        self.do_GET()
     def do_GET(self):
         from urllib.parse import urlparse, parse_qs
         u = urlparse(self.path)
-        if u.path in ("/", "/index.html"):
+        if u.path == "/robots.txt":
+            self._send(200, ROBOTS_TXT, "text/plain; charset=utf-8",
+                       {"Cache-Control": "public, max-age=3600"})
+        elif u.path == "/sitemap.xml":
+            self._send(200, SITEMAP_XML, "application/xml; charset=utf-8",
+                       {"Cache-Control": "public, max-age=3600"})
+        elif u.path == "/og-image.svg":
+            self._send(200, OG_IMAGE_SVG, "image/svg+xml; charset=utf-8",
+                       {"Cache-Control": "public, max-age=86400"})
+        elif u.path in ("/", "/index.html"):
                 html = (LANDING.replace("380 kredit", f"{katalog.harga_termurah('video')} kredit")
                         .replace("Rp380", f"Rp{katalog.harga_termurah('video')}")
                         .replace("250 kredit", f"{katalog.harga_termurah('gambar')} kredit")
