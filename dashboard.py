@@ -973,6 +973,7 @@ textarea.pm-input{min-height:0}
 <button class="pm-menu" data-view="harga"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.1" fill="currentColor" stroke="none"/></svg> Daftar Harga Model</button>
 <button class="pm-menu" data-view="downloader"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 21h16"/></svg> Video Downloader</button>
 <button class="pm-menu" data-view="kalodata"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h8.9a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg> Kalodata <span class="pm-badge">Coming Soon</span></button>
+<button class="pm-menu" data-view="support"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 13a8 8 0 0 1 16 0"/><path d="M3 16a2 2 0 0 1 2-2h1v6H5a2 2 0 0 1-2-2zM21 16a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2z"/><path d="M18 20a3 3 0 0 1-3 2h-2"/></svg> Bantuan &amp; Tiket</button>
 <button class="pm-menu" data-view="devapi"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 6-5 6 5 6M16 6l5 6-5 6"/></svg> Developer API</button>
 <div class="pm-profil" id="pmSideProfil" role="button" tabindex="0" title="Buka halaman Profil Saya" style="cursor:pointer"><span class="pm-avatar" id="pmSideAvatar">P</span><span style="min-width:0"><b id="pmProfilNama">Kreator PIN MEDIA</b><br><span id="pmProfilEmail" style="font-size:.75rem"></span></span></div>
 <a class="pm-menu" href="#beranda" data-ke-landing style="text-decoration:none"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12H5"/><path d="m11 6-6 6 6 6"/></svg> Kembali ke landing</a>
@@ -1563,6 +1564,19 @@ curl https://pinmedia.biz.id/api/v1/generate \
 curl https://pinmedia.biz.id/api/v1/status/ORDER_ID \
   -H "Authorization: Bearer pm_live_…"</pre>
 <p class="pm-sub">Model key dan varian mode/durasi/resolusi sama seperti katalog web. Kredit dipotong dari saldo akun pemilik key; gagal generate dikembalikan.</p></div></div>
+<div data-panel="support" data-page="bantuan-tiket" role="region" aria-label="Halaman Bantuan dan Tiket Support" style="display:none">
+<h3>Bantuan &amp; Tiket</h3><p class="pm-sub">Laporkan bug, kendala generate, pembayaran, akun, atau poin. Tiket tercatat di akunmu dan diperiksa admin dari antrean PIN MEDIA. Untuk hal mendesak, WhatsApp resmi <a class="pm-link" href="https://wa.me/6285640300109" target="_blank" rel="noopener">0856-4030-0109</a>.</p>
+<div class="pm-card" style="max-width:820px"><h4>Buat tiket support</h4>
+<div class="pm-row" style="align-items:flex-start"><label style="flex:1 1 220px">Kategori<select id="pmTiketKategori" class="pm-input"><option value="bug">Bug / error web</option><option value="generate">Generate / hasil AI</option><option value="pembayaran">Top up / pembayaran</option><option value="akun">Akun / login</option><option value="poin">Poin / pencairan</option><option value="lainnya">Lainnya</option></select></label>
+<label style="flex:2 1 320px">Judul singkat<input id="pmTiketJudul" class="pm-input" maxlength="120" placeholder="Mis. Generate gagal tapi kredit berkurang"></label></div>
+<label style="display:block">Ceritakan kendalanya<textarea id="pmTiketPesan" class="pm-input" rows="5" maxlength="4000" placeholder="Apa yang terjadi, kapan, dan langkah terakhir sebelum error?"></textarea></label>
+<div class="pm-row" style="align-items:flex-start"><label style="flex:1 1 260px">ID order / invoice (opsional)<input id="pmTiketReferensi" class="pm-input" maxlength="80" placeholder="Kosongkan bila tidak yakin"></label>
+<label style="flex:1 1 220px">Halaman terkait<input id="pmTiketHalaman" class="pm-input" maxlength="120" placeholder="/studio-kreasi"></label></div>
+<input id="pmTiketWebsite" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+<p class="pm-sub"><b>Jangan kirim password, kode OTP, PIN, atau API key.</b> Admin tidak pernah memintanya.</p>
+<div class="pm-row" style="margin-bottom:0"><button type="button" class="pm-btn" id="pmTiketKirim">Kirim Tiket</button><span id="pmTiketStatus" class="pm-sub" aria-live="polite"></span></div></div>
+<div class="pm-card" style="max-width:820px"><h4>Tiket saya</h4><div id="pmTiketSaya">Memuat tiket…</div></div>
+</div>
 <div data-panel="profil" data-page="profil" role="region" aria-label="Halaman Profil Saya" style="display:none">
 <div class="pm-prof">
 <div class="pm-prof-cover"><img id="pmProfilCover" src="/hero-cine.webp" alt="" aria-hidden="true"><b>PIN MEDIA AI STUDIO</b><span>PIN MEDIA AI</span></div>
@@ -1634,6 +1648,7 @@ curl https://pinmedia.biz.id/api/v1/status/ORDER_ID \
 <button class="pm-menu" data-admin-view="order"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/></svg> Order &amp; Pembayaran</button>
 <button class="pm-menu" data-admin-view="pencairan"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg> Pencairan Poin <span class="pm-badge" id="pmAdminCairBadge"></span></button>
 <button class="pm-menu" data-admin-view="harga"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.1" fill="currentColor" stroke="none"/></svg> Harga &amp; Margin</button>
+<button class="pm-menu" data-admin-view="tiket"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 13a8 8 0 0 1 16 0"/><path d="M3 16a2 2 0 0 1 2-2h1v6H5a2 2 0 0 1-2-2zM21 16a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2z"/><path d="M18 20a3 3 0 0 1-3 2h-2"/></svg> Tiket Support <span class="pm-badge" id="pmAdminTiketBadge"></span></button>
 <button class="pm-menu" data-admin-view="pengguna"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.4 3.2-5 6.5-5s5.8 1.6 6.5 5"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18.5 15.3c1.7.7 2.7 2.2 3 4.7"/></svg> Pengguna</button>
 <div class="pm-profil"><b>Konsol admin</b><br>PIN MEDIA AI</div>
 </nav>
@@ -1642,6 +1657,7 @@ curl https://pinmedia.biz.id/api/v1/status/ORDER_ID \
 <div data-admin-panel="order" data-page="admin/order-pembayaran" role="region" aria-label="Halaman Admin Order Pembayaran" style="display:none"><h3>Order &amp; Pembayaran</h3><p class="pm-sub">Order generate terbaru dan invoice top up.</p><div id="pmAdminOrder">Memuat...</div></div>
 <div data-admin-panel="pencairan" data-page="admin/pencairan-poin" role="region" aria-label="Halaman Admin Pencairan Poin" style="display:none"><h3>Pencairan Poin</h3><p class="pm-sub">Putuskan pengajuan cair: dibayar atau ditolak (poin kembali).</p><div id="pmAdminPencairan">Memuat...</div></div>
 <div data-admin-panel="harga" data-page="admin/harga-margin" role="region" aria-label="Halaman Admin Harga Margin" style="display:none"><h3>Harga &amp; Margin</h3><p class="pm-sub">Biaya supplier internal + margin layanan, diperbarui otomatis. Hanya tampil di konsol admin.</p><div id="pmAdminHarga">Memuat...</div></div>
+<div data-admin-panel="tiket" data-page="admin/tiket-support" role="region" aria-label="Halaman Admin Tiket Support" style="display:none"><h3>Tiket Support</h3><p class="pm-sub">Antrean lokal PIN MEDIA adalah sumber utama. Jira hanya sinkronisasi internal opsional bila diaktifkan pemilik.</p><div id="pmAdminTiket">Memuat...</div></div>
 <div data-admin-panel="pengguna" data-page="admin/pengguna" role="region" aria-label="Halaman Admin Pengguna" style="display:none"><h3>Pengguna</h3><p class="pm-sub">Akun web terdaftar dan saldo teratas.</p><div id="pmAdminPengguna">Memuat...</div></div>
 </div></div></div>
 <p id="pmPesan" style="padding:0 20px 16px;line-height:1.6;margin:0"></p></section>
@@ -1672,7 +1688,7 @@ if(r.ok&&d&&(d.pesan||d.message))pesan(d.pesan||d.message,6);
 refKlaimBerjalan=false}
 function salinTeks(teks,statusEl,okPesan){function gagal(){if(statusEl)statusEl.textContent='Gagal menyalin otomatis — salin manual dari kolom hasil ya.'}
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(teks).then(function(){if(statusEl)statusEl.textContent=okPesan||'Tersalin.'},gagal)}else gagal()}
-var MENU_PRIBADI={riwayat:1,aset:1,posting:1,autopost:1,afiliasi:1,topup:1,devapi:1,profil:1};
+var MENU_PRIBADI={riwayat:1,aset:1,posting:1,autopost:1,afiliasi:1,topup:1,devapi:1,support:1,profil:1};
 function authTerbuka(){return el('studio-web').classList.contains('pm-login-buka')}
 function wajibMasuk(aksi){if(sudahMasuk)return false;
 if(!authTerbuka()){window.pmOpenAuth('masuk');
@@ -1775,8 +1791,8 @@ var cocok=modelsWeb.filter(function(m){return jenisModel(m)===jenis});
 cocok.sort(function(a,b){return ((a.tier==='premium')-(b.tier==='premium'))||hargaMulai(a)-hargaMulai(b)});
 if(cocok.length&&(jenisModel(modelAktif()||{})!==jenis))pilihModel(cocok[0].key,false);else renderModels();
 buka('studio');}
-var HALAMAN={dashboard:['dashboard','Dashboard'],studio:['studio-kreasi','Studio Kreasi'],karakter:['studio-karakter','Studio Karakter'],riwayat:['riwayat','Riwayat'],aset:['aset-saya','Aset Saya'],posting:['posting-karya','Posting Karya'],autopost:['auto-post','Auto Post'],editing:['ai-editing','AI Editing'],prompt:['buat-prompt-ai','Buat Prompt AI'],faceless:['video-faceless','Video Faceless'],remake:['remake-video','Remake Video'],motion:['motion-grafis','Motion Grafis'],gudang:['gudang-prompt','Gudang Prompt'],galeri:['galeri-kreator','Galeri Kreator'],afiliasi:['kreator-afiliasi','Kreator & Afiliasi'],topup:['top-up-langganan','Top up & Langganan'],harga:['daftar-harga-model','Daftar Harga Model'],downloader:['video-downloader','Video Downloader'],kalodata:['integrasi-kalodata','Kalodata'],devapi:['developer-api','Developer API'],profil:['profil','Profil Saya']};
-var HALAMAN_ADMIN={ringkasan:['ringkasan','Ringkasan Admin'],order:['order-pembayaran','Order & Pembayaran'],pencairan:['pencairan-poin','Pencairan Poin'],harga:['harga-margin','Harga & Margin'],pengguna:['pengguna','Pengguna']};
+var HALAMAN={dashboard:['dashboard','Dashboard'],studio:['studio-kreasi','Studio Kreasi'],karakter:['studio-karakter','Studio Karakter'],riwayat:['riwayat','Riwayat'],aset:['aset-saya','Aset Saya'],posting:['posting-karya','Posting Karya'],autopost:['auto-post','Auto Post'],editing:['ai-editing','AI Editing'],prompt:['buat-prompt-ai','Buat Prompt AI'],faceless:['video-faceless','Video Faceless'],remake:['remake-video','Remake Video'],motion:['motion-grafis','Motion Grafis'],gudang:['gudang-prompt','Gudang Prompt'],galeri:['galeri-kreator','Galeri Kreator'],afiliasi:['kreator-afiliasi','Kreator & Afiliasi'],topup:['top-up-langganan','Top up & Langganan'],harga:['daftar-harga-model','Daftar Harga Model'],downloader:['video-downloader','Video Downloader'],kalodata:['integrasi-kalodata','Kalodata'],devapi:['developer-api','Developer API'],support:['bantuan-tiket','Bantuan & Tiket'],profil:['profil','Profil Saya']};
+var HALAMAN_ADMIN={ringkasan:['ringkasan','Ringkasan Admin'],order:['order-pembayaran','Order & Pembayaran'],pencairan:['pencairan-poin','Pencairan Poin'],harga:['harga-margin','Harga & Margin'],tiket:['tiket-support','Tiket Support'],pengguna:['pengguna','Pengguna']};
 function slugKeView(slug,admin){var m=admin?HALAMAN_ADMIN:HALAMAN;for(var k in m)if(m[k][0]===slug)return k;return null}
 function setHash(hash){if(location.hash!==hash)history.pushState(null,'',hash)}
 var scrollHalaman={},halamanAktif=null;
@@ -1812,6 +1828,7 @@ if(view==='topup')muatTopup();
 if(view==='devapi')muatApiKeys();
 if(view==='motion')muatMotion();
 if(view==='gudang')muatGudang();
+if(view==='support')muatTiketSupport();
 }
 document.querySelectorAll('.pm-menu[data-view]').forEach(function(b){b.onclick=function(){buka(b.dataset.view)}});
 document.querySelectorAll('[data-goto]').forEach(function(b){b.onclick=function(){buka(b.dataset.goto)}});
@@ -2317,10 +2334,36 @@ var n=parseInt(teks,10);
 if(!n||Math.abs(n)>10000000)return null;
 return n;
 }
+
+var tiketIdem=null;
+function labelStatusTiket(status){return {baru:'Baru',diproses:'Diproses',selesai:'Selesai',ditutup:'Ditutup'}[status]||status||'-'}
+function renderTiketSaya(daftar){
+el('pmTiketSaya').innerHTML=(daftar&&daftar.length)?daftar.map(function(x){
+return '<div class="pm-invoice"><b>#'+x.id+' · '+esc(x.judul)+'</b> <span class="pm-badge">'+esc(labelStatusTiket(x.status))+'</span><br><span class="pm-sub">'+esc(x.kategori_label||x.kategori)+(x.referensi?' · ref '+esc(x.referensi):'')+(x.created?' · '+new Date(x.created*1000).toLocaleString('id-ID'):'')+'</span><p style="margin:8px 0 0;line-height:1.6">'+esc(x.pesan)+'</p></div>'}).join(''):'<p class="pm-sub">Belum ada tiket. Kendala yang kamu laporkan akan tampil di sini.</p>';}
+async function muatTiketSupport(){
+if(wajibMasuk('membuka tiket support'))return;
+if(!el('pmTiketHalaman').value)el('pmTiketHalaman').value='/bantuan-tiket';
+try{var r=await fetch('/api/web/support-tickets',{cache:'no-store',credentials:'same-origin'});var d=await r.json().catch(function(){return{}});
+if(!r.ok)throw new Error(d.error||'Tiket gagal dimuat.');
+renderTiketSaya(d.tiket||[]);}catch(e){el('pmTiketSaya').textContent=e.message||'Tiket gagal dimuat.'}}
+['pmTiketKategori','pmTiketJudul','pmTiketPesan','pmTiketReferensi','pmTiketHalaman'].forEach(function(id){el(id).addEventListener('input',function(){tiketIdem=null})});
+el('pmTiketKirim').onclick=async function(){
+if(wajibMasuk('mengirim tiket support'))return;
+var tombol=this;if(tombol.disabled)return;
+if(!tiketIdem)tiketIdem=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now()+'-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));
+tombol.disabled=true;tombol.textContent='Mengirim…';el('pmTiketStatus').textContent='';
+try{var r=await fetch('/api/web/support-tickets',{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify({kategori:el('pmTiketKategori').value,judul:el('pmTiketJudul').value,pesan:el('pmTiketPesan').value,referensi:el('pmTiketReferensi').value,halaman:el('pmTiketHalaman').value,website:el('pmTiketWebsite').value,idempotency_key:tiketIdem})});
+var d=await r.json().catch(function(){return{}});
+if(!r.ok)throw new Error(d.error||'Tiket gagal dikirim.');
+el('pmTiketStatus').textContent=(d.pesan||'Tiket tercatat.')+' Nomor tiket #'+d.tiket.id+'.';
+el('pmTiketJudul').value='';el('pmTiketPesan').value='';el('pmTiketReferensi').value='';tiketIdem=null;
+await muatTiketSupport();}catch(e){el('pmTiketStatus').textContent=e.message||'Tiket gagal dikirim. Coba lagi.'}
+finally{tombol.disabled=false;tombol.textContent='Kirim Tiket'}};
 async function muatAdmin(){var r=await fetch('/api/web/admin');
 if(!r.ok){el('pmAdminRingkasan').textContent='Khusus admin.';return}
 var d=await r.json();adminData=d;
 el('pmAdminCairBadge').textContent=d.cair_menunggu?String(d.cair_menunggu):'';
+el('pmAdminTiketBadge').textContent=((d.tiket_support_ringkasan||{}).terbuka)?String(d.tiket_support_ringkasan.terbuka):'';
 function kartu(label,angka,ket){return '<div class="pm-card"><small>'+label+'</small><div class="pm-angka">'+angka+'</div><small>'+ket+'</small></div>'}
 el('pmAdminRingkasan').innerHTML='<div class="pm-grid">'
 +kartu('Pengguna (users)',fmt(d.total_user),'web + bot')
@@ -2330,6 +2373,7 @@ el('pmAdminRingkasan').innerHTML='<div class="pm-grid">'
 +kartu('QRIS',d.qris_aktif?'AKTIF':'Nonaktif',esc(((d.qris||{}).provider||'-')+' · '+((d.qris||{}).mode||'')+' · menunggu '+fmt(((d.qris||{}).menunggu_qris||{}).jumlah||0)+' · perlu cek '+fmt((d.qris||{}).perlu_cek||0)))
 +kartu('OTP email',d.otp_email_aktif?'AKTIF':'Belum aktif',esc((d.otp_email_status||{}).pengirim||'noreply@pinmedia.biz.id')+' · '+esc((d.otp_email_status||{}).mode||''))
 +kartu('Login Google',d.google_aktif?'AKTIF':'Belum aktif','OAuth web')
++kartu('Tiket support',fmt(((d.tiket_support_ringkasan||{}).terbuka)||0)+' terbuka','Jira '+(((d.jira||{}).aktif)?'AKTIF':'nonaktif')+' · antrean lokal tetap jalan')
 +'</div><h4>Order per status</h4><p class="pm-baris">'+esc(JSON.stringify(d.order_per_status))+'</p>'
 +'<h4>Saldo teratas</h4>'+d.saldo_teratas.map(function(x){return '<p class="pm-baris">User '+x.user+' — '+fmt(x.kredit)+' kredit • '+fmt(x.poin)+' poin</p>'}).join('');
 el('pmAdminOrder').innerHTML='<h4>Order generate terbaru</h4>'
@@ -2360,6 +2404,31 @@ return '<p class="pm-baris">'+esc(k)+' · '+esc(v.model)+' · '+esc(v.tier)+' ×
 +' · biaya supplier internal '+fmt(v.biaya_supplier)+' → jual <b>'+fmt(v.harga_jual)+' kredit</b></p>'}).join('');
 var sh=el('pmSetujuiHarga');if(sh)sh.onclick=async function(){
 await fetch('/api/web/admin/approve-prices',{method:'POST',headers:H,body:'{}'});muatAdmin();};
+
+var jiraAdmin=d.jira||{},ringkasTiket=d.tiket_support_ringkasan||{};
+el('pmAdminTiket').innerHTML='<p class="pm-sub">Jira: <b>'+(jiraAdmin.aktif?'AKTIF':'Nonaktif')+'</b>'+(jiraAdmin.project_key?' · proyek '+esc(jiraAdmin.project_key):'')+(jiraAdmin.base_url?' · '+esc(jiraAdmin.base_url):'')+' · kredensial lengkap: '+(jiraAdmin.kredensial_lengkap?'ya':'belum')+' · email pengguna ke Jira: '+(jiraAdmin.include_email?'ya':'tidak')+'</p>'
++'<p class="pm-baris">Terbuka '+fmt(ringkasTiket.terbuka||0)+' · baru '+fmt(ringkasTiket.baru||0)+' · Jira terkirim '+fmt(((ringkasTiket.per_jira||{}).terkirim)||0)+' · gagal '+fmt(((ringkasTiket.per_jira||{}).gagal)||0)+' · menunggu '+fmt(((ringkasTiket.per_jira||{}).menunggu)||0)+'</p>'
++((d.tiket_support||[]).length?d.tiket_support.map(function(x){
+var opsi=['baru','diproses','selesai','ditutup'].map(function(st){return '<option value="'+st+'"'+(x.status===st?' selected':'')+'>'+labelStatusTiket(st)+'</option>'}).join('');
+return '<div class="pm-invoice"><b>#'+x.id+' · '+esc(x.judul)+'</b> <span class="pm-badge">'+esc(labelStatusTiket(x.status))+'</span><br>'
++'<span class="pm-sub">'+esc(x.kategori_label||x.kategori)+' · uid '+x.uid+(x.email?' · '+esc(x.email):'')+(x.referensi?' · ref '+esc(x.referensi):'')+(x.halaman?' · '+esc(x.halaman):'')+(x.created?' · '+new Date(x.created*1000).toLocaleString('id-ID'):'')+'</span>'
++'<p style="margin:8px 0;line-height:1.6">'+esc(x.pesan)+'</p>'
++'<p class="pm-sub">Jira: '+esc(x.jira_status||'nonaktif')+(x.jira_key?' · '+(x.jira_url?'<a class="pm-link" href="'+esc(x.jira_url)+'" target="_blank" rel="noopener">'+esc(x.jira_key)+'</a>':esc(x.jira_key)):'')+(x.jira_error?' · '+esc(x.jira_error):'')+(x.jira_attempts?' · percobaan '+fmt(x.jira_attempts):'')+'</p>'
++'<div class="pm-row" style="margin-bottom:0"><select class="pm-input pmTiketStatusPilih" data-id="'+x.id+'" style="width:auto;min-width:150px" aria-label="Status tiket #'+x.id+'">'+opsi+'</select>'
++'<button type="button" class="pm-btn2 pmTiketSimpan" data-id="'+x.id+'">Simpan Status</button>'
++(!x.jira_key?'<button type="button" class="pm-btn2 pmTiketRetryJira" data-id="'+x.id+'"'+(jiraAdmin.aktif?'':' disabled title="Jira belum aktif"')+'>Sinkron ke Jira</button>':'')
++'</div></div>'}).join(''):'<p>Belum ada tiket support.</p>');
+document.querySelectorAll('.pmTiketSimpan').forEach(function(b){b.onclick=async function(){
+var pilih=document.querySelector('.pmTiketStatusPilih[data-id="'+b.dataset.id+'"]');
+b.disabled=true;
+try{var r=await fetch('/api/web/admin/support-ticket-update',{method:'POST',headers:H,body:JSON.stringify({id:+b.dataset.id,status:pilih.value})});var d2=await r.json().catch(function(){return{}});
+if(!r.ok)alert(d2.error||'Status tiket gagal disimpan.');}catch(e){alert('Gagal menghubungi server.')}
+muatAdmin();};});
+document.querySelectorAll('.pmTiketRetryJira').forEach(function(b){b.onclick=async function(){
+b.disabled=true;b.textContent='Menjadwalkan…';
+try{var r=await fetch('/api/web/admin/support-ticket-update',{method:'POST',headers:H,body:JSON.stringify({id:+b.dataset.id,retry_jira:true})});var d2=await r.json().catch(function(){return{}});
+if(!r.ok)alert(d2.error||'Sinkron Jira gagal dijadwalkan.');else alert('Sinkron Jira tiket #'+b.dataset.id+' dijadwalkan. Muat ulang panel untuk melihat hasilnya.');}catch(e){alert('Gagal menghubungi server.')}
+muatAdmin();};});
 el('pmAdminPengguna').innerHTML='<h4>Tambah / kurangi kredit manual</h4><p class="pm-sub">Untuk bonus, koreksi, atau refund manual — bukan top up berbayar, jadi tidak memicu poin referral dan tidak tercatat sebagai invoice. Jumlah positif = tambah, negatif = kurangi; saldo tidak bisa jadi negatif. Alasan wajib dan tercatat di riwayat kredit user. uid akun web negatif, uid user bot positif (lihat Saldo teratas).</p>'
 +'<div class="pm-row"><input id="pmKreditUid" class="pm-input" style="flex:1 1 140px;width:auto" inputmode="numeric" placeholder="uid user, mis. -3 atau 123456" aria-label="uid user">'
 +'<input id="pmKreditJumlah" class="pm-input" style="flex:1 1 160px;width:auto" inputmode="numeric" placeholder="Jumlah, mis. 50000 atau -5000" aria-label="Jumlah kredit">'

@@ -39,6 +39,14 @@ Semua rahasia lewat environment variable / file `.env` (tidak ikut repo):
   di permintaan OTP dan daftar password. Tanpa key, perlindungan
   tetap jalan (anti temp mail + honeypot + rate limit per IP/email/
   domain). Secret tidak pernah lewat chat/browser.
+- Jira support opsional (`jira_support.py`, **nonaktif bawaan**):
+  `JIRA_ENABLED=1`, `JIRA_BASE_URL=https://<situs>.atlassian.net`,
+  `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY`, opsional
+  `JIRA_CLOUD_ID` (wajib untuk token scoped/gateway Atlassian),
+  `JIRA_ISSUE_TYPE_BUG=Bug`, `JIRA_ISSUE_TYPE_SUPPORT=Task`,
+  `JIRA_LABELS`, `JIRA_INCLUDE_EMAIL=0`. Token hanya diisi pemilik di
+  `.env` server, tidak pernah lewat chat/browser. Panduan:
+  `PANDUAN-JIRA-SUPPORT.md`.
 - `ADMIN_IDS`, `AFFILIATE_URL`, `PORT`
 
 Database SQLite lokal (`*.db`) juga tidak ikut repo.
@@ -141,13 +149,37 @@ belum disamakan dengan web.
   invoice QRIS tidak bisa disetujui manual dari tombol biasa.
   Panduan pendaftaran/aktivasi/tes: `PANDUAN-QRIS-OTOMATIS.md`.
 
+## Tiket support + Jira opsional
+
+- User login membuat tiket dari **Bantuan & Tiket**
+  (`GET/POST /api/web/support-tickets`): kategori bug/generate/
+  pembayaran/akun/poin/lainnya, judul, pesan, halaman internal, dan
+  referensi order/invoice opsional yang diverifikasi milik user.
+  Sesi + CSRF + honeypot + rate limit 5 tiket/jam/user dan
+  idempotency key; password/OTP/API key yang tertulis disamarkan.
+- Tiket lokal SQLite (`support_tickets`) adalah sumber utama. Admin
+  mengelola status baru/diproses/selesai/ditutup dari
+  **Admin > Tiket Support** (`POST /api/web/admin/support-ticket-update`).
+  Penggabungan akun ikut memindah tiket.
+- Jira Cloud hanya sinkronisasi internal opsional dan nonaktif sampai
+  pemilik mengisi kredensial + `JIRA_ENABLED=1`. Tiket baru dibuatkan
+  issue lewat `POST /rest/api/3/issue` (deskripsi ADF, Bug untuk
+  kategori bug dan Task untuk support secara bawaan) di latar belakang;
+  klaim atomik + key tersimpan mencegah issue dobel, kegagalan tampil
+  sebagai kode aman di Admin dan bisa di-retry. Email pengguna tidak
+  dikirim ke Jira kecuali `JIRA_INCLUDE_EMAIL=1`. Status Jira tidak
+  disinkronkan dua arah; WhatsApp tetap jalur mendesak/guest.
+- Deploy fitur ini wajib menyertakan file baru `jira_support.py`
+  bersama `main.py` + `dashboard.py`; jangan timpa
+  `.env`/`bot.db`/`storage/`.
+
 ## Dashboard sidebar semua menu (tahap 4, dashboard.py)
-- Web dashboard sidebar seperti Muller, 21 menu: Dashboard, Studio
+- Web dashboard sidebar seperti Muller, 22 menu: Dashboard, Studio
   Kreasi, Studio Karakter, Riwayat, Aset Saya, Posting Karya, Auto
   Post, AI Editing, Buat Prompt AI, Video Faceless, Remake Video,
   Motion Grafis, Gudang Prompt, Galeri Kreator, Kreator & Afiliasi,
   Top up & Langganan, Daftar Harga Model, Video Downloader,
-  Kalodata (Coming Soon), Developer API, Admin. Di HP sidebar jadi
+  Kalodata (Coming Soon), Bantuan & Tiket, Developer API, Admin. Di HP sidebar jadi
   baris menu geser horizontal.
 - Tema hitam hangat + gading + emas champagne, judul serif Fraunces,
   simple elegan mewah pro untuk pemula (landing + dashboard).

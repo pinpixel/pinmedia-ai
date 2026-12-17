@@ -3,7 +3,7 @@
 top-up manual (admin), generate video/gambar via fal.ai bila FAL_KEY tersedia.
 Token & kunci dibaca dari environment, tidak pernah ditulis di kode."""
 import os, json, sqlite3, time, urllib.request, threading, requests, re as _re_harga
-import katalog, dompet, pembayaran, fitur, email_otp, email_guard, gudang_prompt, hashlib as _hashlib_idem, uuid as _uuid
+import katalog, dompet, pembayaran, fitur, email_otp, email_guard, gudang_prompt, jira_support, hashlib as _hashlib_idem, uuid as _uuid
 SESI = requests.Session()
 
 def _bersihkan_nilai_env(kunci, nilai):
@@ -1609,6 +1609,7 @@ def _web_db(c):
         except Exception: pass
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(uid, idem) WHERE idem IS NOT NULL")
     fitur.migrasi(c)
+    jira_support.migrasi(c)
     return c
 def _catat_media_upload(uid, media_id, kind=""):
     if not media_id:
@@ -1694,6 +1695,7 @@ def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
                               ("web_likes", "uid"),
                               ("web_comments", "uid"),
                               ("web_reports", "uid"),
+                              ("support_tickets", "uid"),
                               ("stored_assets", "uid")):
         if nama_tabel in tabel:
             c.execute(f"UPDATE {nama_tabel} SET {kolom}=? WHERE {kolom}=?",
@@ -3552,6 +3554,39 @@ def _klaim_referral_web(uid, ref, c=None, kini=None):
         try: c.execute("ROLLBACK")
         except Exception: pass
         raise
+def _jadwalkan_sinkron_jira(ticket_id):
+    """Sinkron Jira di latar belakang; tiket lokal tetap sumber utama."""
+    if not jira_support.aktif():
+        return False
+    def _kerja():
+        try:
+            jira_support.sinkronkan_tiket(_web_db(db()), int(ticket_id))
+        except Exception:
+            # Kegagalan dicatat sebagai status tiket oleh modul bila
+            # sempat mengklaim; jangan ganggu user/admin dengan log rahasia.
+            pass
+    threading.Thread(target=_kerja, daemon=True).start()
+    return True
+def _buat_tiket_support(uid, data):
+    data = dict(data or {})
+    referensi = str(data.get("referensi") or "").strip()
+    if referensi:
+        c = _web_db(db())
+        milik_order = c.execute(
+            "SELECT 1 FROM orders WHERE oid=? AND uid=?",
+            (referensi, uid)).fetchone()
+        milik_invoice = c.execute(
+            "SELECT 1 FROM invoice_topup WHERE ref=? AND user=?",
+            (referensi, uid)).fetchone()
+        if not milik_order and not milik_invoice:
+            return 400, {"error": "ID order/invoice tidak ditemukan "
+                                  "di akunmu. Kosongkan bila tidak yakin."}
+    kode_http, hasil = jira_support.buat_tiket(_web_db(db()), uid, data)
+    if kode_http in (200, 201) and not hasil.get("duplikat"):
+        _jadwalkan_sinkron_jira(hasil["tiket"]["id"])
+    hasil = dict(hasil)
+    hasil["support"] = jira_support.status_publik()
+    return kode_http, hasil
 def _data_admin_web():
     r = dompet.ringkasan_admin(db())
     c = _web_db(db())
@@ -3587,6 +3622,9 @@ def _data_admin_web():
         for x in c.execute(
             "SELECT id,uid,oid,comment_id,alasan,created FROM web_reports "
             "WHERE status='menunggu' ORDER BY id DESC LIMIT 30").fetchall()]
+    r["jira"] = jira_support.status_admin()
+    r["tiket_support_ringkasan"] = jira_support.ringkasan(c)
+    r["tiket_support"] = jira_support.daftar_tiket_admin(c, batas=50)
     r["storage"] = {
         "file": c.execute("SELECT COUNT(*) FROM stored_assets").fetchone()[0],
         "bytes": c.execute("SELECT COALESCE(SUM(size_bytes),0) FROM stored_assets").fetchone()[0],
@@ -4393,6 +4431,10 @@ Kami tidak meminta PIN, password perbankan, atau kode OTP bankmu.</li>
 <li><b>Log teknis:</b> catatan aktivitas akun dan sistem, termasuk waktu
 login, order generate, alamat IP atau hash IP untuk keamanan dan batas
 permintaan, serta cookie sesi login.</li>
+<li><b>Tiket support:</b> kategori, judul, isi laporan, halaman terkait,
+referensi order/invoice yang kamu cantumkan, status penanganan, dan
+waktu laporan dari menu Bantuan &amp; Tiket. Jangan menulis password,
+kode OTP, PIN, atau API key di tiket.</li>
 </ul>
 <h2>2. Tujuan pemakaian</h2>
 <p>Data dipakai untuk membuat dan mengamankan akun, menjalankan
@@ -4406,8 +4448,12 @@ ditolak saat pendaftaran dan permintaan OTP. Pakai email aktif milikmu
 agar akun, saldo, dan pemulihan akses tetap aman.</p>
 <h2>4. Pihak ketiga</h2>
 <p>Agar layanan berjalan, data seperlunya diproses oleh penyedia
-infrastruktur, pengiriman email, pembayaran, dan pemrosesan AI yang kami
-gunakan. Media dan prompt yang kamu kirim untuk generate diteruskan ke
+infrastruktur, pengiriman email, pembayaran, pemrosesan AI, dan—bila
+diaktifkan admin—sistem tiket internal Jira (Atlassian) yang kami
+gunakan. Tiket support yang disinkronkan ke Jira berisi laporan kendala,
+ID akun internal, halaman, dan referensi terkait; alamat email akun
+tidak ikut kecuali admin mengaktifkan pengiriman email untuk keperluan
+penanganan. Media dan prompt yang kamu kirim untuk generate diteruskan ke
 layanan pemrosesan AI untuk menghasilkan karya yang kamu minta. Kami
 tidak menjual data pribadi pengguna.</p>
 <h2>5. Keamanan dan penyimpanan</h2>
@@ -4483,6 +4529,11 @@ keluhan generate, refund, pencairan poin, dan permintaan data pribadi.
 Agar cepat diperiksa, sertakan email akunmu, waktu kejadian, dan bukti
 pendukung yang relevan. Jangan pernah mengirim password, kode OTP, atau
 PIN kepada siapa pun, termasuk yang mengaku admin.</p>
+<h2>Tiket support di web</h2>
+<p>Pengguna yang sudah login dapat melaporkan bug, kendala generate,
+pembayaran, akun, atau poin lewat menu <b>Bantuan &amp; Tiket</b> di
+studio dan melihat status tiketnya di sana. Untuk kendala mendesak atau
+bila tidak bisa login, gunakan WhatsApp resmi di atas.</p>
 <h2>Email otomatis</h2>
 <p>noreply@pinmedia.biz.id hanya dipakai sistem untuk mengirim email
 otomatis seperti kode OTP. Alamat itu bukan untuk balasan dan pesan ke
@@ -4858,6 +4909,16 @@ class Handler(BaseHTTPRequestHandler):
             if not uid: self._json(401, {"error": "Belum login."})
             elif not _is_admin_web(uid): self._json(403, {"error": "Khusus admin."})
             else: self._json(200, _data_admin_web())
+        elif u.path == "/api/web/support-tickets":
+            uid = _uid_dari_sesi(self._sesi_token())
+            if not uid: self._json(401, {"error": "Belum login."})
+            else:
+                self._json(200, {
+                    "tiket": jira_support.daftar_tiket_user(
+                        _web_db(db()), uid),
+                    "kategori": jira_support.KATEGORI,
+                    "support": jira_support.status_publik(),
+                })
         elif u.path in ("/api/web/gallery", "/api/web/creator", "/api/web/comments", "/api/web/my-posts", "/api/web/invoices", "/api/web/api-keys", "/api/web/storage"):
             uid = _uid_dari_sesi(self._sesi_token())
             # Mode Guest: galeri/profil kreator/komentar publik boleh
@@ -5037,7 +5098,7 @@ class Handler(BaseHTTPRequestHandler):
                 str(data_api.get("idempotency_key") or "")[:80], data_api,
                 source="developer-rest")
             self._json(kode_http, hasil); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/referral/claim", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/referral/claim", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/support-tickets", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust", "/api/web/admin/support-ticket-update") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
@@ -5209,6 +5270,19 @@ class Handler(BaseHTTPRequestHandler):
         uid = _uid_dari_sesi(self._sesi_token())
         if not uid:
             self._json(401, {"error": "Belum login."}); return
+        if self.path == "/api/web/support-tickets":
+            if (not _rate_ok(f"support-tiket:{uid}", 5, 3600)
+                    or not _rate_ok("support-tiket-ip:" + self._ip(),
+                                    20, 3600)):
+                self._json(429, {"error": "Batas tiket support per jam "
+                                          "tercapai. Untuk hal mendesak "
+                                          "hubungi WhatsApp resmi."})
+                return
+            if str(data.get("website") or "").strip():
+                self._json(400, {"error": "Permintaan tidak valid."})
+                return
+            kode_http, hasil = _buat_tiket_support(uid, data)
+            self._json(kode_http, hasil); return
         if self.path in ("/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy"):
             c = _web_db(db())
             if self.path == "/api/web/posts":
@@ -5416,9 +5490,39 @@ class Handler(BaseHTTPRequestHandler):
             hasil["qris_aktif"] = pembayaran.aktif()
             hasil["qris"] = pembayaran.status_publik()
             self._json(kode_http, hasil); return
-        if self.path in ("/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust"):
+        if self.path in ("/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust", "/api/web/admin/support-ticket-update"):
             if not _is_admin_web(uid):
                 self._json(403, {"error": "Khusus admin."}); return
+            if self.path == "/api/web/admin/support-ticket-update":
+                if not _rate_ok(f"admin-support:{uid}", 120, 3600):
+                    self._json(429, {"error": "Terlalu banyak update "
+                                              "tiket. Coba lagi nanti."})
+                    return
+                try:
+                    ticket_id = int(data.get("id") or 0)
+                except Exception:
+                    ticket_id = 0
+                if ticket_id <= 0:
+                    self._json(400, {"error": "ID tiket wajib angka."})
+                    return
+                hasil = {"ok": True}
+                if data.get("status") is not None:
+                    kode_http, putusan = jira_support.putuskan_tiket_admin(
+                        _web_db(db()), ticket_id, data.get("status"), uid)
+                    if kode_http != 200:
+                        self._json(kode_http, putusan); return
+                    hasil.update(putusan)
+                if data.get("retry_jira") is True:
+                    if not jira_support.aktif():
+                        self._json(409, {
+                            "error": "Jira belum aktif. Tiket tetap aman "
+                                     "di antrean lokal PIN MEDIA.",
+                            "jira": jira_support.status_admin()})
+                        return
+                    _jadwalkan_sinkron_jira(ticket_id)
+                    hasil["jira_retry_dijadwalkan"] = True
+                hasil["jira"] = jira_support.status_admin()
+                self._json(200, hasil); return
             if self.path == "/api/web/admin/credit-adjust":
                 # Penyesuaian kredit manual (bonus/koreksi/refund admin),
                 # bukan top up: tanpa poin referral/invoice/revenue.
