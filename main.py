@@ -1587,106 +1587,319 @@ LANDING = """<!doctype html>
 :root{--bg:#100e0a;--panel:#1c1710;--panel2:#211a12;--line:rgba(216,179,106,.22);--ink:#f7f1e5;--muted:#cbbfa8;--faint:#9a8b72;--gold:#e6c887;--gold-deep:#b98a3e}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(760px 420px at 50% -8%,rgba(230,200,135,.16),transparent 65%),var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif;line-height:1.6}
+body{margin:0;background:radial-gradient(820px 460px at 50% -8%,rgba(230,200,135,.17),transparent 65%),radial-gradient(560px 360px at 88% 12%,rgba(185,138,62,.10),transparent 70%),var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif;line-height:1.6}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.12;margin:0}
 p{margin:0}
 a{color:var(--gold)}
-.wrap{width:min(1080px,100% - 40px);margin-inline:auto}
-.brand{display:flex;align-items:center;gap:12px;padding:26px 0 0;font-weight:800;letter-spacing:.03em}
-.brand .mark{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#f0d9a8,var(--gold) 45%,var(--gold-deep));color:#241a08;font-family:Fraunces,Georgia,serif;font-size:1.3rem;box-shadow:0 8px 24px rgba(230,200,135,.3)}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+/* Header seperti landing studio AI: logo, menu, Masuk / Mulai Gratis */
+header{position:sticky;top:0;z-index:40;background:rgba(16,14,10,.86);backdrop-filter:blur(14px);border-bottom:1px solid rgba(216,179,106,.16)}
+.nav{display:flex;align-items:center;gap:26px;padding:14px 0}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.03em;color:var(--ink);text-decoration:none;flex:none}
+.brand .mark{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#f0d9a8,var(--gold) 45%,var(--gold-deep));color:#241a08;font-family:Fraunces,Georgia,serif;font-size:1.25rem;box-shadow:0 8px 24px rgba(230,200,135,.3)}
 .brand .ai{color:var(--gold)}
-.brand small{display:block;font-size:.6rem;letter-spacing:.26em;color:var(--faint);font-weight:700}
-.hero{text-align:center;padding:72px 0 64px}
+.brand small{display:block;font-size:.58rem;letter-spacing:.26em;color:var(--faint);font-weight:700}
+.menu{display:flex;gap:4px;margin-inline:auto}
+.menu a{color:var(--muted);text-decoration:none;font-weight:600;font-size:.96rem;padding:9px 14px;border-radius:999px}
+.menu a:hover{color:var(--ink);background:rgba(230,200,135,.10)}
+.nav-cta{display:flex;align-items:center;gap:10px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 24px;border-radius:999px;font-weight:800;text-decoration:none;font-size:.97rem;border:1px solid transparent;cursor:pointer;font-family:inherit}
+.btn-gold{background:linear-gradient(120deg,var(--gold),#d8b36a);color:#241a08;box-shadow:0 10px 30px rgba(230,200,135,.32)}
+.btn-gold:hover{box-shadow:0 12px 40px rgba(230,200,135,.5)}
+.btn-ghost{border-color:rgba(216,179,106,.45);color:var(--ink);background:transparent}
+.btn-ghost:hover{background:rgba(230,200,135,.10)}
+@media(max-width:820px){.menu{display:none}.nav{justify-content:space-between}}
+@media(max-width:430px){.brand small{display:none}.btn{padding:10px 16px;min-height:42px;font-size:.9rem}}
+/* Hero besar + prompt box contoh */
+.hero{text-align:center;padding:76px 0 30px}
 .eyebrow{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.24em;color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:8px 16px;background:rgba(230,200,135,.08)}
-.hero h1{font-size:clamp(2.3rem,7vw,4.2rem);font-weight:700;max-width:14em;margin:26px auto 18px}
+.hero h1{font-size:clamp(2.4rem,7vw,4.4rem);font-weight:700;max-width:15em;margin:26px auto 18px}
 .hero h1 .accent{color:var(--gold);font-style:italic}
-.hero .sub{color:var(--muted);font-size:clamp(1rem,2.6vw,1.18rem);max-width:36em;margin:0 auto}
+.hero .sub{color:var(--muted);font-size:clamp(1rem,2.6vw,1.18rem);max-width:38em;margin:0 auto}
 .hero .sub b{color:#fff}
-.cta{display:inline-flex;align-items:center;justify-content:center;min-height:56px;margin-top:34px;padding:14px 38px;border-radius:999px;background:linear-gradient(120deg,var(--gold),#d8b36a);color:#241a08;font-weight:800;font-size:1.05rem;text-decoration:none;box-shadow:0 10px 34px rgba(230,200,135,.35)}
-.cta:hover{box-shadow:0 12px 42px rgba(230,200,135,.5)}
-.hero .note{margin-top:18px;color:var(--faint);font-size:.92rem}
-section{padding:44px 0}
-.sec-head{text-align:center;max-width:40em;margin:0 auto 28px}
+.promptbox{max-width:780px;margin:40px auto 0;text-align:left;background:linear-gradient(170deg,var(--panel2),var(--panel));border:1px solid rgba(216,179,106,.4);border-radius:22px;padding:18px;box-shadow:0 28px 70px rgba(0,0,0,.5)}
+.promptbox label{font-size:.72rem;font-weight:800;letter-spacing:.22em;color:var(--gold)}
+.promptbox textarea{width:100%;margin-top:10px;resize:vertical;min-height:74px;background:rgba(0,0,0,.28);border:1px solid rgba(216,179,106,.25);border-radius:14px;color:var(--ink);padding:14px 16px;font:inherit;font-size:1rem;line-height:1.55}
+.promptbox textarea:focus{outline:2px solid rgba(230,200,135,.55);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{border:1px solid rgba(216,179,106,.4);background:transparent;color:var(--muted);border-radius:999px;padding:8px 15px;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
+.chip:hover{color:var(--ink)}
+.chip.aktif{background:linear-gradient(120deg,var(--gold),#d8b36a);color:#241a08;border-color:transparent}
+.prompt-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px}
+.prompt-row .est{color:var(--faint);font-size:.9rem}
+.prompt-row .est b{color:var(--gold)}
+.prompt-row .btn{margin-left:auto;min-height:52px;padding:13px 30px;font-size:1rem}
+.hero .note{margin-top:20px;color:var(--faint);font-size:.92rem}
+.stats{display:flex;justify-content:center;flex-wrap:wrap;gap:14px 44px;margin-top:38px;color:var(--faint);font-size:.92rem}
+.stats b{display:block;font-family:Fraunces,Georgia,serif;font-size:1.5rem;color:var(--gold);line-height:1.2}
+section{padding:52px 0 8px;scroll-margin-top:84px}
+.sec-head{text-align:center;max-width:42em;margin:0 auto 30px}
 .sec-head .kicker{font-size:.72rem;font-weight:800;letter-spacing:.26em;color:var(--gold);margin-bottom:10px}
-.sec-head h2{font-size:clamp(1.7rem,5vw,2.4rem)}
+.sec-head h2{font-size:clamp(1.8rem,5vw,2.5rem)}
 .sec-head p{color:var(--muted);margin-top:10px}
 .grid{display:grid;gap:16px}
 @media(min-width:760px){.grid{grid-template-columns:repeat(4,1fr)}.grid.c3{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:520px) and (max-width:759px){.grid{grid-template-columns:repeat(2,1fr)}}
 .card{background:linear-gradient(170deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:24px}
-.card .ic{font-size:1.7rem;margin-bottom:12px}
 .card h3{font-size:1.12rem;margin-bottom:8px}
 .card p{color:var(--muted);font-size:.94rem}
-.card .price{margin-top:16px;padding-top:14px;border-top:1px solid rgba(216,179,106,.14);color:var(--faint);font-size:.86rem}
-.card .price b{display:block;color:var(--gold);font-size:1.05rem}
+.card .ic{font-size:1.7rem;margin-bottom:12px}
 .big{font-family:Fraunces,Georgia,serif;font-size:2rem;color:var(--gold);line-height:1.15;margin-bottom:8px}
-footer{border-top:1px solid rgba(216,179,106,.14);margin-top:30px;padding:30px 0 40px;text-align:center;color:var(--faint);font-size:.9rem}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* Katalog kartu model dengan badge brand */
+.model-card{display:flex;flex-direction:column;background:linear-gradient(170deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:20px;transition:border-color .15s,transform .15s}
+.model-card:hover{border-color:rgba(230,200,135,.55);transform:translateY(-2px)}
+.model-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.badge-brand{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:14px;font-family:Fraunces,Georgia,serif;font-weight:700;font-size:1.05rem;color:#241a08;background:linear-gradient(145deg,#f0d9a8,var(--gold) 50%,var(--gold-deep));box-shadow:0 6px 18px rgba(230,200,135,.25)}
+.badge-brand.alt{background:linear-gradient(145deg,#3a2f1d,#241c11);color:var(--gold);border:1px solid rgba(216,179,106,.45);box-shadow:none}
+.model-top .kat{margin-left:auto;font-size:.64rem;font-weight:800;letter-spacing:.14em;color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:rgba(230,200,135,.08);white-space:nowrap}
+.model-card h3{font-size:1.08rem;margin-bottom:6px}
+.model-card .brand-name{font-size:.72rem;font-weight:800;letter-spacing:.18em;color:var(--faint);margin-bottom:8px}
+.model-card p{color:var(--muted);font-size:.92rem;flex:1}
+.model-price{margin-top:16px;padding-top:14px;border-top:1px solid rgba(216,179,106,.14);display:flex;align-items:baseline;gap:8px;color:var(--faint);font-size:.85rem}
+.model-price b{color:var(--gold);font-size:1.12rem}
+.model-price .per{margin-left:auto}
+/* Cara mulai */
+.steps{display:grid;gap:16px}
+@media(min-width:760px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step-num{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(216,179,106,.5);color:var(--gold);font-family:Fraunces,Georgia,serif;font-size:1.2rem;font-weight:700;margin-bottom:14px;background:rgba(230,200,135,.08)}
+/* Paket kredit */
+.pack{position:relative}
+.pack.pop{border-color:rgba(230,200,135,.65);box-shadow:0 18px 44px rgba(230,200,135,.14)}
+.pack .tag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(120deg,var(--gold),#d8b36a);color:#241a08;font-size:.68rem;font-weight:800;letter-spacing:.12em;padding:5px 14px;border-radius:999px;white-space:nowrap}
+.pack .nominal{font-family:Fraunces,Georgia,serif;font-size:2.1rem;color:var(--gold);line-height:1.15}
+.pack .dapat{color:var(--ink);font-weight:700;margin:6px 0 12px}
+.pack ul{margin:0 0 20px;padding-left:18px;color:var(--muted);font-size:.92rem}
+.pack .btn{width:100%}
+/* FAQ */
+.faq{max-width:780px;margin:0 auto;display:grid;gap:12px}
+.faq details{background:linear-gradient(170deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px 22px}
+.faq summary{cursor:pointer;font-weight:700;font-size:1rem;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";float:right;color:var(--gold);font-size:1.25rem;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq details p{color:var(--muted);margin-top:10px;font-size:.95rem}
+footer{border-top:1px solid rgba(216,179,106,.14);margin-top:56px;padding:34px 0 44px;color:var(--faint);font-size:.92rem}
+.foot{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:flex-start;justify-content:space-between}
+.foot nav{display:flex;flex-wrap:wrap;gap:8px 22px}
+.foot nav a{color:var(--muted);text-decoration:none;font-weight:600}
+.foot nav a:hover{color:var(--gold)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.model-card{transition:none}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="brand">
-    <span class="mark">P</span>
-    <span>PIN MEDIA <span class="ai">AI</span><small>PINMEDIA.BIZ.ID</small></span>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/">
+      <span class="mark">P</span>
+      <span>PIN MEDIA <span class="ai">AI</span><small>PINMEDIA.BIZ.ID</small></span>
+    </a>
+    <nav class="menu" aria-label="Menu utama">
+      <a href="#model-ai">Model AI</a>
+      <a href="#fitur">Fitur</a>
+      <a href="#harga">Harga</a>
+      <a href="#info">Info</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-ghost" href="#studio-web" data-open-auth="masuk">Masuk</a>
+      <a class="btn btn-gold" href="#studio-web" data-open-auth="daftar">Mulai Gratis</a>
+    </div>
   </div>
+</header>
 
+<div class="wrap">
   <main>
     <div class="hero">
       <span class="eyebrow">STUDIO AI UNTUK KREATOR INDONESIA</span>
       <h1>Video &amp; gambar AI, satu studio untuk semua <span class="accent">idemu</span>.</h1>
       <p class="sub">Puluhan model AI video, gambar, musik, dan motion karakter dalam <b>satu akun</b>. Bayar pakai kredit seperlunya — <b>tanpa langganan wajib</b>.</p>
-      <a class="cta" href="#studio-web" data-open-auth="masuk">Masuk / Mulai</a>
-      <p class="note">Daftar gratis · 1 kredit = Rp1 · kredit kembali jika generate gagal</p>
+
+      <div class="promptbox">
+        <label for="contohPrompt">COBA TULIS IDEMU</label>
+        <textarea id="contohPrompt" rows="3">Video sinematik: barista menuang latte art di kafe hangat pagi hari, cahaya jendela lembut, kamera bergerak pelan mendekat.</textarea>
+        <div class="chips" role="group" aria-label="Contoh jenis konten">
+          <button type="button" class="chip aktif" data-contoh="Video sinematik: barista menuang latte art di kafe hangat pagi hari, cahaya jendela lembut, kamera bergerak pelan mendekat." data-est="380 kredit">🎬 Video sinematik</button>
+          <button type="button" class="chip" data-contoh="Konten jualan: sepatu sneakers melayang berputar di studio gelap elegan, sorotan cahaya emas, teks promo muncul di akhir." data-est="380 kredit">🛍 Konten jualan</button>
+          <button type="button" class="chip" data-contoh="Motion karakter: karakter perempuan berhijab menari mengikuti gerakan referensi, outfit dan wajah tetap konsisten." data-est="380 kredit">🕺 Motion karakter</button>
+          <button type="button" class="chip" data-contoh="Poster elegan: kopi susu dalam gelas tinggi dengan uap tipis, latar hitam hangat aksen emas, ruang kosong untuk teks judul." data-est="250 kredit">🖼 Gambar poster</button>
+        </div>
+        <div class="prompt-row">
+          <span class="est">Estimasi mulai <b id="contohEst">380 kredit</b> · 1 kredit = Rp1</span>
+          <a class="btn btn-gold" href="#studio-web" data-open-auth="daftar">Generate di Web</a>
+        </div>
+      </div>
+
+      <p class="note">Daftar gratis · tanpa kartu kredit · kredit kembali jika generate gagal</p>
+      <div class="stats">
+        <span><b>33+</b>model AI</span>
+        <span><b>Rp5.000</b>top up mulai</span>
+        <span><b>180 hari</b>masa aktif kredit</span>
+        <span><b>10%</b>poin referral</span>
+      </div>
     </div>
 
-    <section aria-label="Katalog model">
+    <section id="model-ai" aria-label="Katalog model AI">
       <div class="sec-head">
-        <p class="kicker">KATALOG</p>
-        <h2>Satu akun, banyak model</h2>
-        <p>Harga tampil sebelum generate dan diperbarui mengikuti katalog model terbaru.</p>
+        <p class="kicker">MODEL AI</p>
+        <h2>Satu akun, banyak model ternama</h2>
+        <p>Harga kredit tampil sebelum generate dan diperbarui mengikuti katalog model terbaru. 1 kredit = Rp1.</p>
+      </div>
+      <div class="grid" id="katalogModel"></div>
+      <p style="text-align:center;color:var(--faint);margin-top:22px;font-size:.92rem">Model lain tersedia di dalam studio setelah masuk — video, gambar, motion, musik, dan alat bantu konten.</p>
+    </section>
+
+    <section id="fitur" aria-label="Fitur">
+      <div class="sec-head">
+        <p class="kicker">FITUR</p>
+        <h2>Semua kebutuhan konten, satu tempat</h2>
+        <p>Dirancang untuk pemula: pilih model, tulis ide, hasil jadi. Saldo yang sama berlaku di web dan bot Telegram.</p>
       </div>
       <div class="grid">
-        <article class="card"><div class="ic">🎬</div><h3>Video AI</h3><p>Kling, Omni Flash, Seedance, Wan, dan Grok untuk video sinematik sampai konten harian.</p><p class="price">mulai<b>380 kredit</b></p></article>
-        <article class="card"><div class="ic">🖼</div><h3>Gambar AI</h3><p>Nano Banana Pro, GPT Image, dan Seedream untuk poster, thumbnail, dan feed.</p><p class="price">mulai<b>250 kredit</b></p></article>
-        <article class="card"><div class="ic">🕺</div><h3>Motion Karakter</h3><p>Gerakkan karakter mengikuti referensi, wajah dan outfit tetap konsisten.</p><p class="price">mulai<b>380 kredit</b></p></article>
-        <article class="card"><div class="ic">🎵</div><h3>Musik &amp; Alat</h3><p>Suno, lipsync, dan upscale untuk menyelesaikan kontenmu.</p><p class="price">harga per proses<b>kredit</b></p></article>
+        <article class="card"><div class="ic">🎬</div><h3>Studio Kreasi</h3><p>Generate video dan gambar dari teks, dengan pilihan model ekonomis sampai premium.</p></article>
+        <article class="card"><div class="ic">🧑‍🎨</div><h3>Studio Karakter</h3><p>Bangun karakter konsisten untuk konten berseri, lalu gerakkan dengan motion karakter.</p></article>
+        <article class="card"><div class="ic">🪙</div><h3>Kredit &amp; Poin</h3><p>Kredit khusus generate. Poin dari referral 10% dan karya bisa ditukar kredit atau dicairkan.</p></article>
+        <article class="card"><div class="ic">🤖</div><h3>Web + Bot Telegram</h3><p>Mulai di web, lanjut di bot <a href="https://t.me/pinmediaai_bot" target="_blank" rel="noopener">@pinmediaai_bot</a> — saldo dan riwayatmu tetap sama.</p></article>
       </div>
     </section>
 
-    <section aria-label="Harga">
+    <section id="cara-mulai" aria-label="Cara mulai">
+      <div class="sec-head">
+        <p class="kicker">CARA MULAI</p>
+        <h2>Mulai dalam tiga langkah</h2>
+      </div>
+      <div class="steps">
+        <article class="card"><div class="step-num">1</div><h3>Daftar gratis</h3><p>Buat akun dengan email, Google, atau kode dari bot Telegram. Langsung masuk studio.</p></article>
+        <article class="card"><div class="step-num">2</div><h3>Isi kredit</h3><p>Top up mulai Rp5.000. QRIS segera hadir — untuk sekarang isi kredit lewat admin PIN MEDIA.</p></article>
+        <article class="card"><div class="step-num">3</div><h3>Generate &amp; unduh</h3><p>Pilih model, tulis prompt, lihat harga kreditnya, lalu generate. Gagal dari sistem? Kredit kembali utuh.</p></article>
+      </div>
+    </section>
+
+    <section id="harga" aria-label="Harga dan paket kredit">
       <div class="sec-head">
         <p class="kicker">HARGA</p>
         <h2>Jujur dan sederhana</h2>
-        <p>Tidak ada konversi membingungkan. Kredit yang kamu beli adalah rupiah yang kamu pakai.</p>
+        <p>Tidak ada konversi membingungkan: 1 kredit = Rp1. Video ekonomis mulai 380 kredit, gambar AI mulai 250 kredit.</p>
       </div>
       <div class="grid c3">
-        <article class="card"><p class="big">1 kredit = Rp1</p><p>Video ekonomis mulai 380 kredit, gambar AI mulai 250 kredit.</p></article>
-        <article class="card"><p class="big">Mulai Rp5.000</p><p>Top up QRIS segera hadir; untuk sekarang isi kredit lewat admin PIN MEDIA. Kredit aktif 180 hari.</p></article>
-        <article class="card"><p class="big">Gagal = kembali</p><p>Kalau generate gagal dari sisi sistem, kreditmu kembali utuh. Kamu hanya membayar hasil yang jadi.</p></article>
+        <article class="card pack">
+          <p class="nominal">Rp5.000</p>
+          <p class="dapat">5.000 kredit</p>
+          <ul><li>Untuk coba-coba pertama</li><li>±13 video ekonomis atau ±20 gambar</li><li>Kredit aktif 180 hari</li></ul>
+          <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Mulai dari sini</a>
+        </article>
+        <article class="card pack pop">
+          <span class="tag">PALING DIPILIH</span>
+          <p class="nominal">Rp50.000</p>
+          <p class="dapat">50.000 kredit</p>
+          <ul><li>Untuk kreator aktif</li><li>Campuran video, gambar, dan motion</li><li>Kredit aktif 180 hari</li><li>Poin referral untuk pengajakmu</li></ul>
+          <a class="btn btn-gold" href="#studio-web" data-open-auth="daftar">Ambil paket ini</a>
+        </article>
+        <article class="card pack">
+          <p class="nominal">Rp200.000</p>
+          <p class="dapat">200.000 kredit</p>
+          <ul><li>Untuk produksi rutin &amp; tim</li><li>Akses model premium lebih leluasa</li><li>Kredit aktif 180 hari</li></ul>
+          <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Untuk produksi</a>
+        </article>
       </div>
+      <p style="text-align:center;color:var(--faint);margin-top:22px;font-size:.92rem">Nominal lain tersedia Rp10.000–Rp100.000 di dalam studio. Top up QRIS segera hadir; sementara lewat admin. Tanpa langganan wajib.</p>
     </section>
 
-    <section aria-label="Poin dan referral">
+    <section id="info" aria-label="Info dan pertanyaan umum">
       <div class="sec-head">
-        <p class="kicker">POIN &amp; REFERRAL</p>
-        <h2>Berkarya sambil mengumpulkan poin</h2>
-        <p>Kredit khusus untuk generate. Poin terpisah untuk referral dan kreator.</p>
+        <p class="kicker">INFO</p>
+        <h2>Pertanyaan yang sering ditanya</h2>
       </div>
-      <div class="grid c3">
-        <article class="card"><p class="big">Referral 10%</p><p>Ajak teman top up, kamu dapat poin 10% dari nilai top up-nya.</p></article>
-        <article class="card"><p class="big">Poin kreator</p><p>Setiap generate berhasil memberi poin tambahan ke saldomu.</p></article>
-        <article class="card"><p class="big">1 poin = Rp1</p><p>Tukar poin ke kredit 1:1, atau cairkan ke rupiah mulai Rp50.000.</p></article>
+      <div class="faq">
+        <details>
+          <summary>Apakah harus langganan?</summary>
+          <p>Tidak. Kamu cukup isi kredit seperlunya dan memakainya untuk generate. Kredit aktif 180 hari sejak top up.</p>
+        </details>
+        <details>
+          <summary>Berapa biaya satu kali generate?</summary>
+          <p>Tergantung modelnya. Video ekonomis mulai 380 kredit (Rp380) dan gambar AI mulai 250 kredit (Rp250). Harga persisnya selalu tampil sebelum kamu menekan tombol generate.</p>
+        </details>
+        <details>
+          <summary>Kalau generate gagal, kredit saya bagaimana?</summary>
+          <p>Kredit kembali utuh secara otomatis bila kegagalan berasal dari sistem. Kamu hanya membayar hasil yang berhasil dibuat.</p>
+        </details>
+        <details>
+          <summary>Apa bedanya kredit dan poin?</summary>
+          <p>Kredit khusus untuk generate. Poin kamu dapat dari referral (10% nilai top up teman) dan karya yang berhasil; poin bisa ditukar ke kredit 1:1 atau dicairkan ke rupiah mulai Rp50.000.</p>
+        </details>
+        <details>
+          <summary>Bisa dipakai di Telegram juga?</summary>
+          <p>Bisa. Bot resmi <a href="https://t.me/pinmediaai_bot" target="_blank" rel="noopener">@pinmediaai_bot</a> memakai saldo yang sama dengan web. Sambungkan akunmu lewat menu Profil di bot.</p>
+        </details>
+        <details>
+          <summary>Bagaimana cara top up?</summary>
+          <p>Top up mulai Rp5.000. Pembayaran QRIS sedang disiapkan dan segera hadir; untuk sekarang pengisian kredit dibantu admin PIN MEDIA setelah kamu masuk studio.</p>
+        </details>
       </div>
     </section>
 
     <!--STUDIO-->
   </main>
-
-  <footer>
-    <p>© 2026 PIN MEDIA AI · pinmedia.biz.id<br>
-    Bot resmi: <a href="https://t.me/pinmediaai_bot" target="_blank" rel="noopener">@pinmediaai_bot</a> — saldo yang sama berlaku di web &amp; bot.</p>
-  </footer>
 </div>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <p><b style="color:var(--ink)">PIN MEDIA <span style="color:var(--gold)">AI</span></b> · pinmedia.biz.id</p>
+      <p style="margin-top:6px">Studio video &amp; gambar AI untuk kreator Indonesia.<br>Bot resmi: <a href="https://t.me/pinmediaai_bot" target="_blank" rel="noopener">@pinmediaai_bot</a></p>
+    </div>
+    <nav aria-label="Menu bawah">
+      <a href="#model-ai">Model AI</a>
+      <a href="#fitur">Fitur</a>
+      <a href="#harga">Harga</a>
+      <a href="#info">Info</a>
+      <a href="#studio-web" data-open-auth="masuk">Masuk</a>
+    </nav>
+    <p>© 2026 PIN MEDIA AI</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // Prompt box contoh: chip mengganti contoh prompt + estimasi.
+  var ta=document.getElementById('contohPrompt'),est=document.getElementById('contohEst');
+  document.querySelectorAll('.chip[data-contoh]').forEach(function(c){
+    c.addEventListener('click',function(){
+      document.querySelectorAll('.chip[data-contoh]').forEach(function(x){x.classList.remove('aktif')});
+      c.classList.add('aktif');ta.value=c.dataset.contoh;est.textContent=c.dataset.est;ta.focus();
+    });
+  });
+  // Katalog kartu model: harga live dari /api/web/catalog (Muller + margin),
+  // dengan harga cadangan bila API belum terjangkau.
+  var KURASI=[
+    {key:'m_kling4',brand:'KLING',mono:'K',nama:'Kling 4.0',kat:'VIDEO',desc:'Video premium paling sinematik untuk iklan dan film pendek.',cadangan:24360,per:'per video'},
+    {key:'m_kling3',brand:'KLING',mono:'K',nama:'Kling 3.0',kat:'VIDEO',desc:'Gerakan halus dan detail tajam untuk konten berkualitas tinggi.',cadangan:11960,per:'per video'},
+    {key:'m_omni',brand:'OMNI FLASH',mono:'O',nama:'Omni Flash',kat:'VIDEO',desc:'Video cepat dan hemat untuk konten harian media sosial.',cadangan:660,per:'per video'},
+    {key:'m_seed25',brand:'SEEDANCE',mono:'S',nama:'Seedance 2.5',kat:'VIDEO',desc:'Video ekspresif dengan konsistensi karakter yang kuat.',cadangan:18800,per:'per video'},
+    {key:'m_wan',brand:'WAN',mono:'W',nama:'Wan 3.0',kat:'VIDEO',desc:'Video kreatif serbaguna untuk eksperimen gaya visual.',cadangan:6420,per:'per video'},
+    {key:'m_veolite',brand:'VEO',mono:'V',nama:'Veo 3.1 Lite',kat:'VIDEO',desc:'Video ringan dari Google untuk ide cepat yang tetap rapi.',cadangan:1910,per:'per video'},
+    {key:'m_grok15',brand:'GROK',mono:'G',nama:'Grok Video',kat:'VIDEO',desc:'Video berani dan dinamis untuk konten yang mencuri perhatian.',cadangan:1910,per:'per video'},
+    {key:'m_mc30pro',brand:'MOTION CONTROL',mono:'M',nama:'MC Kling 3.0 Pro',kat:'MOTION',desc:'Gerakkan karakter mengikuti referensi, wajah tetap konsisten.',cadangan:4950,per:'per proses'},
+    {key:'g_nbp',brand:'NANO BANANA',mono:'N',nama:'Nano Banana Pro',kat:'GAMBAR',desc:'Gambar premium detail tinggi untuk poster dan thumbnail.',cadangan:1450,per:'per gambar'},
+    {key:'g_gpt26',brand:'GPT IMAGE',mono:'G',nama:'GPT Image',kat:'GAMBAR',desc:'Gambar akurat mengikuti instruksi, enak untuk desain dan feed.',cadangan:360,per:'per gambar'},
+    {key:'g_sd55',brand:'SEEDREAM',mono:'S',nama:'Seedream 5.5',kat:'GAMBAR',desc:'Gambar artistik dengan warna kaya untuk karya visual.',cadangan:580,per:'per gambar'},
+    {key:'g_nb3v17',brand:'NANO BANANA',mono:'N',nama:'Gambar AI Ekonomis',kat:'GAMBAR',desc:'Pilihan paling hemat untuk mulai berkarya setiap hari.',cadangan:260,per:'per gambar'}
+  ];
+  function fmt(n){return Number(n).toLocaleString('id-ID')}
+  function render(harga){
+    document.getElementById('katalogModel').innerHTML=KURASI.map(function(m,i){
+      var h=harga[m.key]||m.cadangan;
+      return '<article class="model-card"><div class="model-top">'
+        +'<span class="badge-brand'+(i%2?' alt':'')+'" aria-hidden="true">'+m.mono+'</span>'
+        +'<span class="kat">'+m.kat+'</span></div>'
+        +'<p class="brand-name">'+m.brand+'</p><h3>'+m.nama+'</h3><p>'+m.desc+'</p>'
+        +'<p class="model-price">mulai <b>'+fmt(h)+' kredit</b><span class="per">'+m.per+'</span></p></article>';
+    }).join('');
+  }
+  render({});
+  fetch('/api/web/catalog').then(function(r){return r.json()}).then(function(d){
+    var harga={};(d.models||[]).forEach(function(m){harga[m.key]=m.harga});render(harga);
+  }).catch(function(){});
+})();
+</script>
 </body>
 </html>
 """

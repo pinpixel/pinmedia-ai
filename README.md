@@ -91,13 +91,23 @@ Cek tabel harga: `python3 katalog.py --cek`.
   Video Downloader web, Integrasi Kalodata, Developer API,
   langganan bulanan.
 
-## Tampilan awal simple tanpa menu
-- Landing awal tanpa menu navigasi (tanpa header nav, dropdown, dan
-  drawer): brand, hero bersih, satu tombol **Masuk / Mulai**, katalog
-  ringkas, harga, dan poin referral.
-- Menu sidebar dashboard hanya tampil setelah masuk (panel studio
-  tersembunyi sebelum login); tema hitam hangat + gading + emas
-  champagne tetap dipakai.
+## Landing awal seperti studio AI (header + hero + katalog)
+- Tampilan awal mengikuti pola landing studio AI: header lengket
+  logo + menu **Model AI / Fitur / Harga / Info** + tombol
+  **Masuk** dan **Mulai Gratis** (menu disembunyikan di HP).
+- Hero besar + prompt box contoh (chip Video sinematik / Konten
+  jualan / Motion karakter / Gambar poster mengganti contoh prompt
+  dan estimasi kredit; tombol Generate di Web membuka daftar).
+- Katalog kartu model dengan badge brand (Kling, Omni Flash,
+  Seedance, Wan, Veo, Grok, Motion Control, Nano Banana, GPT
+  Image, Seedream) — harga kredit live dari `/api/web/catalog`
+  (katalog Muller + margin, auto-update) dengan harga cadangan
+  bila API belum terjangkau. Teks/logo Muller tidak ditiru; tema
+  tetap hitam hangat + gading + emas champagne.
+- Seksi Fitur, Cara mulai 3 langkah, Harga/paket kredit
+  (Rp5.000 / Rp50.000 / Rp200.000, QRIS segera hadir), FAQ
+  ringkas, footer dengan menu.
+- Dashboard sidebar hanya tampil setelah masuk.
 
 ## SEO & indeks Google
 - `GET /robots.txt` — izinkan halaman publik, blokir `/api/`, `/auth/`,
