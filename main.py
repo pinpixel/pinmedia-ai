@@ -1850,6 +1850,12 @@ header{position:sticky;top:0;z-index:50;background:rgba(10,9,7,.88);backdrop-fil
 .nav-sheet{display:none;border-top:1px solid rgba(216,179,106,.16);padding:10px 0 16px}
 .nav-sheet.buka{display:block}
 .nav-sheet a{display:block;padding:12px 4px;color:var(--ink);text-decoration:none;font-weight:700;border-bottom:1px solid rgba(216,179,106,.10)}
+/* Sudah masuk: Masuk/Daftar hilang, diganti Log out. Tamu sebaliknya. */
+body.pm-masuk .auth-tamu{display:none!important}
+body:not(.pm-masuk) .auth-masuk{display:none!important}
+.nav-sheet button.auth-masuk{display:block;width:100%;padding:12px 4px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid rgba(216,179,106,.10);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.foot nav button.auth-masuk{padding:0;color:var(--muted);background:transparent;border:0;font:inherit;font-weight:600;cursor:pointer}
+.foot nav button.auth-masuk:hover{color:var(--gold)}
 .hero-clean{position:relative;isolation:isolate;overflow:hidden;text-align:center;
   min-height:calc(100svh - 71px);display:flex;flex-direction:column;justify-content:center;
   padding:56px 20px 44px;margin:0 calc(50% - 50vw)}
@@ -1898,7 +1904,7 @@ header{position:sticky;top:0;z-index:50;background:rgba(10,9,7,.88);backdrop-fil
 @media(prefers-reduced-motion:reduce){.hero-bg,.hero-glow,.hero-dust{animation:none}}
 </style>
 </head>
-<body>
+<body class="__PM_AUTH_CLASS__">
 <header>
   <div class="wrap nav-clean">
     <a class="brand" href="/">
@@ -1915,8 +1921,9 @@ header{position:sticky;top:0;z-index:50;background:rgba(10,9,7,.88);backdrop-fil
     <a href="#fitur">Fitur</a>
     <a href="#harga">Harga</a>
     <a href="#info">Info</a>
-    <a href="#studio-web" data-open-auth="masuk">Masuk</a>
-    <a href="#studio-web" data-open-auth="daftar">Daftar gratis</a>
+    <a class="auth-tamu" href="#studio-web" data-open-auth="masuk">Masuk</a>
+    <a class="auth-tamu" href="#studio-web" data-open-auth="daftar">Daftar gratis</a>
+    <button class="auth-masuk" type="button" data-logout>Log out</button>
   </nav>
 </header>
 
@@ -2116,7 +2123,8 @@ header{position:sticky;top:0;z-index:50;background:rgba(10,9,7,.88);backdrop-fil
       <a href="#fitur">Fitur</a>
       <a href="#harga">Harga</a>
       <a href="#info">Info</a>
-      <a href="#studio-web" data-open-auth="masuk">Masuk</a>
+      <a class="auth-tamu" href="#studio-web" data-open-auth="masuk">Masuk</a>
+      <button class="auth-masuk" type="button" data-logout>Log out</button>
     </nav>
     <p>© 2026 PIN MEDIA AI</p>
   </div>

@@ -160,7 +160,7 @@ WEB_PANEL = """
 <button class="pm-menu" data-view="kalodata">🛒 Integrasi Kalodata <span class="pm-badge">SEGERA</span></button>
 <button class="pm-menu" data-view="devapi">🔌 Developer API <span class="pm-badge">SEGERA</span></button>
 <div class="pm-profil"><b id="pmProfilNama">Kreator PIN MEDIA</b><br><span id="pmProfilEmail"></span></div>
-<button class="pm-menu" id="pmKeluar">🚪 Keluar</button>
+<button class="pm-menu" id="pmKeluar">🚪 Log out</button>
 </nav>
 
 <div class="pm-main">
@@ -352,8 +352,9 @@ document.querySelectorAll('.pmModel').forEach(function(x){x.classList.toggle('pi
 el('pmBiaya').textContent='Biaya '+fmt(hargaPilih)+' kredit';}
 buka('studio');el('pmPrompt').focus();
 }
-async function muat(coba){try{var r=await fetch('/api/web/me',{cache:'no-store',credentials:'same-origin'});if(!r.ok){if(new URLSearchParams(location.search).get('pm_auth')==='ok'&&(coba||0)<4){setTimeout(function(){muat((coba||0)+1)},700)}else{el('studio-web').classList.remove('pm-masuk','pm-admin')}return}var d=await r.json();
+async function muat(coba){try{var r=await fetch('/api/web/me',{cache:'no-store',credentials:'same-origin'});if(!r.ok){if(new URLSearchParams(location.search).get('pm_auth')==='ok'&&(coba||0)<4){setTimeout(function(){muat((coba||0)+1)},700)}else{el('studio-web').classList.remove('pm-masuk','pm-admin');document.body.classList.remove('pm-masuk');document.body.classList.add('pm-tamu')}return}var d=await r.json();
 el('studio-web').classList.add('pm-masuk');el('studio-web').classList.remove('pm-admin');
+document.body.classList.add('pm-masuk');document.body.classList.remove('pm-tamu');
 el('pmProfilNama').textContent=d.nama||'Kreator PIN MEDIA';
 el('pmProfilEmail').textContent=d.email||'';
 el('pmDashNama').textContent=d.nama||'Kreator PIN MEDIA';
@@ -518,7 +519,9 @@ body:JSON.stringify({email:el('pmEmail').value.trim(),code:el('pmOtpKode').value
 var d=await r.json();
 if(!r.ok){pesan(d.error||'Kode OTP salah.');return}
 pesan('');muat();};
-el('pmKeluar').onclick=async function(){await fetch('/api/web/logout',{method:'POST',headers:H,body:'{}'});location.reload();};
+async function keluar(){try{await fetch('/api/web/logout',{method:'POST',headers:H,body:'{}'})}catch(e){}location.reload();}
+el('pmKeluar').onclick=keluar;
+document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('[data-logout]'):null;if(b){e.preventDefault();keluar();}});
 el('pmGen').onclick=async function(){el('pmGen').disabled=true;el('pmStatus').textContent='Memulai generate...';
 el('pmHasil').textContent='Render berjalan...';
 var idem=Date.now()+'-'+Math.random().toString(36).slice(2);
