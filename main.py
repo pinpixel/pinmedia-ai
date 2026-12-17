@@ -2168,7 +2168,7 @@ header{position:sticky;top:0;z-index:50;background:rgba(10,9,7,.88);backdrop-fil
   ];
   document.getElementById('katalogModel').innerHTML=KURASI.map(function(m,i){
     return '<article class="model-card"><div class="model-top">'
-      +'<span class="badge-brand'+(i%2?' alt':'')+'"><img alt="Ikon '+m.brand+'" loading="lazy" src="https://www.google.com/s2/favicons?domain='+m.icon+'&sz=128" onerror="this.outerHTML=\''+m.mono+'\'"></span>'
+      +'<span class="badge-brand'+(i%2?' alt':'')+'"><img alt="Ikon '+m.brand+'" loading="lazy" src="https://www.google.com/s2/favicons?domain='+m.icon+'&sz=128" data-mono="'+m.mono+'" onerror="this.replaceWith(document.createTextNode(this.dataset.mono))"></span>'
       +'<span class="kat">'+m.kat+'</span></div>'
       +'<p class="brand-name">'+m.brand+'</p><h3>'+m.nama+'</h3><p>'+m.desc+'</p>'
       +'<p class="model-note">Harga terlihat di <b>Studio</b> sebelum generate</p></article>';
@@ -2287,6 +2287,14 @@ class Handler(BaseHTTPRequestHandler):
                         .replace("from:'380'", f"from:'{katalog.harga_termurah('video')}'")
                         .replace("from:'250'", f"from:'{katalog.harga_termurah('gambar')}'")
                         .replace('value="380"', f'value="{katalog.harga_termurah('video')}"'))
+                # Gerbang login server-side: sesi valid -> halaman lengkap
+                # user langsung tampil; tamu hanya landing + login.
+                try:
+                    _masuk = _uid_dari_sesi(self._sesi_token()) is not None
+                except Exception:
+                    _masuk = False
+                html = html.replace("__PM_AUTH_CLASS__",
+                                    "pm-masuk" if _masuk else "pm-tamu")
                 self._send(200, html, extra={"Cache-Control": "no-store"})
         elif u.path == "/api/web/auth-config":
             self._json(200, {"google": google_tampil(), "google_aktif": google_aktif(), "otp_email": otp_email_aktif(), "otp_from": SMTP_FROM}, {"Cache-Control": "no-store"})

@@ -20,7 +20,7 @@ terpisah lewat pengalih Pengguna/Admin (khusus admin).
 """
 
 WEB_PANEL = """
-<section id="studio-web" class="pm-wrap">
+<section id="studio-web" class="pm-wrap __PM_AUTH_CLASS__">
 <style>
 .pm-wrap{max-width:1180px;margin:48px auto;padding:0;border:1px solid rgba(216,179,106,.45);border-radius:24px;overflow:hidden;background:#12100c;color:#f5efe4;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-shadow:0 24px 60px rgba(0,0,0,.45)}
 .pm-top{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid rgba(216,179,106,.25);background:#17130e;flex-wrap:wrap}
@@ -61,7 +61,18 @@ WEB_PANEL = """
 .pm-profil-card b{display:block;font-size:1.05rem}.pm-profil-card small{color:#cbbfa8;word-break:break-all}
 .pm-ikon-brand{width:30px;height:30px;object-fit:contain;border-radius:8px;background:#fff;padding:3px;box-sizing:border-box;vertical-align:middle;margin-right:8px}
 .pm-bottom{display:none}
-@media(max-width:760px){.pm-wrap{margin:24px 0 84px;border-radius:18px}.pm-top{padding:14px}.pm-saldo{font-size:.82rem}.pm-layout{flex-direction:column}.pm-side{display:none;flex:none;max-height:none;border-right:0;border-bottom:1px solid rgba(216,179,106,.2)}.pm-side.buka{display:flex}.pm-main{padding:18px 14px 28px;min-width:0}.pm-grid{grid-template-columns:1fr 1fr}.pm-bottom{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:80;gap:4px;padding:8px;border-radius:18px;background:rgba(23,19,14,.96);border:1px solid rgba(216,179,106,.4);box-shadow:0 18px 44px rgba(0,0,0,.55)}.pm-bottom button{flex:1;border:0;background:transparent;color:#e9dfca;font:inherit;font-size:.72rem;font-weight:800;padding:8px 2px;border-radius:12px;cursor:pointer}.pm-bottom button.aktif{background:linear-gradient(120deg,#e6c887,#d8b36a);color:#241a08}.pm-bottom span{display:block;font-size:1.15rem;margin-bottom:2px}}
+/* Gerbang login: sebelum masuk tidak ada saldo/profil/dashboard/bottom bar.
+   Server memberi kelas pm-masuk bila sesi valid; JS menambahkannya
+   setelah login OTP/kode bot/Google berhasil. */
+#pmStudio,#pmAdminConsole{display:none}
+.pm-wrap.pm-masuk #pmLogin{display:none}
+.pm-wrap.pm-masuk:not(.pm-admin) #pmStudio{display:block}
+.pm-wrap.pm-masuk.pm-admin #pmAdminConsole{display:block}
+.pm-wrap:not(.pm-masuk) .pm-saldo,.pm-wrap:not(.pm-masuk) .pm-mode,.pm-wrap:not(.pm-masuk) .pm-bottom{display:none!important}
+.pm-sub-masuk{display:none}
+.pm-wrap.pm-masuk .pm-sub-masuk{display:block}
+.pm-wrap.pm-masuk .pm-sub-tamu{display:none}
+@media(max-width:760px){.pm-wrap{margin:24px 0 84px;border-radius:18px}.pm-top{padding:14px}.pm-saldo{font-size:.82rem}.pm-layout{flex-direction:column}.pm-side{display:none;flex:none;max-height:none;border-right:0;border-bottom:1px solid rgba(216,179,106,.2)}.pm-side.buka{display:flex}.pm-main{padding:18px 14px 28px;min-width:0}.pm-grid{grid-template-columns:1fr 1fr}.pm-wrap.pm-masuk:not(.pm-admin) .pm-bottom{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:80;gap:4px;padding:8px;border-radius:18px;background:rgba(23,19,14,.96);border:1px solid rgba(216,179,106,.4);box-shadow:0 18px 44px rgba(0,0,0,.55)}.pm-bottom button{flex:1;border:0;background:transparent;color:#e9dfca;font:inherit;font-size:.72rem;font-weight:800;padding:8px 2px;border-radius:12px;cursor:pointer}.pm-bottom button.aktif{background:linear-gradient(120deg,#e6c887,#d8b36a);color:#241a08}.pm-bottom span{display:block;font-size:1.15rem;margin-bottom:2px}}
 
 .pm-mode{display:none;gap:4px;background:rgba(216,179,106,.12);border:1px solid rgba(216,179,106,.35);border-radius:999px;padding:4px}
 .pm-mode button{border:0;background:transparent;color:#e9dfca;font:inherit;font-weight:800;padding:8px 16px;border-radius:999px;cursor:pointer}
@@ -81,7 +92,7 @@ WEB_PANEL = """
 </style>
 <div class="pm-top">
 <span class="pm-logo">P</span>
-<span class="pm-brand"><b>PIN MEDIA <span style="color:#d8b36a">AI</span></b><small>DASHBOARD STUDIO</small></span>
+<span class="pm-brand"><b>PIN MEDIA <span style="color:#d8b36a">AI</span></b><small class="pm-sub-tamu">STUDIO AI</small><small class="pm-sub-masuk">DASHBOARD STUDIO</small></span>
 <span class="pm-mode" id="pmModeSwitch" role="group" aria-label="Mode tampilan">
 <button type="button" id="pmModeUser" class="aktif">Pengguna</button>
 <button type="button" id="pmModeAdmin">Admin</button></span>
@@ -123,7 +134,7 @@ WEB_PANEL = """
 </div>
 </div>
 
-<div id="pmStudio" style="display:none">
+<div id="pmStudio">
 <div class="pm-layout">
 <nav class="pm-side" aria-label="Menu dashboard">
 <h5>WORKSPACE</h5>
@@ -275,7 +286,7 @@ Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1
 <button type="button" data-bottom="harga"><span>🏷</span>Harga</button>
 <button type="button" data-bottom="afiliasi"><span>👤</span>Profil</button>
 <button type="button" id="pmBottomMenu"><span>☰</span>Menu</button></nav>
-<div id="pmAdminConsole" style="display:none">
+<div id="pmAdminConsole">
 <div class="pm-layout">
 <nav class="pm-side" aria-label="Menu admin">
 <h5>KONSOL ADMIN</h5>
@@ -310,7 +321,7 @@ else if(n.indexOf('suno')>=0)d='suno.com';
 else if(n.indexOf('grok')>=0)d='grok.com';
 else if(n.indexOf('gpt')>=0)d='openai.com';
 else if(n.indexOf('qwen')>=0)d='qwen.ai';
-return '<img class="pm-ikon-brand" alt="" loading="lazy" src="https://www.google.com/s2/favicons?domain='+d+'&sz=128" onerror="this.style.display=\'none\'">'}
+return '<img class="pm-ikon-brand" alt="" loading="lazy" src="https://www.google.com/s2/favicons?domain='+d+'&sz=128" onerror="this.remove()">'}
 function buka(view){
 document.querySelectorAll('.pm-menu[data-view]').forEach(function(b){b.classList.toggle('aktif',b.dataset.view===view)});
 document.querySelectorAll('[data-panel]').forEach(function(p){p.style.display=p.dataset.panel===view?'block':'none'});
@@ -334,8 +345,8 @@ document.querySelectorAll('.pmModel').forEach(function(x){x.classList.toggle('pi
 el('pmBiaya').textContent='Biaya '+fmt(hargaPilih)+' kredit';}
 buka('studio');el('pmPrompt').focus();
 }
-async function muat(coba){try{var r=await fetch('/api/web/me',{cache:'no-store',credentials:'same-origin'});if(!r.ok){if(new URLSearchParams(location.search).get('pm_auth')==='ok'&&(coba||0)<4)setTimeout(function(){muat((coba||0)+1)},700);return}var d=await r.json();
-el('pmLogin').style.display='none';el('pmStudio').style.display='block';
+async function muat(coba){try{var r=await fetch('/api/web/me',{cache:'no-store',credentials:'same-origin'});if(!r.ok){if(new URLSearchParams(location.search).get('pm_auth')==='ok'&&(coba||0)<4){setTimeout(function(){muat((coba||0)+1)},700)}else{el('studio-web').classList.remove('pm-masuk','pm-admin')}return}var d=await r.json();
+el('studio-web').classList.add('pm-masuk');el('studio-web').classList.remove('pm-admin');
 el('pmProfilNama').textContent=d.nama||'Kreator PIN MEDIA';
 el('pmProfilEmail').textContent=d.email||'';
 el('pmDashNama').textContent=d.nama||'Kreator PIN MEDIA';
@@ -394,8 +405,7 @@ function setMode(mode){
 var admin=mode==='admin';
 el('pmModeUser').classList.toggle('aktif',!admin);
 el('pmModeAdmin').classList.toggle('aktif',admin);
-el('pmStudio').style.display=admin?'none':'block';
-el('pmAdminConsole').style.display=admin?'block':'none';
+el('studio-web').classList.toggle('pm-admin',admin);
 if(admin)muatAdmin();
 }
 el('pmModeUser').onclick=function(){setMode('user')};
@@ -476,7 +486,7 @@ el('pmOtpKirim').textContent=m==='masuk'?'Kirim Kode OTP':'Daftar & Kirim Kode O
 el('pmOtpKodeBox').style.display='none';}
 el('pmTabMasuk').onclick=function(){setModeAuth('masuk')};
 el('pmTabDaftar').onclick=function(){setModeAuth('daftar')};
-window.pmOpenAuth=function(m){setModeAuth(m==='daftar'?'daftar':'masuk');
+window.pmOpenAuth=function(m){if(el('studio-web').classList.contains('pm-masuk')){el('studio-web').scrollIntoView({behavior:'smooth',block:'start'});return}setModeAuth(m==='daftar'?'daftar':'masuk');
 el('pmOtpBox').style.display='block';
 var panel=el('studio-web');if(panel)panel.scrollIntoView({behavior:'smooth',block:'start'});
 setTimeout(function(){if(el('pmLogin').style.display!=='none')el('pmEmail').focus({preventScroll:true});},650);};
