@@ -3782,7 +3782,7 @@ header{position:sticky;top:0;z-index:50;background:var(--bg)}
 .nav-sheet h5{font-family:monospace;font-size:.66rem;letter-spacing:.26em;color:#9a8b72;margin:20px 2px 6px}
 .nav-sheet a{display:flex;align-items:center;gap:10px;padding:11px 10px;color:var(--ink);text-decoration:none;font-weight:700;border-radius:11px}
 .nav-sheet a:hover{background:rgba(216,179,106,.12)}
-.nav-sheet a .pm-badge{margin-left:auto}
+.nav-sheet a .pm-badge{margin-left:auto;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:99px;border:1px solid #c9a45c;color:#c9a45c;white-space:nowrap}
 .nav-profil{display:flex;gap:12px;align-items:center;margin-top:18px;padding:14px;border:1px solid rgba(216,179,106,.3);border-radius:16px;background:rgba(216,179,106,.07)}
 .nav-profil b{display:block}.nav-profil small{color:#cbbfa8;word-break:break-all}
 body:not(.pm-masuk) .grup-masuk{display:none!important}
@@ -3924,7 +3924,7 @@ img,video{max-width:100%}
       <a href="#/top-up-langganan" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 2.5 4.5 13.5H11L9.5 21.5 19 10h-6.5z"/></svg> Top up &amp; Langganan</a>
       <a href="#/daftar-harga-model" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.1" fill="currentColor" stroke="none"/></svg> Daftar Harga Model</a>
       <a href="#/video-downloader" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 21h16"/></svg> Video Downloader</a>
-      <a href="#/integrasi-kalodata" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h8.9a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg> Integrasi Kalodata</a>
+      <a href="#/integrasi-kalodata" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h8.9a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg> Kalodata <span class="pm-badge">Coming Soon</span></a>
       <a href="#/developer-api" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 6-5 6 5 6M16 6l5 6-5 6"/></svg> Developer API</a>
       <h5>HALAMAN UTAMA</h5>
       <a href="#beranda"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Beranda</a>

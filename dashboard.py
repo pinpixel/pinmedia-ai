@@ -4,10 +4,10 @@
 Sidebar semua menu, tema hitam hangat + gading + emas champagne.
 Fungsi web: Studio video/gambar/musik/motion, posting dan auto-post
 jadwal Galeri Kreator, profil sosial, AI Editing, downloader file
-langsung legal, impor CSV Kalodata, Developer API, invoice manual
-top up/paket, storage salinan hasil, riwayat, aset, poin, admin.
-Auto-post eksternal dan API Kalodata tidak diklaim aktif tanpa
-OAuth/API resmi.
+langsung legal, Developer API, invoice manual top up/paket, storage
+salinan hasil, riwayat, aset, poin, admin. Kalodata tampil sebagai
+Coming Soon; API/impor datanya belum dibuka. Auto-post eksternal
+tidak diklaim aktif tanpa OAuth/API resmi.
 """
 
 WEB_PANEL = """
@@ -972,7 +972,7 @@ textarea.pm-input{min-height:0}
 <button class="pm-menu" data-view="topup"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 2.5 4.5 13.5H11L9.5 21.5 19 10h-6.5z"/></svg> Top up &amp; Langganan</button>
 <button class="pm-menu" data-view="harga"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.1" fill="currentColor" stroke="none"/></svg> Daftar Harga Model</button>
 <button class="pm-menu" data-view="downloader"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 21h16"/></svg> Video Downloader</button>
-<button class="pm-menu" data-view="kalodata"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h8.9a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg> Integrasi Kalodata <span class="pm-badge">CSV</span></button>
+<button class="pm-menu" data-view="kalodata"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h8.9a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg> Kalodata <span class="pm-badge">Coming Soon</span></button>
 <button class="pm-menu" data-view="devapi"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 6-5 6 5 6M16 6l5 6-5 6"/></svg> Developer API</button>
 <div class="pm-profil" id="pmSideProfil" role="button" tabindex="0" title="Buka halaman Profil Saya" style="cursor:pointer"><span class="pm-avatar" id="pmSideAvatar">P</span><span style="min-width:0"><b id="pmProfilNama">Kreator PIN MEDIA</b><br><span id="pmProfilEmail" style="font-size:.75rem"></span></span></div>
 <a class="pm-menu" href="#beranda" data-ke-landing style="text-decoration:none"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12H5"/><path d="m11 6-6 6 6 6"/></svg> Kembali ke landing</a>
@@ -1540,13 +1540,13 @@ Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1
 <input id="pmDownloadJudul" class="pm-input" maxlength="160" placeholder="Judul aset (opsional)">
 <label style="display:block;line-height:1.6;margin:12px 0"><input id="pmDownloadHak" type="checkbox"> Saya pemilik file ini atau punya izin/hak untuk mengunduh dan menyimpannya.</label>
 <button class="pm-btn" id="pmDownloadBtn">Unduh ke Aset Saya</button><p id="pmDownloadStatus"></p></div></div>
-<div data-panel="kalodata" data-page="integrasi-kalodata" role="region" aria-label="Halaman Integrasi Kalodata" style="display:none">
-<h3>Integrasi Kalodata</h3><p class="pm-sub">API resmi Kalodata belum tersambung karena belum ada kredensial/dokumentasi API yang diberikan. Jalur yang aktif sekarang: <b>impor CSV ekspor Kalodata</b>, pilih produk, lalu buat prompt video/gambar dan caption jualan.</p>
-<div class="pm-card"><label class="pm-btn2" for="pmKalodataFile" style="display:inline-block;cursor:pointer">Pilih CSV Kalodata</label>
-<input id="pmKalodataFile" type="file" accept=".csv,text/csv" style="display:block;margin:12px 0">
-<textarea id="pmKalodataCsv" class="pm-input" rows="6" placeholder="Atau tempel CSV di sini. Kolom bebas: nama produk, harga, penjualan, rating, kategori…"></textarea>
-<button class="pm-btn" id="pmKalodataBaca">Baca Produk</button><p id="pmKalodataStatus"></p></div>
-<div id="pmKalodataHasil"></div></div>
+<div data-panel="kalodata" data-page="integrasi-kalodata" role="region" aria-label="Halaman Kalodata" style="display:none">
+<h3>Kalodata <span class="pm-badge">Coming Soon</span></h3><p class="pm-sub">Integrasi riset produk Kalodata sedang disiapkan dan <b>belum aktif</b>.</p>
+<div class="pm-card" style="max-width:720px"><h4>Sedang disiapkan</h4>
+<p class="pm-sub">Nanti halaman ini membantu membaca peluang produk lalu mengubahnya menjadi ide konten jualan PIN MEDIA.</p>
+<ul class="pm-sub" style="margin:12px 0;padding-left:20px;line-height:1.7"><li>Riset produk dan kategori yang sedang naik</li><li>Prompt video/gambar produk siap pakai</li><li>Caption dan sudut jualan untuk kreator</li></ul>
+<p class="pm-sub"><b>API dan impor data Kalodata belum dibuka</b>, jadi belum ada data yang diambil dan tidak ada kredit yang dipotong dari halaman ini.</p>
+<div class="pm-row" style="margin-bottom:0"><button type="button" class="pm-btn" data-goto="gudang">Lihat Gudang Prompt</button><button type="button" class="pm-btn2" data-goto="prompt">Buat Prompt Produk</button></div></div></div>
 <div data-panel="devapi" data-page="developer-api" role="region" aria-label="Halaman Developer Api" style="display:none">
 <h3>Developer API</h3><p class="pm-sub">API key memakai saldo kredit yang sama. Kunci penuh hanya tampil sekali; server menyimpan hash saja.</p>
 <div class="pm-card"><h4>Buat API key</h4><div class="pm-row"><input id="pmApiNama" class="pm-input" maxlength="80" placeholder="Nama key, mis. Production" style="max-width:320px"><button class="pm-btn" id="pmApiBuat">Buat Key</button></div>
@@ -1775,7 +1775,7 @@ var cocok=modelsWeb.filter(function(m){return jenisModel(m)===jenis});
 cocok.sort(function(a,b){return ((a.tier==='premium')-(b.tier==='premium'))||hargaMulai(a)-hargaMulai(b)});
 if(cocok.length&&(jenisModel(modelAktif()||{})!==jenis))pilihModel(cocok[0].key,false);else renderModels();
 buka('studio');}
-var HALAMAN={dashboard:['dashboard','Dashboard'],studio:['studio-kreasi','Studio Kreasi'],karakter:['studio-karakter','Studio Karakter'],riwayat:['riwayat','Riwayat'],aset:['aset-saya','Aset Saya'],posting:['posting-karya','Posting Karya'],autopost:['auto-post','Auto Post'],editing:['ai-editing','AI Editing'],prompt:['buat-prompt-ai','Buat Prompt AI'],faceless:['video-faceless','Video Faceless'],remake:['remake-video','Remake Video'],motion:['motion-grafis','Motion Grafis'],gudang:['gudang-prompt','Gudang Prompt'],galeri:['galeri-kreator','Galeri Kreator'],afiliasi:['kreator-afiliasi','Kreator & Afiliasi'],topup:['top-up-langganan','Top up & Langganan'],harga:['daftar-harga-model','Daftar Harga Model'],downloader:['video-downloader','Video Downloader'],kalodata:['integrasi-kalodata','Integrasi Kalodata'],devapi:['developer-api','Developer API'],profil:['profil','Profil Saya']};
+var HALAMAN={dashboard:['dashboard','Dashboard'],studio:['studio-kreasi','Studio Kreasi'],karakter:['studio-karakter','Studio Karakter'],riwayat:['riwayat','Riwayat'],aset:['aset-saya','Aset Saya'],posting:['posting-karya','Posting Karya'],autopost:['auto-post','Auto Post'],editing:['ai-editing','AI Editing'],prompt:['buat-prompt-ai','Buat Prompt AI'],faceless:['video-faceless','Video Faceless'],remake:['remake-video','Remake Video'],motion:['motion-grafis','Motion Grafis'],gudang:['gudang-prompt','Gudang Prompt'],galeri:['galeri-kreator','Galeri Kreator'],afiliasi:['kreator-afiliasi','Kreator & Afiliasi'],topup:['top-up-langganan','Top up & Langganan'],harga:['daftar-harga-model','Daftar Harga Model'],downloader:['video-downloader','Video Downloader'],kalodata:['integrasi-kalodata','Kalodata'],devapi:['developer-api','Developer API'],profil:['profil','Profil Saya']};
 var HALAMAN_ADMIN={ringkasan:['ringkasan','Ringkasan Admin'],order:['order-pembayaran','Order & Pembayaran'],pencairan:['pencairan-poin','Pencairan Poin'],harga:['harga-margin','Harga & Margin'],pengguna:['pengguna','Pengguna']};
 function slugKeView(slug,admin){var m=admin?HALAMAN_ADMIN:HALAMAN;for(var k in m)if(m[k][0]===slug)return k;return null}
 function setHash(hash){if(location.hash!==hash)history.pushState(null,'',hash)}
@@ -2974,27 +2974,6 @@ if(r.ok){delete invoiceIdemPending[kunci];el('pmTopupStatus').innerHTML='Invoice
 else{el('pmTopupStatus').textContent=(r.data&&r.data.error)||'Invoice gagal dibuat.';await muatTopup()}
 }catch(e){el('pmTopupStatus').textContent='Koneksi gagal saat membuat invoice. Klik tombol yang sama untuk mencoba dengan invoice yang sama, jangan buat nominal lain dulu.'}
 if(tombol)tombol.disabled=false}
-function parseCsv(teks){var rows=[],row=[],sel='',kutip=false;teks=String(teks||'').replace(/^\\uFEFF/,'');
-for(var i=0;i<teks.length;i++){var ch=teks[i],next=teks[i+1];
-if(kutip){if(ch==='"'&&next==='"'){sel+='"';i++}else if(ch==='"')kutip=false;else sel+=ch}
-else if(ch==='"')kutip=true;else if(ch===','||ch===';'||ch==='\\t'){row.push(sel.trim());sel=''}
-else if(ch==='\\n'){row.push(sel.trim());if(row.some(Boolean))rows.push(row);row=[];sel=''}
-else if(ch!=='\\r')sel+=ch}
-row.push(sel.trim());if(row.some(Boolean))rows.push(row);return rows}
-el('pmKalodataFile').onchange=async function(){if(this.files[0])el('pmKalodataCsv').value=await this.files[0].text()};
-el('pmKalodataBaca').onclick=function(){var rows=parseCsv(el('pmKalodataCsv').value);
-if(rows.length<2){el('pmKalodataStatus').textContent='CSV belum berisi baris produk.';return}
-var head=rows[0].map(function(x){return x.toLowerCase()});
-function idx(kata){for(var i=0;i<head.length;i++)if(kata.some(function(k){return head[i].indexOf(k)>=0}))return i;return -1}
-var iNama=idx(['nama','produk','product','title']),iHarga=idx(['harga','price']),iJual=idx(['terjual','penjualan','sold','sales']),iRating=idx(['rating','ulasan']),iKat=idx(['kategori','category']);
-if(iNama<0)iNama=0;
-var produk=rows.slice(1,101).map(function(r){return {nama:r[iNama]||'',harga:iHarga>=0?r[iHarga]:'',terjual:iJual>=0?r[iJual]:'',rating:iRating>=0?r[iRating]:'',kategori:iKat>=0?r[iKat]:''}}).filter(function(x){return x.nama});
-el('pmKalodataStatus').textContent=produk.length+' produk terbaca dari CSV manual.';
-el('pmKalodataHasil').innerHTML='<div class="pm-grid">'+produk.map(function(x,i){return '<div class="pm-card"><b>'+esc(x.nama)+'</b><p class="pm-sub">'+esc([x.kategori,x.harga?'Harga '+x.harga:'',x.terjual?'Terjual '+x.terjual:'',x.rating?'Rating '+x.rating:''].filter(Boolean).join(' · '))+'</p><div class="pm-row"><button class="pm-btn2" data-kalo-video="'+i+'">Prompt video</button><button class="pm-btn2" data-kalo-gambar="'+i+'">Prompt gambar</button></div></div>'}).join('')+'</div>';
-function pakaiKalo(i,jenis){var x=produk[i];var prompt=(jenis==='video'?'Video iklan vertikal 9:16 untuk produk ':'Foto iklan premium untuk produk ')+x.nama+(x.kategori?', kategori '+x.kategori:'')+', tampilkan manfaat utama, demonstrasi pemakaian, teks harga '+(x.harga||'promo')+', gaya kreator Indonesia, pencahayaan bersih, ajakan checkout di akhir';
-el('pmPrompt').value=prompt;el('pmPrompt').oninput();bukaStudioJenis(jenis)}
-document.querySelectorAll('[data-kalo-video]').forEach(function(b){b.onclick=function(){pakaiKalo(+b.dataset.kaloVideo,'video')}});
-document.querySelectorAll('[data-kalo-gambar]').forEach(function(b){b.onclick=function(){pakaiKalo(+b.dataset.kaloGambar,'gambar')}})};
 async function uploadProfil(jenis,file){if(!file)return;var r=await fetch('/api/web/profile/'+jenis,{method:'POST',headers:{'X-Pinmedia-Web':'1','Content-Type':file.type||'application/octet-stream'},credentials:'same-origin',body:file});
 var d=await r.json();if(!r.ok){alert(d.error||'Upload profil gagal.');return}muatProfil();muat()}
 el('pmAvatarFile').onchange=function(){uploadProfil('avatar',this.files[0]);this.value=''};

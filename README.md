@@ -147,7 +147,7 @@ belum disamakan dengan web.
   Post, AI Editing, Buat Prompt AI, Video Faceless, Remake Video,
   Motion Grafis, Gudang Prompt, Galeri Kreator, Kreator & Afiliasi,
   Top up & Langganan, Daftar Harga Model, Video Downloader,
-  Integrasi Kalodata, Developer API, Admin. Di HP sidebar jadi
+  Kalodata (Coming Soon), Developer API, Admin. Di HP sidebar jadi
   baris menu geser horizontal.
 - Tema hitam hangat + gading + emas champagne, judul serif Fraunces,
   simple elegan mewah pro untuk pemula (landing + dashboard).
@@ -164,7 +164,7 @@ belum disamakan dengan web.
   API `/api/web/catalog`), Admin (khusus admin).
 - Segera hadir (jujur, belum aktif): Posting Karya, Auto Post,
   AI Editing, Remake Video, Motion Grafis web, Galeri Kreator,
-  Video Downloader web, Integrasi Kalodata, Developer API,
+  Video Downloader web, Kalodata (Coming Soon), Developer API,
   langganan bulanan.
 
 ## Landing awal seperti studio AI (header + hero + katalog)
@@ -251,8 +251,8 @@ belum disamakan dengan web.
   Harga jual tetap standar x1,40 / premium x1,30; nama/biaya
   supplier tidak tampil ke pengguna.
 - Jujur belum aktif sebelum kredensial/tes gateway: QRIS otomatis; auto-post TikTok/Instagram/
-  YouTube (butuh OAuth/API resmi), API Kalodata (butuh kredensial/
-  dokumen resmi; jalur aktif impor CSV), marketplace Dibeli.
+  YouTube (butuh OAuth/API resmi), Kalodata (Coming Soon; API dan
+  impor data belum dibuka), marketplace Dibeli.
 - Deploy file berubah saja (termasuk `pembayaran.py`, `dompet.py`,
   `requirements.txt` untuk renderer QR `segno` bila QRIS diaktifkan).
   Jangan timpa `.env`/`bot.db`/`storage/`.
