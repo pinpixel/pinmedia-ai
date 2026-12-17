@@ -1239,6 +1239,7 @@ def _web_db(c):
     # dihapus: alias menunjuk uid kanonik pemilik saldo & order.
     c.execute("CREATE TABLE IF NOT EXISTS user_aliases(alias_uid INTEGER PRIMARY KEY, canonical_uid INTEGER NOT NULL, created INTEGER, alasan TEXT)")
     c.execute("CREATE TABLE IF NOT EXISTS user_merges(id INTEGER PRIMARY KEY AUTOINCREMENT, source_uid INTEGER, target_uid INTEGER, kredit INTEGER, poin INTEGER, orders INTEGER, alasan TEXT, created INTEGER)")
+    c.execute("CREATE TABLE IF NOT EXISTS web_profiles(uid INTEGER PRIMARY KEY, bio TEXT, paket TEXT DEFAULT 'Basic', updated INTEGER)")
     for kol, tipe in (("google_sub", "TEXT"), ("nama", "TEXT")):
         try: c.execute(f"ALTER TABLE web_accounts ADD COLUMN {kol} {tipe}")
         except Exception: pass
@@ -1266,7 +1267,7 @@ def _web_db(c):
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_web_accounts_google_sub ON web_accounts(google_sub) WHERE google_sub IS NOT NULL")
     c.execute("CREATE INDEX IF NOT EXISTS idx_web_accounts_uid ON web_accounts(uid)")
     c.execute("CREATE TABLE IF NOT EXISTS orders(oid TEXT PRIMARY KEY, uid INTEGER, chat INTEGER, cbkey TEXT, harga INTEGER, status TEXT)")
-    for kol, tipe in (("prompt", "TEXT"), ("source", "TEXT"), ("url", "TEXT"), ("idem", "TEXT")):
+    for kol, tipe in (("prompt", "TEXT"), ("source", "TEXT"), ("url", "TEXT"), ("idem", "TEXT"), ("jenis", "TEXT"), ("dibuat", "INTEGER")):
         try: c.execute(f"ALTER TABLE orders ADD COLUMN {kol} {tipe}")
         except Exception: pass
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(uid, idem) WHERE idem IS NOT NULL")
@@ -2124,6 +2125,7 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
 </style>
 </head>
 <body class="__PM_AUTH_CLASS__">
+<script>if(location.hash.indexOf('#/')===0||location.hash==='#studio-web')document.body.classList.add('pm-app');</script>
 <header>
   <div class="wrap nav-clean">
     <a class="brand" href="/">
@@ -2425,8 +2427,7 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
     document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sheet.classList.contains('buka'))setPanel(false);});
     sheet.querySelectorAll('a,button[data-logout]').forEach(function(a){a.addEventListener('click',function(){
       setPanel(false);
-      if(a.hasAttribute('data-panel-link')){var st=document.getElementById('studio-web');
-        if(st)setTimeout(function(){st.scrollIntoView({behavior:'smooth',block:'start'});},60);}
+      /* tautan panel: hash #/... membuka halaman aplikasi layar penuh */
     });});
   }
   var pause=document.getElementById('heroPause'),hero=document.getElementById('beranda');
@@ -2648,8 +2649,19 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 c = _web_db(db())
                 row = c.execute("SELECT email,nama FROM web_accounts WHERE uid=?", (uid,)).fetchone()
+                prof = c.execute("SELECT bio,paket FROM web_profiles WHERE uid=?", (uid,)).fetchone()
+                karya = c.execute("SELECT COUNT(*) FROM orders WHERE uid=? AND status='succeeded'", (uid,)).fetchone()[0]
+                try:
+                    rk = c.execute("SELECT jumlah,ket,ts FROM trx WHERE user=? ORDER BY id DESC LIMIT 20", (uid,)).fetchall()
+                except Exception:
+                    rk = []
                 self._json(200, {"uid": uid, "email": row[0] if row else None,
                                  "nama": row[1] if row else None,
+                                 "bio": prof[0] if prof else None,
+                                 "paket": (prof[1] if prof and prof[1] else "Basic"),
+                                 "pengikut": 0, "mengikuti": 0, "likes": 0,
+                                 "karya": karya,
+                                 "riwayat_kredit": [{"jumlah": r[0], "ket": r[1], "ts": r[2]} for r in rk],
                                  "saldo": saldo(uid), "poin": saldo_poin(uid),
                                  "is_admin": _is_admin_web(uid),
                                  "qris_aktif": pembayaran.aktif()})
@@ -2677,8 +2689,11 @@ class Handler(BaseHTTPRequestHandler):
             c = _web_db(db())
             # Semua sumber (web + bot): akun yang baru tersambung harus
             # langsung melihat karya/riwayat lamanya, bukan kosong.
-            rows = c.execute("SELECT oid,cbkey,harga,status,url,source FROM orders WHERE uid=? ORDER BY rowid DESC LIMIT 50", (uid,)).fetchall()
-            self._json(200, {"orders": [{"order_id": r[0], "model": r[1], "harga": r[2], "status": r[3], "url": r[4] if r[3] == "succeeded" else None, "source": r[5]} for r in rows]})
+            rows = c.execute("SELECT oid,cbkey,harga,status,url,source,jenis FROM orders WHERE uid=? ORDER BY rowid DESC LIMIT 50", (uid,)).fetchall()
+            self._json(200, {"orders": [{"order_id": r[0],
+                "model": WEB_MODELS.get(r[1], katalog.nama_tampil(r[1], MODELS[r[1]][0]) if r[1] in MODELS else r[1]),
+                "harga": r[2], "status": r[3], "url": r[4] if r[3] == "succeeded" else None,
+                "source": r[5], "jenis": r[6] or (MODELS[r[1]][1] if r[1] in MODELS else None)} for r in rows]})
         elif u.path == "/api/web/order":
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."}); return
@@ -2702,7 +2717,7 @@ class Handler(BaseHTTPRequestHandler):
                           _parse_qs(raw.decode("utf-8", "replace")).items()}
             kode, teks = pembayaran.proses_callback(db(), params)
             self._send(kode, teks, "text/plain"); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/link-bot", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users"):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users"):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
@@ -2758,6 +2773,13 @@ class Handler(BaseHTTPRequestHandler):
         uid = _uid_dari_sesi(self._sesi_token())
         if not uid:
             self._json(401, {"error": "Belum login."}); return
+        if self.path == "/api/web/profile":
+            bio = str(data.get("bio") or "").strip()[:160]
+            c = _web_db(db())
+            c.execute("INSERT INTO web_profiles(uid,bio,paket,updated) VALUES(?,?,COALESCE((SELECT paket FROM web_profiles WHERE uid=?),'Basic'),?) "
+                      "ON CONFLICT(uid) DO UPDATE SET bio=excluded.bio, updated=excluded.updated",
+                      (uid, bio, uid, int(time.time())))
+            c.commit(); self._json(200, {"bio": bio}); return
         if self.path == "/api/web/logout":
             c = _web_db(db()); c.execute("DELETE FROM web_sessions WHERE token_hash=?", (_hash_rahasia(self._sesi_token()),)); c.commit()
             self._json(200, {"ok": True}, {"Set-Cookie": "pm_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"}); return
