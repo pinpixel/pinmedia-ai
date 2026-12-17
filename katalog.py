@@ -224,6 +224,8 @@ NAMA_TAMPIL = {
 def nama_tampil(kunci=None, model=None):
     if kunci == "motion_grafis":
         return "Motion Grafis"
+    if kunci == "faceless_video":
+        return "Video Faceless"
     if kunci in NAMA_TAMPIL:
         return NAMA_TAMPIL[kunci]
     slug = str(model or (PENAWARAN.get(kunci) or ("",))[0] or "")

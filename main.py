@@ -715,17 +715,25 @@ def pulihkan_order():
             for _ in range(240):
                 time.sleep(30)
                 try:
-                    if cbkey == "motion_grafis":
-                        st = rest("GET", "/motion/" + str(moid))
+                    if cbkey in ("motion_grafis", "faceless_video"):
+                        layanan = "motion" if cbkey == "motion_grafis" else "faceless"
+                        tabel = "motion_scripts" if cbkey == "motion_grafis" else "faceless_scripts"
+                        st = rest("GET", f"/{layanan}/" + str(moid))
                         status_m = str(st.get("status", "")).lower()
                         url = st.get("video_url") or (st.get("output") or {}).get("url", "")
                         if status_m in ("completed", "succeeded", "success", "done"):
                             c = _web_db(db())
-                            c.execute("UPDATE motion_scripts SET status='completed', "
+                            c.execute(f"UPDATE {tabel} SET status='completed', "
                                       "caption=?, hashtags=?, updated=? WHERE order_oid=?",
                                       (str(st.get("caption") or "")[:2000],
                                        json.dumps(st.get("hashtags") or [])[:2000],
                                        int(time.time()), oid))
+                            c.commit()
+                        elif status_m in ("failed", "gagal", "error", "rejected"):
+                            c = _web_db(db())
+                            c.execute(f"UPDATE {tabel} SET status='failed', "
+                                      "updated=? WHERE order_oid=?",
+                                      (int(time.time()), oid))
                             c.commit()
                     elif cbkey.startswith(("m_mc", "f_")) or source == "bot-rest":
                         st = rest("GET", "/tasks/" + str(moid))
@@ -1201,7 +1209,7 @@ def main():
                 c.execute("INSERT OR REPLACE INTO sesi(id,gaya) VALUES(?,?)", (uid, gaya)); c.commit()
                 kirim(chat, f"✍️ Gaya: {gaya}\nKirim ide kasarmu dalam 1 kalimat (Bahasa Indonesia bebas).", [[("❌ Batal","prompt")]])
             elif data == "faceless":
-                kirim(chat, f"📲 VIDEO FACELESS\n💰 {saldo(uid):,} Kredit\n\nVideo tanpa wajah: gambar & video yang nyambung dengan kalimat, suara narasi, teks muncul per kata, dan musik latar. Cocok untuk TikTok, Reels, dan Shorts.\n\n1️⃣ Pilih jenis konten (tidak yakin? pilih Otomatis):\n30 dtk — 1.250 kredit • 60 dtk — 1.880 kredit".replace(",","."),
+                kirim(chat, f"📲 VIDEO FACELESS\n💰 {saldo(uid):,} Kredit\n\nVideo tanpa wajah: gambar & video yang nyambung dengan kalimat, suara narasi, teks muncul per kata, dan musik latar. Cocok untuk TikTok, Reels, dan Shorts.\n\n1️⃣ Pilih jenis konten (tidak yakin? pilih Otomatis):\n30 dtk — mulai 1.400 kredit • 60 dtk — mulai 2.100 kredit • 120 dtk — mulai 3.500 kredit".replace(",","."),
                   [[("Otomatis","fl_Otomatis"),("Kata motivasi","fl_Kata motivasi")],[("Fakta unik","fl_Fakta unik"),("Daftar (5 hal...)","fl_Daftar")],[("Tips & cara","fl_Tips & cara"),("Cerita singkat","fl_Cerita singkat")],[("Edukasi","fl_Edukasi"),("Sejarah / tokoh","fl_Sejarah")],[("Renungan","fl_Renungan")],[("⬅️ Menu Utama", "menu")]])
             elif data.startswith("fl_"):
                 jenis = data[3:]
@@ -1586,7 +1594,8 @@ def main():
                         adegan = "\n".join(f"{i+1}. {s}" for i,s in enumerate([f"HOOK (0–2s): close-up mengejutkan — {tema}", "MASALAH (2–5s): tunjukkan kesulitan sebelum solusi", "SOLUSI (5–9s): produk/aksi utama tampil jelas", "BUKTI (9–13s): hasil nyata, sebelum vs sesudah", "AJAKAN (13–16s): senyum ke kamera, teks CTA besar", "PENUTUP (16–18s): logo + link, loop ke hook"]))
                         kirim(chat, f"🎬 STORYBOARD: {tema}\n\n{adegan}\n\nGenerate tiap adegan di Buat Video AI, gabungkan di editor favoritmu.", [[("🎞 Buat Video AI","video")],[("🎬 Storyboard Lagi","storyboard")]])
                     elif grow[0] in ("faceless","motion"):
-                        kirim(chat, "✅ Tema diterima! Naskah sedang disiapkan, fitur generate-nya menyusul.", [[("⬅️ Menu Utama","menu")]])
+                        halaman = "video-faceless" if grow[0] == "faceless" else "motion-grafis"
+                        kirim(chat, "✅ Tema diterima. Naskah gratis, suara narasi, musik/teks, revisi, dan render diselesaikan di web PIN MEDIA (saldo sama):\nhttps://pinmedia.biz.id/#/" + halaman + "\n\nKredit belum dipotong. Di web kamu bisa baca naskah dulu sebelum menyetujui render.", [[("⬅️ Menu Utama","menu")]])
                     else:
                         generate(chat, uid, grow[0], teks)
                     continue
@@ -1671,6 +1680,19 @@ def _web_db(c):
         caption TEXT, hashtags TEXT, created INTEGER, updated INTEGER)""")
     c.execute("CREATE INDEX IF NOT EXISTS idx_motion_scripts_uid "
               "ON motion_scripts(uid, created)")
+    # Draft Video Faceless supplier: pola sama Motion Grafis (naskah
+    # gratis, kredit dipotong saat approve), tabel terpisah karena
+    # jenis konten + mode media stok/sendiri.
+    c.execute("""CREATE TABLE IF NOT EXISTS faceless_scripts(
+        id TEXT PRIMARY KEY, uid INTEGER, supplier_id TEXT, topic TEXT,
+        content_type TEXT, duration INTEGER, ai TEXT, voice TEXT,
+        media_mode TEXT DEFAULT 'mix', title TEXT, script_json TEXT,
+        estimated_seconds INTEGER, harga_supplier INTEGER,
+        harga_jual INTEGER, free_revisions INTEGER DEFAULT 0,
+        status TEXT DEFAULT 'draft', order_oid TEXT,
+        caption TEXT, hashtags TEXT, created INTEGER, updated INTEGER)""")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_faceless_scripts_uid "
+              "ON faceless_scripts(uid, created)")
     for kol, tipe in (("google_sub", "TEXT"), ("nama", "TEXT")):
         try: c.execute(f"ALTER TABLE web_accounts ADD COLUMN {kol} {tipe}")
         except Exception: pass
@@ -1784,6 +1806,7 @@ def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
                               ("web_sessions", "uid"), ("web_codes", "uid"),
                               ("web_characters", "uid"),
                               ("motion_scripts", "uid"),
+                              ("faceless_scripts", "uid"),
                               ("web_api_keys", "uid"),
                               ("web_posts", "uid"),
                               ("web_likes", "uid"),
@@ -2349,15 +2372,17 @@ def _cek_order_web(uid, oid):
     status, url = o["status"], o.get("url")
     if status in ("dibuat", "processing") and o.get("muller_oid"):
         try:
-            if o.get("cbkey") == "motion_grafis":
-                # Motion Grafis bukan /tasks: status di /motion/{id},
+            if o.get("cbkey") in ("motion_grafis", "faceless_video"):
+                # Motion/Faceless bukan /tasks: status di /{layanan}/{id},
                 # hasil MP4 di video_url + caption/hashtags siap pakai.
-                st = rest("GET", "/motion/" + str(o["muller_oid"]))
+                layanan = "motion" if o["cbkey"] == "motion_grafis" else "faceless"
+                tabel = "motion_scripts" if o["cbkey"] == "motion_grafis" else "faceless_scripts"
+                st = rest("GET", f"/{layanan}/" + str(o["muller_oid"]))
                 sm = str(st.get("status", "")).lower()
                 url_baru = st.get("video_url") or (st.get("output") or {}).get("url", "")
                 if sm in ("completed", "succeeded", "success", "done"):
                     c = _web_db(db())
-                    c.execute("UPDATE motion_scripts SET status='completed', "
+                    c.execute(f"UPDATE {tabel} SET status='completed', "
                               "caption=?, hashtags=?, updated=? WHERE order_oid=?",
                               (str(st.get("caption") or "")[:2000],
                                json.dumps(st.get("hashtags") or [])[:2000],
@@ -2365,7 +2390,7 @@ def _cek_order_web(uid, oid):
                     c.commit()
                 elif sm in ("failed", "gagal", "error", "rejected"):
                     c = _web_db(db())
-                    c.execute("UPDATE motion_scripts SET status='failed', updated=? "
+                    c.execute(f"UPDATE {tabel} SET status='failed', updated=? "
                               "WHERE order_oid=?", (int(time.time()), oid))
                     c.commit()
             elif str(o.get("source") or "").startswith(("web", "developer")) or str(o.get("cbkey", "")).startswith(("m_mc", "f_", "a_", "g_upscale")):
@@ -2404,10 +2429,11 @@ def _cek_order_web(uid, oid):
             "kirim_telegram": bool(o.get("kirim_telegram")),
             "telegram_terkirim": bool(o.get("telegram_terkirim")),
             "saldo": saldo(uid), "poin": saldo_poin(uid)}
-    if o.get("cbkey") == "motion_grafis":
+    if o.get("cbkey") in ("motion_grafis", "faceless_video"):
         try:
             c = _web_db(db())
-            baris = c.execute("SELECT caption, hashtags FROM motion_scripts "
+            tabel = "motion_scripts" if o["cbkey"] == "motion_grafis" else "faceless_scripts"
+            baris = c.execute(f"SELECT caption, hashtags FROM {tabel} "
                               "WHERE order_oid=?", (oid,)).fetchone()
             if baris:
                 hasil["caption"] = baris[0] or ""
@@ -3212,6 +3238,508 @@ def motion_status(uid, mid):
             draft["id"] = mid
     draft["saldo"] = saldo(uid)
     return 200, draft
+
+
+# ===== Video Faceless (stok visual + narasi + musik + teks) =====
+# Integrasi API resmi supplier /faceless/... (bukan scrape aset):
+# tema -> naskah GRATIS -> revisi terbatas -> setujui -> kredit user
+# dipotong harga jual -> render MP4 berisi gambar/video stok yang
+# nyambung tiap kalimat, suara narasi, teks per kata, musik latar.
+# Media sendiri opsional: media_mode mix (campur stok) / only_mine
+# (hanya media user). Nama/biaya/URL supplier tidak dirender ke user.
+FACELESS_JENIS_CADANGAN = {
+    "otomatis": ("Otomatis", "Jenis dipilih AI sesuai tema. Paling aman kalau belum yakin."),
+    "motivasi": ("Kata Motivasi", "Kalimat penyemangat dan renungan singkat yang mudah dibagikan."),
+    "fakta": ("Fakta Unik", "Fakta mengejutkan yang bikin penonton berhenti scroll."),
+    "daftar": ("Daftar (5 Hal…)", "Hitungan mundur / daftar poin yang enak diikuti sampai habis."),
+    "tips": ("Tips & Cara", "Langkah praktis yang bisa langsung dipraktikkan penonton."),
+    "cerita": ("Cerita Singkat", "Kisah pendek bertutur dengan penutup yang membekas."),
+    "edukasi": ("Edukasi", "Penjelasan konsep/fakta dengan bahasa sederhana."),
+    "sejarah": ("Sejarah / Tokoh", "Peristiwa dan tokoh penting diceritakan ringkas."),
+    "renungan": ("Renungan", "Refleksi tenang untuk konten malam dan pengingat diri."),
+}
+FACELESS_SUARA = {k: v for k, v in MOTION_SUARA.items() if k != "budi"}
+FACELESS_MEDIA_MODE = {
+    "mix": ("Campur Stok", "Visual stok dipilihkan tiap kalimat; media sendiri boleh ikut dicampur."),
+    "only_mine": ("Hanya Media Saya", "Render hanya memakai foto/video yang kamu upload."),
+}
+FACELESS_MEDIA_MAKS = {30: 5, 60: 8, 120: 13}
+_FACELESS_OPSI_CACHE = {"ts": 0, "data": None}
+_FACELESS_OPSI_LOCK = threading.Lock()
+
+
+def _faceless_ambil_opsi_supplier():
+    """GET /faceless/options supplier (cache 1 jam). None bila gagal."""
+    kini = time.time()
+    with _FACELESS_OPSI_LOCK:
+        if _FACELESS_OPSI_CACHE["data"] and kini - _FACELESS_OPSI_CACHE["ts"] < 3600:
+            return _FACELESS_OPSI_CACHE["data"]
+    if not MULLER_KEY:
+        return None
+    try:
+        data = rest("GET", "/faceless/options")
+        if not isinstance(data, dict) or not data:
+            return None
+    except Exception:
+        return None
+    with _FACELESS_OPSI_LOCK:
+        _FACELESS_OPSI_CACHE.update(ts=kini, data=data)
+    return data
+
+
+def _faceless_jenis(data):
+    """Jenis konten dari opsi supplier; cadangan label bot bila kosong.
+
+    Kunci persis mengikuti supplier (types/type/content_types) agar
+    tidak menebak enum; label/deskripsi supplier dibersihkan seperlunya
+    dan nama supplier tidak ikut tampil.
+    """
+    mentah = _motion_peta_opsi(data, "types", "type", "content_types",
+                               "categories", "jenis")
+    jenis = {}
+    for kunci, nilai in mentah.items():
+        kunci = str(kunci).strip()
+        if not kunci or len(kunci) > 80:
+            continue
+        label = str(nilai.get("label") or nilai.get("name")
+                    or nilai.get("title") or kunci).strip()[:80]
+        deskripsi = str(nilai.get("description") or nilai.get("desc")
+                        or nilai.get("deskripsi") or "").strip()[:240]
+        if not deskripsi:
+            deskripsi = FACELESS_JENIS_CADANGAN.get(
+                kunci, ("", "Video tanpa wajah dengan stok visual, narasi, musik, dan teks per kata."))[1]
+        jenis[kunci] = (label, deskripsi)
+    return jenis or dict(FACELESS_JENIS_CADANGAN)
+
+
+def _faceless_jenis_extra(data, jenis):
+    extra = {}
+    if isinstance(data, dict):
+        for kolom in ("type_extra_price", "types_extra_price",
+                      "content_type_extra_price"):
+            mentah = data.get(kolom) or {}
+            if isinstance(mentah, dict):
+                for kunci, nilai in mentah.items():
+                    if kunci in jenis:
+                        try:
+                            extra[kunci] = int(nilai)
+                        except Exception:
+                            pass
+        mentah = _motion_peta_opsi(data, "types", "type", "content_types",
+                                   "categories", "jenis")
+        for kunci, nilai in mentah.items():
+            if kunci in jenis and isinstance(nilai, dict):
+                for kolom in ("extra_price", "price_extra", "extra"):
+                    if nilai.get(kolom) is not None:
+                        try:
+                            extra[kunci] = int(nilai[kolom])
+                        except Exception:
+                            pass
+    return extra
+
+
+def _faceless_paket(data):
+    paket = _motion_paket(data)
+    for durasi, maks in FACELESS_MEDIA_MAKS.items():
+        # Dokumentasi resmi: Faceless 30/60/120 = maks 5/8/13 media.
+        # Bila opsi supplier memberi batas lebih besar, pakai itu.
+        paket[durasi]["media_total"] = max(
+            int(paket[durasi].get("media_total") or 0), maks) \
+            if data else maks
+        paket[durasi]["media_video"] = paket[durasi]["media_total"]
+    return paket
+
+
+def _faceless_contoh(data, jenis):
+    mentah_jenis = _motion_peta_opsi(data, "types", "type",
+                                     "content_types", "categories", "jenis")
+    mentah_suara = _motion_peta_opsi(data, "voices", "voice", "narrators")
+    return (
+        {k: _motion_url_contoh(v, "sample_video", "sample", "sample_url",
+                               "video_url", "preview_video", "preview_url",
+                               "url")
+         for k, v in mentah_jenis.items() if k in jenis},
+        {k: _motion_url_contoh(v, "sample_audio", "sample", "sample_url",
+                               "audio_url", "preview_audio", "preview_url",
+                               "url")
+         for k, v in mentah_suara.items() if k in FACELESS_SUARA},
+    )
+
+
+_FACELESS_CONTOH_CACHE = {}
+_FACELESS_CONTOH_LOCK = threading.Lock()
+
+
+def faceless_contoh_media(jenis_media, kunci):
+    """Contoh jenis/suara lewat server PIN MEDIA; URL supplier sembunyi."""
+    data = _faceless_ambil_opsi_supplier()
+    jenis = _faceless_jenis(data)
+    contoh_jenis, contoh_suara = _faceless_contoh(data, jenis)
+    url = (contoh_jenis.get(kunci) if jenis_media == "jenis"
+           else contoh_suara.get(kunci) if jenis_media == "suara" else "")
+    if not url:
+        return None
+    cache_key = (jenis_media, kunci, url)
+    kini = time.time()
+    with _FACELESS_CONTOH_LOCK:
+        tersimpan = _FACELESS_CONTOH_CACHE.get(cache_key)
+        if tersimpan and kini - tersimpan[0] < 3600:
+            return tersimpan[1], tersimpan[2]
+    try:
+        isi, mime = fitur.unduh_media_publik(url)
+    except Exception:
+        return None
+    keluarga = mime.split("/", 1)[0]
+    if jenis_media == "jenis" and keluarga != "video":
+        return None
+    if jenis_media == "suara" and keluarga != "audio":
+        return None
+    if len(isi) > 25 * 1024 * 1024:
+        return None
+    if len(isi) <= 8 * 1024 * 1024:
+        with _FACELESS_CONTOH_LOCK:
+            total = sum(len(v[1]) for v in _FACELESS_CONTOH_CACHE.values())
+            if total + len(isi) <= 64 * 1024 * 1024:
+                _FACELESS_CONTOH_CACHE[cache_key] = (kini, isi, mime)
+    return isi, mime
+
+
+def faceless_opsi_publik():
+    """Opsi Video Faceless untuk UI: hanya harga jual, tanpa supplier."""
+    data = _faceless_ambil_opsi_supplier()
+    jenis = _faceless_jenis(data)
+    extra = _faceless_jenis_extra(data, jenis)
+    paket = _faceless_paket(data)
+    contoh_jenis, contoh_suara = _faceless_contoh(data, jenis)
+    return {
+        "jenis": [{"key": k, "label": v[0], "deskripsi": v[1],
+                   "tambahan": _motion_harga_jual(extra[k]) - _motion_harga_jual(0)
+                   if extra.get(k) else 0,
+                   "ada_contoh": bool(contoh_jenis.get(k))}
+                  for k, v in jenis.items()],
+        "suara": [{"key": k, "label": v[0], "deskripsi": v[1],
+                   "ada_contoh": bool(contoh_suara.get(k))}
+                  for k, v in FACELESS_SUARA.items()],
+        "penulis": [{"key": k, "label": v,
+                     "tambahan": max(0, _motion_harga_jual(
+                         paket[30]["price"][k])
+                         - _motion_harga_jual(paket[30]["price"]["haiku"]))}
+                    for k, v in MOTION_PENULIS.items()],
+        "durasi": [{"duration": durasi, "label": f"{durasi} detik",
+                    "result_seconds": paket[durasi]["result_seconds"],
+                    "media_total": paket[durasi]["media_total"],
+                    "media_video": paket[durasi]["media_video"],
+                    "harga": {ai: _motion_harga_jual(
+                        paket[durasi]["price"][ai])
+                        for ai in MOTION_PENULIS}}
+                   for durasi in (30, 60, 120)],
+        "media_mode": [{"key": k, "label": v[0], "deskripsi": v[1]}
+                       for k, v in FACELESS_MEDIA_MODE.items()],
+        "revisi_gratis": int((data or {}).get("free_revisions") or 2),
+        "media": {"foto_maks_mb": 20, "video_maks_mb": 100,
+                  "video_maks_detik": 10},
+        "catatan": ("Naskah dibuat gratis dan bisa direvisi. Kredit baru "
+                    "dipotong setelah kamu menyetujui render. Hasil MP4 "
+                    "berisi stok visual, suara narasi, teks per kata, "
+                    "musik latar, caption, dan hashtag. Render gagal = "
+                    "kredit kembali otomatis."),
+    }
+
+
+def _faceless_estimasi(durasi, ai, jenis_kunci):
+    data = _faceless_ambil_opsi_supplier()
+    paket = _faceless_paket(data)
+    extra = _faceless_jenis_extra(data, _faceless_jenis(data))
+    dasar = paket[durasi]["price"][ai] + int(extra.get(jenis_kunci) or 0)
+    return dasar, _motion_harga_jual(dasar)
+
+
+def _faceless_baris_ke_dict(baris):
+    (fid, uid, supplier_id, topic, content_type, duration, ai, voice,
+     media_mode, title, script_json, est, harga_sup, harga_jual, revisi,
+     status, order_oid, caption, hashtags, created, updated) = baris
+    try:
+        naskah = json.loads(script_json or "[]")
+    except Exception:
+        naskah = []
+    try:
+        tagar = json.loads(hashtags or "[]")
+    except Exception:
+        tagar = []
+    jenis = _faceless_jenis(_faceless_ambil_opsi_supplier())
+    return {"id": fid, "topic": topic, "type": content_type,
+            "type_label": jenis.get(content_type,
+                                    FACELESS_JENIS_CADANGAN.get(
+                                        content_type, (content_type,)))[0],
+            "duration": duration, "ai": ai, "voice": voice,
+            "media_mode": media_mode or "mix", "title": title or "",
+            "script": naskah, "estimated_seconds": est,
+            "harga": harga_jual, "free_revisions_left": revisi,
+            "status": status, "order_id": order_oid,
+            "caption": caption or "", "hashtags": tagar}
+
+
+_FACELESS_KOLOM = ("id,uid,supplier_id,topic,content_type,duration,ai,"
+                   "voice,media_mode,title,script_json,estimated_seconds,"
+                   "harga_supplier,harga_jual,free_revisions,status,"
+                   "order_oid,caption,hashtags,created,updated")
+
+
+def _faceless_ambil(c, uid, fid):
+    return c.execute(f"SELECT {_FACELESS_KOLOM} FROM faceless_scripts "
+                     "WHERE id=? AND uid=?", (fid, uid)).fetchone()
+
+
+def _faceless_simpan_draft(c, uid, fid, kirim, r):
+    harga_sup = int(r.get("price") or 0)
+    harga_jual = _motion_harga_jual(harga_sup) if harga_sup else kirim["harga_jual"]
+    kini = int(time.time())
+    jenis_kunci = str(r.get("type") or kirim["type"])
+    if jenis_kunci not in _faceless_jenis(_faceless_ambil_opsi_supplier()):
+        jenis_kunci = kirim["type"]
+    c.execute(
+        "INSERT INTO faceless_scripts(id,uid,supplier_id,topic,content_type,"
+        "duration,ai,voice,media_mode,title,script_json,estimated_seconds,"
+        "harga_supplier,harga_jual,free_revisions,status,created,updated) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'draft',?,?)",
+        (fid, uid, str(r.get("id") or ""), kirim["topic"], jenis_kunci,
+         kirim["duration"], kirim["ai"], kirim["voice"], kirim["media_mode"],
+         str(r.get("title") or "")[:300],
+         json.dumps(r.get("script") or [])[:20000],
+         int(r.get("estimated_seconds") or 0), harga_sup, harga_jual,
+         int(r.get("free_revisions_left")
+             if r.get("free_revisions_left") is not None else 2),
+         kini, kini))
+    c.commit()
+    return _faceless_baris_ke_dict(_faceless_ambil(c, uid, fid))
+
+
+def faceless_buat_naskah(uid, data):
+    """Buat draft naskah Video Faceless. Kredit BELUM dipotong."""
+    data = data or {}
+    topic = " ".join(str(data.get("topic") or "").split())
+    if not 3 <= len(topic) <= 500:
+        return 400, {"error": "Tema harus 3-500 karakter, cukup satu kalimat."}
+    opsi = _faceless_ambil_opsi_supplier()
+    jenis = _faceless_jenis(opsi)
+    jenis_kunci = str(data.get("type") or next(iter(jenis)))
+    if jenis_kunci not in jenis:
+        return 400, {"error": "Jenis konten tidak tersedia."}
+    try:
+        durasi = int(data.get("duration") or 30)
+    except Exception:
+        return 400, {"error": "Durasi tidak valid."}
+    if durasi not in (30, 60, 120):
+        return 400, {"error": "Durasi harus 30, 60, atau 120 detik."}
+    ai = str(data.get("ai") or "haiku")
+    if ai not in MOTION_PENULIS:
+        return 400, {"error": "Penulis naskah tidak tersedia."}
+    suara = str(data.get("voice") or "arnold")
+    if suara not in FACELESS_SUARA:
+        return 400, {"error": "Suara narasi tidak tersedia. Pilih Arnold, Hendra, Dewi, atau Ayu."}
+    media_mode = str(data.get("media_mode") or "mix")
+    if media_mode not in FACELESS_MEDIA_MODE:
+        return 400, {"error": "Mode media tidak valid."}
+    media_mentah = data.get("media") or []
+    if not isinstance(media_mentah, list):
+        return 400, {"error": "Media tidak valid."}
+    media = []
+    for item in media_mentah:
+        mid_media = item.get("id") if isinstance(item, dict) else item
+        if not _media_id_valid(mid_media):
+            return 400, {"error": "Media referensi tidak valid. Upload ulang."}
+        media.append(mid_media)
+    c_media = _web_db(db())
+    for _mid in media:
+        if not _media_milik_user(c_media, uid, _mid):
+            return 400, {"error": "Media bukan milik akunmu. Upload ulang media itu."}
+    paket = _faceless_paket(opsi)[durasi]
+    if len(media) > paket["media_total"]:
+        return 400, {"error": (f"Durasi {durasi} detik memakai maks "
+                               f"{paket['media_total']} media sendiri.")}
+    if media_mode == "only_mine" and not media:
+        return 400, {"error": "Mode Hanya Media Saya wajib upload foto/video dulu, atau pilih Campur Stok."}
+    estimasi = _faceless_estimasi(durasi, ai, jenis_kunci)
+    if not MULLER_KEY:
+        return 503, {"error": "Server Video Faceless belum tersambung. "
+                              "Kredit tidak dipotong."}
+    if not _rate_ok(f"faceless-naskah:{uid}", 10, 3600):
+        return 429, {"error": "Batas buat naskah per jam tercapai. Coba lagi nanti."}
+    body = {"topic": topic, "duration": durasi, "type": jenis_kunci,
+            "ai": ai, "voice": suara, "media_mode": media_mode}
+    if media:
+        body["media"] = media
+    try:
+        r = rest("POST", "/faceless/scripts", body)
+    except Exception:
+        return 502, {"error": "Naskah gagal dibuat. Kredit tidak dipotong, coba lagi."}
+    if not r.get("id") or not r.get("script"):
+        return 502, {"error": "Naskah gagal dibuat. Kredit tidak dipotong, coba lagi."}
+    kirim = {"topic": topic, "type": jenis_kunci, "duration": durasi,
+             "ai": ai, "voice": suara, "media_mode": media_mode,
+             "harga_jual": estimasi[1]}
+    c = _web_db(db())
+    hasil = _faceless_simpan_draft(c, uid, "fl-" + _uuid.uuid4().hex[:20],
+                                   kirim, r)
+    hasil["saldo"] = saldo(uid)
+    return 201, hasil
+
+
+def faceless_revisi_naskah(uid, data):
+    data = data or {}
+    fid = str(data.get("id") or "")
+    instruksi = " ".join(str(data.get("instruction") or "").split())
+    if not 3 <= len(instruksi) <= 500:
+        return 400, {"error": "Instruksi revisi harus 3-500 karakter."}
+    c = _web_db(db())
+    baris = _faceless_ambil(c, uid, fid)
+    if not baris:
+        return 404, {"error": "Draft naskah tidak ditemukan."}
+    draft = _faceless_baris_ke_dict(baris)
+    if draft["status"] != "draft":
+        return 409, {"error": "Naskah sudah disetujui, tidak bisa direvisi."}
+    if draft["free_revisions_left"] <= 0:
+        return 409, {"error": "Jatah revisi gratis sudah habis."}
+    if not _rate_ok(f"faceless-revisi:{uid}", 20, 3600):
+        return 429, {"error": "Batas revisi per jam tercapai."}
+    try:
+        r = rest("POST", f"/faceless/scripts/{baris[2]}/revise",
+                 {"instruction": instruksi})
+    except Exception:
+        return 502, {"error": "Revisi gagal. Kredit tidak dipotong, coba lagi."}
+    if not r.get("script"):
+        return 502, {"error": "Revisi gagal. Kredit tidak dipotong, coba lagi."}
+    harga_sup = int(r.get("price") or baris[12] or 0)
+    c.execute("UPDATE faceless_scripts SET title=?, script_json=?, "
+              "estimated_seconds=?, harga_supplier=?, harga_jual=?, "
+              "free_revisions=?, updated=? WHERE id=? AND uid=?",
+              (str(r.get("title") or draft["title"])[:300],
+               json.dumps(r.get("script") or [])[:20000],
+               int(r.get("estimated_seconds") or draft["estimated_seconds"] or 0),
+               harga_sup, _motion_harga_jual(harga_sup),
+               int(r.get("free_revisions_left")
+                   if r.get("free_revisions_left") is not None
+                   else max(0, draft["free_revisions_left"] - 1)),
+               int(time.time()), fid, uid))
+    c.commit()
+    hasil = _faceless_baris_ke_dict(_faceless_ambil(c, uid, fid))
+    hasil["saldo"] = saldo(uid)
+    return 200, hasil
+
+
+def faceless_setujui_render(uid, data):
+    """Setujui draft -> potong kredit user -> render supplier.
+
+    Order lokal + potong atomik dulu, baru approve supplier; approve
+    gagal refund tepat sekali dan draft bisa dicoba lagi. Approve
+    ulang tidak memotong dua kali (idem faceless:<id>).
+    """
+    data = data or {}
+    fid = str(data.get("id") or "")
+    kirim_telegram = bool(data.get("send_to_telegram"))
+    if kirim_telegram and (not uid or uid <= 0):
+        return 400, {"error": "Akun Telegram belum terhubung. Sambungkan "
+                              "akun bot di Profil Saya dulu, atau matikan "
+                              "toggle kirim ke Telegram."}
+    c = _web_db(db())
+    baris = _faceless_ambil(c, uid, fid)
+    if not baris:
+        return 404, {"error": "Draft naskah tidak ditemukan."}
+    draft = _faceless_baris_ke_dict(baris)
+    if draft["order_id"]:
+        hasil = _cek_order_web(uid, draft["order_id"])
+        if hasil:
+            hasil.update({"id": fid, "title": draft["title"],
+                          "script": draft["script"]})
+            return 200, hasil
+    if draft["status"] != "draft":
+        return 409, {"error": "Draft ini sudah tidak bisa dirender."}
+    harga = int(draft["harga"] or 0)
+    if harga <= 0:
+        return 503, {"error": "Harga render belum tersedia. Kredit tidak dipotong."}
+    if saldo(uid) < harga:
+        return 402, {"error": f"Saldo {saldo(uid):,} kredit; butuh {harga:,} "
+                              "kredit. Top up dulu ya.".replace(",", "."),
+                     "saldo": saldo(uid), "harga": harga}
+    if not MULLER_KEY:
+        return 503, {"error": "Server Video Faceless belum tersambung. "
+                              "Kredit tidak dipotong."}
+    try:
+        stok = _saldo_stok_supplier("generate")
+    except Exception:
+        return 503, {"error": "Server render tidak terjangkau. Kredit tidak dipotong."}
+    if baris[12] and stok < int(baris[12]):
+        for a in ADMIN_IDS:
+            try:
+                api("sendMessage", {"chat_id": a, "text":
+                    f"⚠️ Stok supplier internal menipis: {stok} kredit. "
+                    "Segera top-up stok."})
+            except Exception:
+                pass
+        return 503, {"error": "Stok render sedang menipis/antre. "
+                              "Kredit tidak dipotong, coba lagi nanti."}
+    oid, status = dompet.buat_order(
+        db(), uid, uid, "faceless_video", "video", harga,
+        draft["topic"], "web-faceless", f"faceless:{fid}",
+        kirim_telegram=kirim_telegram)
+    if status == "sudah_ada":
+        c.execute("UPDATE faceless_scripts SET order_oid=?, status='processing', "
+                  "updated=? WHERE id=?", (oid, int(time.time()), fid))
+        c.commit()
+        hasil = _cek_order_web(uid, oid)
+        hasil.update({"id": fid, "title": draft["title"],
+                      "script": draft["script"]})
+        return 200, hasil
+    if status != "baru":
+        return 402, {"error": "Saldo tidak cukup. Kredit tidak dipotong.",
+                     "saldo": saldo(uid), "harga": harga}
+    c.execute("UPDATE faceless_scripts SET order_oid=?, status='processing', "
+              "updated=? WHERE id=?", (oid, int(time.time()), fid))
+    c.commit()
+    try:
+        r = rest("POST", f"/faceless/scripts/{baris[2]}/approve", {})
+        supplier_id = str(r.get("id") or baris[2])
+    except Exception:
+        dompet.refund_order(db(), oid, "gagal mulai")
+        c.execute("UPDATE faceless_scripts SET status='draft', order_oid=NULL, "
+                  "updated=? WHERE id=?", (int(time.time()), fid))
+        c.commit()
+        return 502, {"error": "Render gagal dimulai, kredit sudah dikembalikan.",
+                     "saldo": saldo(uid)}
+    dompet.tandai_processing(db(), oid, supplier_id)
+    threading.Thread(target=_pantau_order_web,
+                     args=(uid, oid, "faceless_video", harga),
+                     daemon=True).start()
+    hasil = _cek_order_web(uid, oid)
+    hasil.update({"id": fid, "title": draft["title"],
+                  "script": draft["script"],
+                  "estimated_seconds": draft["estimated_seconds"]})
+    return 202, hasil
+
+
+def faceless_daftar_draft(uid):
+    c = _web_db(db())
+    baris = c.execute(
+        f"SELECT {_FACELESS_KOLOM} FROM faceless_scripts WHERE uid=? "
+        "ORDER BY updated DESC, created DESC LIMIT 10", (uid,)).fetchall()
+    return {"draft": [_faceless_baris_ke_dict(b) for b in baris],
+            "saldo": saldo(uid)}
+
+
+def faceless_status(uid, fid):
+    c = _web_db(db())
+    baris = _faceless_ambil(c, uid, fid)
+    if not baris:
+        return 404, {"error": "Draft naskah tidak ditemukan."}
+    draft = _faceless_baris_ke_dict(baris)
+    if draft["order_id"]:
+        hasil = _cek_order_web(uid, draft["order_id"])
+        if hasil:
+            draft.update(hasil)
+            draft["id"] = fid
+    draft["saldo"] = saldo(uid)
+    return 200, draft
+
 
 
 # ===== Studio Karakter (fungsi & tata letak ala studio karakter) =====
@@ -5163,6 +5691,32 @@ class Handler(BaseHTTPRequestHandler):
             kode_http, hasil = motion_status(
                 uid, (parse_qs(u.query).get("id") or [""])[0])
             self._json(kode_http, hasil)
+        elif u.path == "/api/web/faceless/options":
+            # Guest boleh melihat jenis/suara/harga; naskah & render login.
+            self._json(200, faceless_opsi_publik())
+        elif u.path == "/api/web/faceless/sample":
+            qs_sample = parse_qs(u.query)
+            jenis_sample = (qs_sample.get("type") or [""])[0]
+            kunci_sample = (qs_sample.get("key") or [""])[0]
+            if jenis_sample not in ("jenis", "suara") or not kunci_sample:
+                self._json(400, {"error": "Contoh tidak valid."}); return
+            if not _rate_ok("faceless-sample:" + self._ip(), 120, 3600):
+                self._send(429, "Terlalu banyak permintaan contoh.", "text/plain"); return
+            contoh = faceless_contoh_media(jenis_sample, kunci_sample)
+            if not contoh:
+                self._send(404, "Contoh belum tersedia.", "text/plain"); return
+            self._send(200, contoh[0], contoh[1],
+                       {"Cache-Control": "public, max-age=3600"})
+        elif u.path == "/api/web/faceless/drafts":
+            uid = _uid_dari_sesi(self._sesi_token())
+            if not uid: self._json(401, {"error": "Belum login."}); return
+            self._json(200, faceless_daftar_draft(uid))
+        elif u.path == "/api/web/faceless/status":
+            uid = _uid_dari_sesi(self._sesi_token())
+            if not uid: self._json(401, {"error": "Belum login."}); return
+            kode_http, hasil = faceless_status(
+                uid, (parse_qs(u.query).get("id") or [""])[0])
+            self._json(kode_http, hasil)
         elif u.path == "/api/web/characters":
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."}); return
@@ -5260,7 +5814,7 @@ class Handler(BaseHTTPRequestHandler):
                 str(data_api.get("idempotency_key") or "")[:80], data_api,
                 source="developer-rest")
             self._json(kode_http, hasil); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/referral/claim", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/support-tickets", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust", "/api/web/admin/support-ticket-update") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/referral/claim", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/support-tickets", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/faceless/scripts", "/api/web/faceless/revise", "/api/web/faceless/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust", "/api/web/admin/support-ticket-update") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
@@ -5517,13 +6071,21 @@ class Handler(BaseHTTPRequestHandler):
                 kode_http, hasil = _pakai_karakter(uid, data)
             self._json(kode_http, hasil); return
         if self.path in ("/api/web/motion/scripts", "/api/web/motion/revise",
-                         "/api/web/motion/approve"):
+                         "/api/web/motion/approve",
+                         "/api/web/faceless/scripts", "/api/web/faceless/revise",
+                         "/api/web/faceless/approve"):
             if self.path == "/api/web/motion/scripts":
                 kode_http, hasil = motion_buat_naskah(uid, data)
             elif self.path == "/api/web/motion/revise":
                 kode_http, hasil = motion_revisi_naskah(uid, data)
-            else:
+            elif self.path == "/api/web/motion/approve":
                 kode_http, hasil = motion_setujui_render(uid, data)
+            elif self.path == "/api/web/faceless/scripts":
+                kode_http, hasil = faceless_buat_naskah(uid, data)
+            elif self.path == "/api/web/faceless/revise":
+                kode_http, hasil = faceless_revisi_naskah(uid, data)
+            else:
+                kode_http, hasil = faceless_setujui_render(uid, data)
             self._json(kode_http, hasil); return
         if self.path == "/api/web/profile":
             c = _web_db(db())

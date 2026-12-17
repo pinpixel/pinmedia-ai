@@ -1412,32 +1412,93 @@ label>.pm-dd{margin-top:6px}
 </div>
 
 <div data-panel="faceless" data-page="video-faceless" role="region" aria-label="Halaman Video Faceless" style="display:none">
-<div class="pm-tool">
-<div class="pm-card pm-mg-hero"><h3>Video Faceless</h3>
-<p>Composer konten tanpa wajah: pilih niche, hook, dan gaya visual — hasilnya prompt video, caption, dan hashtag siap posting. Gratis dan lokal; Guest boleh menyusun, generate di Studio Video setelah masuk.</p>
-<div class="pm-mg-steps"><span><b>1</b> Niche &amp; topik</span><span><b>2</b> Hook &amp; gaya visual</span><span><b>3</b> Prompt + caption + hashtag</span></div></div>
-<div class="pm-card"><p class="pm-mg-label">1 · Niche &amp; topik</p>
-<div class="pm-tool-grid">
-<label>Niche<select id="pmFlNiche" class="pm-input"><option value="edukasi">Edukasi / fakta</option><option value="bisnis &amp; UMKM">Bisnis &amp; UMKM</option><option value="kuliner">Kuliner</option><option value="kesehatan">Kesehatan</option><option value="teknologi &amp; AI">Teknologi &amp; AI</option><option value="keuangan">Keuangan</option><option value="motivasi">Motivasi</option><option value="sejarah">Sejarah</option><option value="horor &amp; misteri">Horor &amp; misteri</option></select></label>
-<label>Hook pembuka<select id="pmFlHook" class="pm-input"><option value="pertanyaan">Pertanyaan penasaran</option><option value="angka">Angka / fakta mengejutkan</option><option value="mitos">Mitos dibantah</option><option value="kesalahan">Kesalahan umum</option><option value="cerita">Langsung di tengah cerita</option></select></label>
-<label style="grid-column:1/-1">Topik / naskah pendek<textarea id="pmFlTopik" class="pm-input" rows="3" maxlength="500" placeholder="mis. 3 fakta unik tentang kopi yang jarang diketahui"></textarea></label>
-</div></div>
-<div class="pm-card"><p class="pm-mg-label">2 · Gaya visual, rasio, durasi &amp; CTA</p>
-<div class="pm-tool-grid">
-<label>Gaya visual<select id="pmFlGaya" class="pm-input"><option value="B-roll sinematik">B-roll sinematik</option><option value="animasi 3D lucu">Animasi 3D lucu</option><option value="ilustrasi flat bergerak">Ilustrasi flat bergerak</option><option value="stock footage realistis">Stock footage realistis</option><option value="whiteboard / coretan tangan">Whiteboard / coretan tangan</option><option value="aesthetic lo-fi">Aesthetic lo-fi</option></select></label>
-<label>Rasio<select id="pmFlRasio" class="pm-input"><option value="9:16">9:16 vertikal</option><option value="16:9">16:9 landscape</option><option value="1:1">1:1 persegi</option></select></label>
-<label>Durasi<select id="pmFlDurasi" class="pm-input"><option value="15">±15 detik</option><option value="30" selected>±30 detik</option><option value="60">±60 detik</option><option value="90">±90 detik</option></select></label>
-<label>CTA penutup<input id="pmFlCta" class="pm-input" maxlength="120" placeholder="mis. Simpan video ini, part 2 besok"></label>
+<div class="pm-mg">
+<div class="pm-card pm-mg-hero">
+<h3>Video Faceless</h3>
+<p>Tulis satu tema, AI menyusun naskah lalu merender video tanpa wajah: gambar &amp; video stok yang nyambung tiap kalimat, suara narasi, teks muncul per kata, dan musik latar. Cocok untuk TikTok, Reels, dan Shorts. Topik faktual/terbaru diriset dulu dari internet.</p>
+<div class="pm-mg-steps"><span><b>1</b> Pilih jenis &amp; tema</span><span><b>2</b> Naskah dibuat gratis</span><span><b>3</b> Revisi bila perlu</span><span><b>4</b> Setujui render</span></div>
 </div>
-<div class="pm-row"><button type="button" class="pm-btn" id="pmFlBuat">Susun Paket Faceless</button></div></div>
-<div class="pm-card" id="pmFlHasilBox" style="display:none"><p class="pm-mg-label">3 · Hasil: prompt, caption &amp; hashtag</p>
-<label>Prompt video<textarea id="pmFlHasilPrompt" class="pm-input pm-tool-out" rows="5"></textarea></label>
-<label style="margin-top:10px">Caption<textarea id="pmFlHasilCaption" class="pm-input pm-tool-out" rows="3"></textarea></label>
-<label style="margin-top:10px">Hashtag<textarea id="pmFlHasilHashtag" class="pm-input pm-tool-out" rows="2"></textarea></label>
-<div class="pm-row"><button type="button" class="pm-btn" id="pmFlPakai">Pakai di Studio Video</button><button type="button" class="pm-btn2" id="pmFlMotion">Kirim tema ke Motion Grafis</button><button type="button" class="pm-btn2" id="pmFlSalin">Salin semua</button></div>
-<p class="pm-tool-status" id="pmFlStatus" role="status"></p></div>
+<div class="pm-card">
+<p class="pm-mg-label">1 · Jenis konten</p>
+<div class="pm-mg-gaya" id="pmFlJenis"><p class="pm-sub">Memuat jenis konten…</p></div>
+<div class="pm-mg-contoh-box" id="pmFlContohBox" style="display:none">
+<button type="button" class="pm-btn2" id="pmFlContohBtn">Lihat contoh jenis ini</button>
+<video id="pmFlContohVideo" controls playsinline preload="none" style="display:none"></video>
+</div>
+<div id="pmFlDraftTerakhir" style="display:none">
+<p class="pm-mg-label" style="margin-top:13px">Draft / render terakhir</p>
+<div class="pm-mg-draft-list" id="pmFlDraftList"></div>
 </div>
 </div>
+<div class="pm-card">
+<p class="pm-mg-label">2 · Tema video</p>
+<textarea id="pmFlTema" class="pm-textarea" maxlength="500" rows="3" placeholder="Contoh: 5 kebiasaan pagi orang produktif"></textarea>
+<div class="pm-mg-contoh">
+<button type="button" data-fl-contoh="5 kebiasaan pagi orang produktif">Kebiasaan produktif</button>
+<button type="button" data-fl-contoh="Kenapa madu tidak pernah basi">Fakta madu</button>
+<button type="button" data-fl-contoh="Cara hemat belanja dapur untuk keluarga kecil">Hemat belanja</button>
+<button type="button" data-fl-contoh="Sejarah singkat kopi sampai mendunia">Sejarah kopi</button>
+</div>
+</div>
+<div class="pm-card">
+<p class="pm-mg-label">3 · Durasi, suara, penulis &amp; visual</p>
+<div class="pm-mg-grid">
+<label>Durasi hasil<select id="pmFlDurasi" class="pm-select"></select></label>
+<label>Suara narasi<select id="pmFlSuara" class="pm-select"></select></label>
+<label>Penulis naskah<select id="pmFlPenulis" class="pm-select"></select></label>
+<label>Visual<select id="pmFlMode" class="pm-select"></select></label>
+</div>
+<div class="pm-mg-suara-contoh" id="pmFlSuaraContoh" style="display:none">
+<button type="button" class="pm-btn2" id="pmFlSuaraBtn">Dengarkan contoh suara</button>
+<audio id="pmFlSuaraAudio" controls preload="none" style="display:none"></audio>
+</div>
+<p class="pm-sub" id="pmFlModeInfo" style="margin:11px 0 0"></p>
+</div>
+<div class="pm-card" id="pmFlMediaCard">
+<p class="pm-mg-label">4 · Foto / video sendiri (opsional)</p>
+<p class="pm-sub" id="pmFlMediaInfo">Tanpa upload pun aman: visual stok dipilihkan tiap kalimat. Upload foto/video produkmu bila ingin ikut tampil, atau pilih Hanya Media Saya.</p>
+<input id="pmFlFile" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime" multiple style="display:none">
+<button type="button" class="pm-btn2" id="pmFlUpload">Upload media</button>
+<div class="pm-mg-media-list" id="pmFlMediaList"></div>
+</div>
+<div class="pm-mg-estimasi">
+<div><b id="pmFlHarga">Menghitung harga…</b><small id="pmFlSaldo">Naskah gratis · kredit baru dipotong saat render disetujui · render gagal = kredit kembali</small></div>
+<button type="button" class="pm-btn" id="pmFlBuat">Buat Naskah Gratis</button>
+</div>
+<p class="pm-mg-status" id="pmFlStatus" role="status"></p>
+<div class="pm-mg-naskah" id="pmFlDraft" style="display:none">
+<p class="pm-mg-label">Preview naskah</p>
+<h4 id="pmFlJudul"></h4>
+<p class="pm-sub" id="pmFlMeta"></p>
+<ol id="pmFlScript"></ol>
+<div class="pm-row">
+<input id="pmFlRevisi" class="pm-input" maxlength="500" placeholder="Minta revisi: mis. lebih lucu, fokus ke manfaat, tambah contoh UMKM">
+<button type="button" class="pm-btn2" id="pmFlRevisiBtn">Revisi Naskah</button>
+</div>
+<label class="pm-mg-news" style="margin-top:11px"><input type="checkbox" id="pmFlTelegram"><span><b>Kirim hasil ke Telegram</b><small id="pmFlTelegramInfo">Hasil render juga dikirim ke bot Telegram yang terhubung.</small></span></label>
+<div class="pm-mg-estimasi" style="margin-top:11px">
+<div><b id="pmFlRenderHarga"></b><small>Render ±2–4 menit · MP4 stok visual + narasi + musik + teks per kata · caption &amp; hashtag disertakan</small></div>
+<button type="button" class="pm-btn" id="pmFlRender">Setujui &amp; Render</button>
+</div>
+</div>
+<div class="pm-card pm-mg-hasil" id="pmFlHasil" style="display:none">
+<p class="pm-mg-label">Hasil render</p>
+<p class="pm-mg-status" id="pmFlHasilStatus"></p>
+<video id="pmFlVideo" controls playsinline style="display:none"></video>
+<div id="pmFlCaptionBox" style="display:none">
+<p class="pm-mg-label" style="margin-top:13px">Caption &amp; hashtag</p>
+<div class="pm-mg-caption" id="pmFlCaption"></div>
+<div class="pm-row" style="margin-top:9px">
+<button type="button" class="pm-btn2" id="pmFlCopyCaption">Salin caption</button>
+<a class="pm-btn2" id="pmFlDownload" href="#" download target="_blank" rel="noopener" style="text-decoration:none">Download MP4</a>
+<button type="button" class="pm-btn2" data-goto="aset">Lihat di Aset Saya</button>
+<button type="button" class="pm-btn2" data-goto="posting">Posting Karya</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+
 
 <div data-panel="remake" data-page="remake-video" role="region" aria-label="Halaman Remake Video" style="display:none">
 <div class="pm-tool">
@@ -1923,6 +1984,7 @@ if(view==='galeri')muatGaleri();
 if(view==='topup')muatTopup();
 if(view==='devapi')muatApiKeys();
 if(view==='motion')muatMotion();
+if(view==='faceless')muatFaceless();
 if(view==='gudang')muatGudang();
 if(view==='support')muatTiketSupport();
 }
@@ -2239,6 +2301,220 @@ el('pmMgCopyCaption').onclick=function(){
 var teks=el('pmMgCaption').textContent;
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(teks).then(function(){mgStatus('Caption tersalin.')},function(){mgStatus('Gagal menyalin, salin manual ya.')})}
 else mgStatus('Browser tidak mendukung salin otomatis, salin manual ya.');};
+
+
+/* ===== Video Faceless ===== */
+var flOpsi=null,flJenis='',flMedia=[],flDraft=null,flPoll=null;
+function flStatus(t){el('pmFlStatus').textContent=t||''}
+function flJenisAktif(){return (flOpsi&&flOpsi.jenis||[]).filter(function(x){return x.key===flJenis})[0]||null}
+function flDurasiAktif(){var d=+el('pmFlDurasi').value||30;return (flOpsi&&flOpsi.durasi||[]).filter(function(x){return x.duration===d})[0]||null}
+function flHargaEstimasi(){
+if(!flOpsi)return 0;
+var dur=flDurasiAktif(),ai=el('pmFlPenulis').value||'haiku',j=flJenisAktif();
+if(!dur)return 0;
+var harga=(dur.harga&&dur.harga[ai])||0;
+if(j&&j.tambahan)harga+=j.tambahan;
+return harga;}
+function flPerbarui(){
+if(!flOpsi)return;
+var j=flJenisAktif(),dur=flDurasiAktif(),ai=el('pmFlPenulis').value;
+document.querySelectorAll('[data-fl-jenis]').forEach(function(b){b.classList.toggle('aktif',b.dataset.flJenis===flJenis);b.setAttribute('aria-pressed',b.dataset.flJenis===flJenis?'true':'false')});
+el('pmFlContohBox').style.display=j&&j.ada_contoh?'block':'none';
+if(!(j&&j.ada_contoh)){var cv=el('pmFlContohVideo');cv.pause();cv.removeAttribute('src');cv.style.display='none';el('pmFlContohBtn').textContent='Lihat contoh jenis ini'}
+var suaraAktif=(flOpsi.suara||[]).filter(function(x){return x.key===el('pmFlSuara').value})[0];
+el('pmFlSuaraContoh').style.display=suaraAktif&&suaraAktif.ada_contoh?'flex':'none';
+if(!(suaraAktif&&suaraAktif.ada_contoh)){var ca=el('pmFlSuaraAudio');ca.pause();ca.removeAttribute('src');ca.style.display='none'}
+var mode=(flOpsi.media_mode||[]).filter(function(x){return x.key===el('pmFlMode').value})[0];
+el('pmFlModeInfo').textContent=mode?mode.deskripsi:'';
+el('pmFlMediaInfo').textContent='Upload foto/video sendiri maks '+(dur?dur.media_total:5)+' media untuk durasi ini (video maks 10 detik; foto maks 20 MB, video maks 100 MB). '+(el('pmFlMode').value==='only_mine'?'Mode Hanya Media Saya: render hanya memakai media upload kamu, jadi upload dulu sebelum buat naskah.':'Tanpa upload pun aman: visual stok dipilihkan tiap kalimat, media sendiri ikut dicampur bila ada.');
+var harga=flHargaEstimasi();
+el('pmFlHarga').textContent='Render '+fmt(harga)+' kredit';
+var rincian=[];
+if(dur)rincian.push('durasi+penulis '+fmt((dur.harga&&dur.harga[ai])||0));
+if(j&&j.tambahan)rincian.push('jenis +'+fmt(j.tambahan));
+el('pmFlSaldo').textContent=(sudahMasuk?('Saldo kamu '+fmt(saldoWeb)+' kredit · '):'Guest bisa melihat jenis & harga · ')+(rincian.length?rincian.join(' · ')+' · ':'')+'naskah gratis · kredit baru dipotong saat render disetujui · render gagal = kredit kembali';
+el('pmFlBuat').textContent=sudahMasuk?'Buat Naskah Gratis':'Masuk untuk Buat Naskah';
+var tg=el('pmFlTelegram');tg.disabled=!telegramTerhubung;
+el('pmFlTelegramInfo').textContent=telegramTerhubung?'Hasil render juga dikirim ke bot Telegram yang terhubung.':'Belum terhubung. Sambungkan akun bot di Profil Saya untuk mengaktifkan.';
+}
+async function muatFaceless(){
+flPerbarui();
+if(flOpsi){flMuatDraft();return}
+try{
+var r=await fetch('/api/web/faceless/options',{cache:'no-store'});
+if(!r.ok)throw new Error('opsi');
+flOpsi=await r.json();
+flJenis=(flOpsi.jenis&&flOpsi.jenis[0]&&flOpsi.jenis[0].key)||'';
+el('pmFlJenis').innerHTML=flOpsi.jenis.map(function(g){
+return '<button type="button" data-fl-jenis="'+esc(g.key)+'" aria-pressed="false"><b>'+esc(g.label)+'</b><span>'+esc(g.deskripsi)+'</span>'+(g.tambahan?'<em>+'+fmt(g.tambahan)+' kredit</em>':'')+'</button>'}).join('');
+document.querySelectorAll('[data-fl-jenis]').forEach(function(b){b.onclick=function(){flJenis=b.dataset.flJenis;flPerbarui()}});
+el('pmFlDurasi').innerHTML=flOpsi.durasi.map(function(d){
+return '<option value="'+d.duration+'">'+esc(d.label)+' · hasil '+(d.result_seconds?d.result_seconds[0]+'–'+d.result_seconds[1]:d.duration)+' dtk · mulai '+fmt(Math.min.apply(null,Object.values(d.harga||{x:0})))+' kredit</option>'}).join('');
+el('pmFlSuara').innerHTML=flOpsi.suara.map(function(s){return '<option value="'+esc(s.key)+'">'+esc(s.label)+' — '+esc(s.deskripsi)+'</option>'}).join('');
+el('pmFlPenulis').innerHTML=flOpsi.penulis.map(function(p){return '<option value="'+esc(p.key)+'"'+(p.key==='haiku'?' selected':'')+'>'+esc(p.label)+(p.tambahan?' · +'+fmt(p.tambahan)+' kredit':' · harga dasar')+'</option>'}).join('');
+el('pmFlMode').innerHTML=(flOpsi.media_mode||[]).map(function(m){return '<option value="'+esc(m.key)+'">'+esc(m.label)+'</option>'}).join('');
+flPerbarui();flMuatDraft();
+}catch(e){el('pmFlJenis').innerHTML='<p class="pm-sub">Jenis konten gagal dimuat. Muat ulang halaman.</p>';flStatus('Opsi Video Faceless gagal dimuat.');}
+}
+async function flMuatDraft(){
+if(!sudahMasuk){el('pmFlDraftTerakhir').style.display='none';return}
+try{
+var r=await fetch('/api/web/faceless/drafts',{cache:'no-store',credentials:'same-origin'});
+if(!r.ok)return;
+var d=await r.json(),list=d.draft||[];
+el('pmFlDraftTerakhir').style.display=list.length?'block':'none';
+el('pmFlDraftList').innerHTML=list.map(function(x){
+var status={draft:'Draft naskah',processing:'Sedang render',completed:'Selesai',succeeded:'Selesai',failed:'Gagal · kredit kembali',rejected:'Ditolak · kredit kembali'}[x.status]||x.status;
+return '<button type="button" data-fl-draft="'+esc(x.id)+'"><b>'+esc(x.title||x.topic||'Video Faceless')+'</b><small>'+esc(x.type_label||x.type||'')+' · '+esc(x.duration||'')+' detik · '+esc(status)+' · '+fmt(x.harga||0)+' kredit</small></button>'}).join('');
+document.querySelectorAll('[data-fl-draft]').forEach(function(b){b.onclick=function(){flLanjutkanDraft(b.dataset.flDraft)}});
+}catch(e){}}
+async function flLanjutkanDraft(id){
+try{
+var r=await fetch('/api/web/faceless/status?id='+encodeURIComponent(id),{cache:'no-store',credentials:'same-origin'});
+var d=await r.json();if(!r.ok)throw new Error(d.error||'Draft gagal dimuat.');
+flTampilDraft(d);
+if(d.order_id||['processing','completed','succeeded','failed','rejected'].indexOf(d.status)>=0){
+flTampilHasil(d);
+if(d.status==='processing'){if(flPoll)clearInterval(flPoll);flPoll=setInterval(flPollStatus,20000)}
+}
+}catch(e){flStatus(e.message||'Draft gagal dimuat.')}}
+function flRenderMedia(){
+el('pmFlMediaList').innerHTML=flMedia.map(function(m,i){
+var isi=m.kind==='video'?'<video src="'+esc(m.preview)+'" muted playsinline></video>':'<img src="'+esc(m.preview)+'" alt="">';
+return '<div class="pm-mg-media">'+isi+'<span>'+esc(m.nama)+'</span><button type="button" data-fl-hapus="'+i+'" aria-label="Hapus media">×</button></div>'}).join('');
+document.querySelectorAll('[data-fl-hapus]').forEach(function(b){b.onclick=function(){flMedia.splice(+b.dataset.flHapus,1);flRenderMedia()}});}
+async function flUpload(files){
+if(wajibMasuk('upload media Video Faceless'))return;
+var dur=flDurasiAktif(),maksTotal=dur?dur.media_total:5;
+for(var i=0;i<files.length;i++){
+var file=files[i],jenis=file.type.indexOf('video/')===0?'video':'image';
+if(flMedia.length>=maksTotal){flStatus('Maksimal '+maksTotal+' media untuk durasi ini.');break}
+try{
+flStatus('Mengunggah '+file.name+'…');
+var hasil=await unggahMedia(file,jenis);
+hasil.kind=hasil.kind||jenis;
+flMedia.push(hasil);flRenderMedia();
+flStatus('Media siap: '+flMedia.length+'/'+maksTotal+'.');
+}catch(e){flStatus(e.message||'Upload gagal.');}
+}}
+function flTampilDraft(d){
+flDraft=d;
+if(d.type)flJenis=d.type;
+if(d.topic)el('pmFlTema').value=d.topic;
+if(d.duration)el('pmFlDurasi').value=String(d.duration);
+if(d.ai)el('pmFlPenulis').value=d.ai;
+if(d.voice)el('pmFlSuara').value=d.voice;
+if(d.media_mode)el('pmFlMode').value=d.media_mode;
+el('pmFlDraft').style.display='block';
+el('pmFlJudul').textContent=d.title||'Naskah Video Faceless';
+el('pmFlMeta').textContent=(d.type_label||d.type||'')+' · target '+(d.duration||'')+' detik · perkiraan '+(d.estimated_seconds||'-')+' detik · revisi gratis tersisa '+(d.free_revisions_left==null?'-':d.free_revisions_left);
+el('pmFlScript').innerHTML=(d.script||[]).map(function(s){
+var teks=typeof s==='string'?s:(s.text||s.narration||s.line||JSON.stringify(s));
+return '<li>'+esc(teks)+'</li>'}).join('');
+el('pmFlRenderHarga').textContent='Render '+fmt(d.harga||0)+' kredit';
+el('pmFlRevisiBtn').disabled=d.status!=='draft'||!(d.free_revisions_left>0);
+el('pmFlRender').disabled=d.status!=='draft';
+el('pmFlDraft').scrollIntoView({behavior:'smooth',block:'start'});
+flPerbarui();
+}
+async function flBuatNaskah(){
+if(wajibMasuk('membuat naskah Video Faceless'))return;
+var tema=el('pmFlTema').value.trim();
+if(tema.length<3){flStatus('Isi tema dulu, cukup satu kalimat.');el('pmFlTema').focus();return}
+if(el('pmFlMode').value==='only_mine'&&!flMedia.length){flStatus('Mode Hanya Media Saya wajib upload foto/video dulu, atau pilih Campur Stok.');return}
+var btn=el('pmFlBuat');btn.disabled=true;btn.textContent='Menulis naskah…';
+flStatus('AI sedang menulis naskah… Kredit belum dipotong.');
+try{
+var r=await fetch('/api/web/faceless/scripts',{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify({
+topic:tema,type:flJenis,duration:+el('pmFlDurasi').value,
+ai:el('pmFlPenulis').value,voice:el('pmFlSuara').value,
+media_mode:el('pmFlMode').value,
+media:flMedia.map(function(m){return {id:m.id,kind:m.kind}})})});
+var d=await r.json();if(!r.ok)throw new Error(d.error||'Naskah gagal dibuat.');
+flTampilDraft(d);flMuatDraft();
+flStatus('Naskah jadi dan belum memotong kredit. Baca dulu, revisi bila perlu, lalu setujui render.');
+}catch(e){flStatus(e.message||'Naskah gagal dibuat.');}
+btn.disabled=false;flPerbarui();
+}
+async function flRevisi(){
+if(!flDraft)return;
+var instruksi=el('pmFlRevisi').value.trim();
+if(instruksi.length<3){flStatus('Tulis instruksi revisinya dulu.');return}
+var btn=el('pmFlRevisiBtn');btn.disabled=true;btn.textContent='Merevisi…';
+try{
+var r=await fetch('/api/web/faceless/revise',{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify({id:flDraft.id,instruction:instruksi})});
+var d=await r.json();if(!r.ok)throw new Error(d.error||'Revisi gagal.');
+el('pmFlRevisi').value='';flTampilDraft(d);flMuatDraft();flStatus('Naskah sudah direvisi. Kredit belum dipotong.');
+}catch(e){flStatus(e.message||'Revisi gagal.');}
+btn.disabled=false;btn.textContent='Revisi Naskah';
+}
+function flTampilHasil(d){
+el('pmFlHasil').style.display='block';
+var status=d.status||'processing';
+if(status==='succeeded'||status==='completed'){
+el('pmFlHasilStatus').textContent='Render selesai. Video juga tersimpan di Riwayat & Aset Saya.';
+var v=el('pmFlVideo');if(d.url){v.src=d.url;v.style.display='block';el('pmFlDownload').href=d.url}
+var caption=[d.caption||'',(d.hashtags||[]).join(' ')].join('\\n').trim();
+el('pmFlCaption').textContent=caption||'Caption belum tersedia.';
+el('pmFlCaptionBox').style.display='block';
+if(d.saldo!=null){saldoWeb=d.saldo;el('pmSaldo').textContent=fmt(d.saldo);el('pmTopKredit').textContent=fmt(d.saldo)}
+flStatus('Video Faceless selesai.');
+}else if(status==='failed'||status==='rejected'){
+el('pmFlHasilStatus').textContent='Render gagal dan kredit sudah dikembalikan otomatis.';
+flStatus('Render gagal, kredit kembali.');
+}else{
+el('pmFlHasilStatus').textContent='Sedang merender… biasanya ±2–4 menit. Halaman ini memperbarui status otomatis; hasil juga masuk Riwayat & Aset Saya.';
+}
+}
+async function flPollStatus(){
+if(!flDraft)return;
+try{
+var r=await fetch('/api/web/faceless/status?id='+encodeURIComponent(flDraft.id),{cache:'no-store',credentials:'same-origin'});
+var d=await r.json();if(!r.ok)return;
+flTampilHasil(d);
+if(['succeeded','completed','failed','rejected'].indexOf(d.status)>=0&&flPoll){clearInterval(flPoll);flPoll=null;el('pmFlRender').disabled=false}
+}catch(e){}
+}
+async function flRender(){
+if(!flDraft)return;
+if(wajibMasuk('merender Video Faceless'))return;
+var btn=el('pmFlRender');btn.disabled=true;btn.textContent='Memulai render…';
+try{
+var r=await fetch('/api/web/faceless/approve',{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify({
+id:flDraft.id,send_to_telegram:!!(telegramTerhubung&&el('pmFlTelegram').checked)})});
+var d=await r.json();if(!r.ok)throw new Error(d.error||'Render gagal dimulai.');
+if(d.saldo!=null){saldoWeb=d.saldo;el('pmSaldo').textContent=fmt(d.saldo);el('pmTopKredit').textContent=fmt(d.saldo)}
+flTampilHasil(d);flMuatDraft();
+el('pmFlHasil').scrollIntoView({behavior:'smooth',block:'start'});
+if(flPoll)clearInterval(flPoll);
+flPoll=setInterval(flPollStatus,20000);
+setTimeout(flPollStatus,4000);
+}catch(e){flStatus(e.message||'Render gagal dimulai.');btn.disabled=false}
+btn.textContent='Setujui & Render';
+}
+el('pmFlContohBtn').onclick=function(){
+var v=el('pmFlContohVideo');
+if(v.style.display!=='none'&&v.dataset.jenis===flJenis){v.pause();v.style.display='none';this.textContent='Lihat contoh jenis ini';return}
+v.src='/api/web/faceless/sample?type=jenis&key='+encodeURIComponent(flJenis);
+v.dataset.jenis=flJenis;v.style.display='block';this.textContent='Tutup contoh jenis';
+v.play().catch(function(){})};
+el('pmFlSuaraBtn').onclick=function(){
+var a=el('pmFlSuaraAudio'),kunci=el('pmFlSuara').value;
+if(a.style.display!=='none'&&a.dataset.suara===kunci){a.pause();a.style.display='none';return}
+a.src='/api/web/faceless/sample?type=suara&key='+encodeURIComponent(kunci);
+a.dataset.suara=kunci;a.style.display='block';a.play().catch(function(){})};
+document.querySelectorAll('[data-fl-contoh]').forEach(function(b){b.onclick=function(){el('pmFlTema').value=b.dataset.flContoh;el('pmFlTema').focus()}});
+['pmFlDurasi','pmFlSuara','pmFlPenulis','pmFlMode'].forEach(function(id){el(id).onchange=flPerbarui});
+el('pmFlUpload').onclick=function(){if(wajibMasuk('upload media Video Faceless'))return;el('pmFlFile').click()};
+el('pmFlFile').onchange=function(){flUpload([].slice.call(this.files));this.value=''};
+el('pmFlBuat').onclick=flBuatNaskah;
+el('pmFlRevisiBtn').onclick=flRevisi;
+el('pmFlRender').onclick=flRender;
+el('pmFlCopyCaption').onclick=function(){
+var teks=el('pmFlCaption').textContent;
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(teks).then(function(){flStatus('Caption tersalin.')},function(){flStatus('Gagal menyalin, salin manual ya.')})}
+else flStatus('Browser tidak mendukung salin otomatis, salin manual ya.');};
+
 
 async function muatKatalog(){var m=await (await fetch('/api/web/catalog')).json();modelsWeb=m.models||[];katalogWeb=modelsWeb;hargaCache=modelsWeb;karakterTools=m.karakter||karakterTools;
 var awal=modelsWeb.filter(function(x){return x.key==='g_nb3v17'})[0]||modelsWeb.filter(function(x){return jenisModel(x)==='gambar'})[0]||modelsWeb[0];
@@ -2964,14 +3240,7 @@ window.pmComposer={faceless:susunFaceless,prompt:susunPrompt,remake:susunRemake}
 function keStudioRasio(prompt,jenis,rasio){keStudio(prompt,jenis);
 if(rasio){var s=el('pmRasio');for(var i=0;i<s.options.length;i++){if(s.options[i].value===rasio){s.value=rasio;if(s.onchange)s.onchange();break}}}}
 function gabungNegative(prompt,negative){return prompt+(negative?'\\nNegative prompt: '+negative:'')}
-var flHasil=null,prHasil=null,rmHasil=null;
-function buatFaceless(){flHasil=susunFaceless({niche:el('pmFlNiche').value,topik:el('pmFlTopik').value,hook:el('pmFlHook').value,gaya:el('pmFlGaya').value,rasio:el('pmFlRasio').value,durasi:el('pmFlDurasi').value,cta:el('pmFlCta').value});
-el('pmFlHasilPrompt').value=flHasil.prompt;el('pmFlHasilCaption').value=flHasil.caption;el('pmFlHasilHashtag').value=flHasil.hashtag;
-el('pmFlHasilBox').style.display='block';el('pmFlStatus').textContent='Paket disusun lokal & gratis. Generate di Studio Video wajib masuk; caption + hashtag siap ditempel saat posting.';return flHasil}
-el('pmFlBuat').onclick=buatFaceless;
-el('pmFlPakai').onclick=function(){var h=flHasil||buatFaceless();h.prompt=el('pmFlHasilPrompt').value;keStudioRasio(h.prompt,'video',el('pmFlRasio').value)};
-el('pmFlMotion').onclick=function(){var h=flHasil||buatFaceless();el('pmMgTema').value=h.tema;buka('motion');setTimeout(function(){el('pmMgTema').focus()},80)};
-el('pmFlSalin').onclick=function(){var h=flHasil||buatFaceless();salinTeks('PROMPT:\\n'+el('pmFlHasilPrompt').value+'\\n\\nCAPTION:\\n'+el('pmFlHasilCaption').value+'\\n\\n'+el('pmFlHasilHashtag').value,el('pmFlStatus'),'Prompt, caption & hashtag tersalin.')};
+var prHasil=null,rmHasil=null;
 function buatPrompt(){prHasil=susunPrompt({jenis:el('pmPrJenis').value,rasio:el('pmPrRasio').value,subjek:el('pmPrSubjek').value,gaya:el('pmPrGaya').value,suasana:el('pmPrSuasana').value,negative:el('pmPrNegative').value});
 el('pmPrHasil').value=prHasil.prompt;el('pmPrHasilNegative').value=prHasil.negative;
 el('pmPrHasilBox').style.display='block';el('pmPrStatus').textContent='Prompt disusun lokal & gratis. Pakai di Studio untuk generate (wajib masuk), atau salin untuk dipakai di mana saja.';return prHasil}

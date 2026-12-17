@@ -91,6 +91,30 @@ Draft/render terakhir bisa dilanjutkan dari halaman Motion Grafis
 setelah reload. Bot Telegram Motion Grafis masih placeholder dan
 belum disamakan dengan web.
 
+## Video Faceless web
+Alur disamakan dengan layanan Video Faceless supplier resmi
+(`/faceless/...`, bukan scrape aset): pilih jenis konten (mengikuti
+`GET /faceless/options`, cadangan Otomatis/Kata Motivasi/Fakta
+Unik/Daftar/Tips & Cara/Cerita Singkat/Edukasi/Sejarah/Renungan),
+tulis tema, durasi 30/60/120 detik, penulis naskah, suara narasi
+Arnold/Hendra/Dewi/Ayu, dan mode visual Campur Stok (`mix`) atau
+Hanya Media Saya (`only_mine`, wajib upload). Media sendiri maks
+5/8/13 sesuai durasi (video maks 10 detik; foto maks 20 MB, video
+maks 100 MB) dan kepemilikannya diverifikasi server. Naskah dibuat
+gratis, revisi gratis terbatas, kredit baru dipotong saat render
+disetujui, render gagal kredit kembali tepat sekali, hasil MP4
+(stok visual per kalimat + suara narasi + teks per kata + musik
+latar) + caption + hashtag masuk Riwayat/Aset Saya dan poin kreator
+video. Harga jual PIN MEDIA standar biaya supplier x1,40
+dibulatkan ke 10 kredit (mulai 1.400/2.100/3.500 untuk penulis
+standar; penulis Detail/Premium dan tambahan jenis bila ada tampil
+sebelum naskah dibuat; harga final dikunci dari draft supplier).
+Contoh jenis/suara bila disediakan opsi supplier diproksi lewat
+`/api/web/faceless/sample` agar URL supplier tidak tampil. Draft/
+render terakhir bisa dilanjutkan setelah reload; penggabungan akun
+ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
+(saldo sama) dan belum menjalankan alur naskah/render di bot.
+
 ## Dompet: kredit atomik + ledger poin (dompet.py)
 - Kredit khusus generate (1 kredit = Rp1); poin terpisah (1 poin = Rp1).
 - Potong kredit/poin atomik (UPDATE bersyarat + BEGIN IMMEDIATE, WAL),
