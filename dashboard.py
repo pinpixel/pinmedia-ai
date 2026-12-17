@@ -1010,6 +1010,58 @@ label>.pm-dd{margin-top:6px}
  .pm-dd.buka .pm-dd-list{animation:none}
  .pm-dd-chev{transition:none}
 }
+
+/* ===== Studio Kreasi sederhana ala template studio =====
+   Satu panel ringkas: prompt, model, mode + referensi, pengaturan
+   (rasio/durasi/resolusi/jumlah), harga + generate, hasil.
+   Tanpa kartu bertumpuk; tema hitam hangat/ivory/emas PIN MEDIA. */
+[data-panel="studio"]{max-width:760px}
+.pm-simple-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.pm-simple-head h3{margin:0!important;font-size:1.25rem!important}
+.pm-simple-head p{margin:2px 0 0;color:#a89e8a;font-size:.82rem;line-height:1.45}
+.pm-simple-panel{border:1px solid #2c2619;border-radius:20px;background:linear-gradient(165deg,#17130d,#100e0a);padding:16px}
+.pm-simple-seksi{padding:14px 0;border-top:1px solid rgba(201,164,92,.14)}
+.pm-simple-seksi:first-child{padding-top:2px;border-top:0}
+.pm-simple-label{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 9px}
+.pm-simple-label b{font-size:.86rem;color:#f3ecdd}
+.pm-simple-label span{color:#a89e8a;font-size:.74rem;text-align:right}
+#pmPrompt{min-height:104px;resize:vertical;background:#0c0a08;border-color:#3a2f1c;border-radius:14px;font-size:.95rem;line-height:1.55}
+#pmPrompt:focus{outline:2px solid rgba(201,164,92,.55);outline-offset:1px;border-color:#c9a45c}
+.pm-simple-panel .pm-model-picker{border-radius:14px;padding:10px 12px;background:#14110c}
+.pm-simple-panel .pm-model-picker .pm-ikon-brand{width:32px;height:32px}
+#pmModelDeskripsi{margin:8px 2px 0!important;font-size:.78rem;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#pmModelDeskripsi:empty{display:none}
+.pm-simple-panel .pm-chip-row{gap:6px}
+.pm-simple-panel .pm-chip{padding:7px 12px;font-size:.8rem}
+.pm-simple-ref{margin-top:12px}
+.pm-simple-ref-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.pm-simple-ref-head b{font-size:.82rem}
+.pm-simple-ref-head span{color:#a89e8a;font-size:.72rem;text-align:right}
+.pm-simple-panel .pm-slot{aspect-ratio:auto;height:104px;border-radius:13px}
+.pm-simple-panel input[type=file]{display:none!important}
+.pm-simple-panel .pm-media-slot .pm-slot{min-height:76px}
+.pm-simple-opsi{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.pm-simple-opsi .pm-opsi label{font-size:.66rem;margin-bottom:5px}
+.pm-simple-telegram{display:flex;align-items:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(201,164,92,.18)}
+.pm-simple-telegram b{display:block;font-size:.82rem}
+.pm-simple-telegram small{color:#a89e8a;font-size:.74rem;line-height:1.4}
+.pm-simple-telegram .pm-switch{margin-left:auto}
+.pm-simple-generate{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.pm-simple-harga small{display:block;color:#a89e8a;font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:.64rem}
+.pm-simple-harga b{font-family:Fraunces,Georgia,serif;font-size:1.45rem;color:#e6c887}
+.pm-simple-harga span{color:#a89e8a;font-size:.8rem}
+#pmGen{flex:1;min-width:200px;padding:13px 18px;border-radius:14px;font-size:.95rem}
+#pmBiayaRinci,#pmStatus{margin:9px 0 0!important;font-size:.78rem;line-height:1.5}
+.pm-simple-hasil{margin-top:12px}
+.pm-simple-hasil .pm-hasil{min-height:76px;border-radius:14px;color:#a89e8a;font-size:.84rem;line-height:1.55;padding:16px}
+@media(max-width:640px){
+ .pm-simple-panel{padding:13px;border-radius:17px}
+ .pm-simple-opsi{grid-template-columns:1fr 1fr}
+ #pmPrompt{min-height:92px}
+ .pm-simple-panel .pm-slot{height:82px}
+ #pmGen{flex:1 1 100%;min-width:0!important}
+ .pm-simple-generate{gap:10px}
+}
 </style>
 <div class="pm-top">
 <button type="button" class="pm-app-burger" id="pmAppBurger" aria-label="Buka menu" aria-expanded="false"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -1149,9 +1201,8 @@ label>.pm-dd{margin-top:6px}
 </div>
 
 <div data-panel="studio" data-page="studio-kreasi" role="region" aria-label="Halaman Studio Kreasi" style="display:none">
-<div class="pm-studio-head">
-<div><p class="pm-dash-kicker">Studio Kreasi PIN MEDIA</p><h3>Mau buat apa hari ini?</h3>
-<p>Pilih jenis dan model, isi referensi, tulis prompt. Harga terlihat sebelum generate; kredit kembali otomatis bila gagal.</p></div>
+<div class="pm-simple-head">
+<div><h3>Studio Kreasi</h3><p>Tulis prompt, pilih model, generate. Harga terlihat sebelum mulai.</p></div>
 <span class="pm-studio-saldo"><span id="pmStudioSaldo">-</span> kredit</span>
 </div>
 <div class="pm-studio-tabs" role="tablist" aria-label="Jenis kreasi">
@@ -1160,67 +1211,69 @@ label>.pm-dd{margin-top:6px}
 <button type="button" data-studio-tab="motion" role="tab">Motion<small id="pmJumlahMotion">… model</small></button>
 <button type="button" data-studio-tab="musik" role="tab">Audio<small id="pmJumlahAudio">… model</small></button>
 </div>
-<div class="pm-studio-card">
-<h4>Model AI</h4>
+<div class="pm-simple-panel">
+<div class="pm-simple-seksi">
+<div class="pm-simple-label"><b>Prompt</b><span id="pmPromptHitung">0 / 5.000</span></div>
+<textarea id="pmPrompt" class="pm-input" rows="4" maxlength="5000" placeholder="Deskripsikan hasil yang ingin dibuat…"></textarea>
+</div>
+<div class="pm-simple-seksi">
+<div class="pm-simple-label"><b>Model</b><span>Ketuk untuk ganti</span></div>
 <button type="button" class="pm-model-picker" id="pmModelPicker" aria-haspopup="dialog" aria-controls="pmModelPopup">
 <span id="pmPickerIkon"></span>
 <span><b><span id="pmPickerNama">Memuat model…</span><span class="pm-tier-badge" id="pmPickerTier">Ekonomis</span></b>
 <small id="pmPickerMeta">Ketuk untuk memilih model</small></span>
-<span class="pm-picker-kanan"><span class="pm-picker-harga" id="pmPickerHarga">-</span><span class="pm-picker-ubah">Ganti model ›</span></span>
+<span class="pm-picker-kanan"><span class="pm-picker-harga" id="pmPickerHarga">-</span><span class="pm-picker-ubah">Ganti ›</span></span>
 </button>
-<p id="pmModelDeskripsi" class="pm-sub" style="margin:12px 0 0"></p>
+<p id="pmModelDeskripsi" class="pm-sub"></p>
 </div>
-<div class="pm-studio-card">
-<h4>Mode generate</h4>
+<div class="pm-simple-seksi">
+<div class="pm-simple-label"><b>Mode</b></div>
 <div id="pmModePilihan" class="pm-chip-row"></div>
-<div id="pmUploadBox" style="margin-top:16px">
+<div id="pmUploadBox" class="pm-simple-ref">
 <div id="pmDropFoto">
-<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px"><b>Referensi foto</b><span id="pmFotoAturan" style="color:#a89e8a;font-size:.84rem;text-align:right"></span></div>
+<div class="pm-simple-ref-head"><b>Referensi foto</b><span id="pmFotoAturan"></span></div>
 <div id="pmFotoList" class="pm-slot-grid"></div>
 <input id="pmFileFoto" type="file" accept="image/jpeg,image/png,image/webp" style="display:none">
 </div>
 <div id="pmDropVideo" style="display:none">
-<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px"><b>Referensi video</b><span style="color:#a89e8a;font-size:.84rem">MP4/MOV/WEBM maks 100 MB</span></div>
+<div class="pm-simple-ref-head"><b>Referensi video</b><span>MP4/MOV/WEBM maks 100 MB</span></div>
 <div id="pmVideoList" class="pm-media-slot" style="margin-top:0"></div>
 <input id="pmFileVideo" type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none">
 </div>
 <div id="pmDropAudio" style="display:none">
-<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px"><b>Referensi audio</b><span style="color:#a89e8a;font-size:.84rem">MP3/WAV/M4A/OGG maks 30 MB</span></div>
+<div class="pm-simple-ref-head"><b>Referensi audio</b><span>MP3/WAV/M4A/OGG maks 30 MB</span></div>
 <div id="pmAudioList" class="pm-media-slot" style="margin-top:0"></div>
 <input id="pmFileAudio" type="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg" style="display:none">
 </div>
 </div>
 </div>
-<div class="pm-studio-card">
-<h4>Prompt</h4>
-<textarea id="pmPrompt" class="pm-input" rows="5" maxlength="5000" placeholder="Deskripsikan hasil yang ingin dibuat…"></textarea>
-<div class="pm-row" style="justify-content:space-between;margin-bottom:0"><span style="color:#a89e8a;font-size:.85rem">Detail subjek, gerakan, kamera, cahaya, dan gaya membantu hasil.</span><span id="pmPromptHitung" style="color:#a89e8a;font-size:.85rem">0 / 5.000</span></div>
-</div>
-<div class="pm-studio-card">
-<h4>Pengaturan hasil</h4>
-<div class="pm-opsi-grid">
+<div class="pm-simple-seksi">
+<div class="pm-simple-label"><b>Pengaturan</b></div>
+<div class="pm-simple-opsi">
 <div class="pm-opsi"><label for="pmRasio">Rasio</label><select id="pmRasio" class="pm-input"></select></div>
 <div class="pm-opsi" id="pmDurasiBox"><label for="pmDurasi">Durasi</label><select id="pmDurasi" class="pm-input"></select></div>
 <div class="pm-opsi" id="pmResolusiBox"><label for="pmResolusi">Resolusi</label><select id="pmResolusi" class="pm-input"></select></div>
-<div class="pm-opsi"><label for="pmJumlah">Jumlah hasil</label><select id="pmJumlah" class="pm-input"><option value="1">1 hasil</option><option value="2">2 hasil</option><option value="3">3 hasil</option><option value="4">4 hasil</option></select></div>
+<div class="pm-opsi"><label for="pmJumlah">Jumlah</label><select id="pmJumlah" class="pm-input"><option value="1">1 hasil</option><option value="2">2 hasil</option><option value="3">3 hasil</option><option value="4">4 hasil</option></select></div>
 </div>
-<div class="pm-telegram-row">
+<div class="pm-simple-telegram">
 <span><b>Kirim hasil ke Telegram</b><small id="pmTelegramStatus">Hasil selesai dikirim ke bot PIN MEDIA AI.</small></span>
 <label class="pm-switch" aria-label="Kirim hasil ke Telegram"><input type="checkbox" id="pmKirimTelegram"><i></i></label>
 </div>
 </div>
-<div class="pm-generate-bar">
-<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap">
-<div><small style="color:#a89e8a;font-weight:800;letter-spacing:.1em;text-transform:uppercase">Estimasi biaya</small><br>
-<b id="pmBiaya" style="font-family:Fraunces,Georgia,serif;font-size:1.65rem">-</b> <span style="color:#a89e8a">kredit</span></div>
-<button id="pmGen" class="pm-btn" style="flex:1;min-width:210px">Generate</button>
+<div class="pm-simple-seksi">
+<div class="pm-simple-generate">
+<div class="pm-simple-harga"><small>Harga</small><b id="pmBiaya">-</b> <span>kredit</span></div>
+<button id="pmGen" class="pm-btn">Generate</button>
 </div>
-<p id="pmBiayaRinci" style="color:#a89e8a;line-height:1.55;margin:8px 0 0"></p>
-<p id="pmStatus" style="line-height:1.6;margin:8px 0 0"></p>
+<p id="pmBiayaRinci" style="color:#a89e8a"></p>
+<p id="pmStatus"></p>
 </div>
-<div class="pm-studio-card">
-<h4>Hasil generate</h4>
-<div id="pmHasil" class="pm-hasil">Hasil generate tampil di sini, masuk Riwayat/Aset Saya, dan salinannya dibuat ke storage PIN MEDIA sesuai kuota paket.</div>
+<div class="pm-simple-seksi">
+<div class="pm-simple-label"><b>Hasil</b><span>Masuk Riwayat &amp; Aset Saya</span></div>
+<div class="pm-simple-hasil" style="margin-top:0">
+<div id="pmHasil" class="pm-hasil">Hasil generate tampil di sini. Kredit kembali otomatis bila gagal.</div>
+</div>
+</div>
 </div>
 <div class="pm-model-popup" id="pmModelPopup" role="dialog" aria-modal="true" aria-labelledby="pmPopupJudul" aria-hidden="true">
 <div class="pm-model-sheet">

@@ -532,3 +532,17 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   Gabung akun memindah pembelian/penjualan.
 - Deploy file: `main.py`, `dashboard.py`, `fitur.py`, `README.md`.
   Jangan timpa `.env`/`bot.db`/`storage/`. Belum deploy.
+
+## Studio Kreasi sederhana (belum deploy)
+- Tampilan dirapikan jadi satu panel ringkas ala template studio:
+  tab Gambar/Video/Motion/Audio, lalu berurutan **Prompt -> Model
+  -> Mode + referensi -> Pengaturan (Rasio/Durasi/Resolusi/Jumlah)
+  -> Harga + Generate -> Hasil**. Tidak ada lagi kartu bertumpuk;
+  seksi dipisah garis tipis emas, tema hitam hangat/ivory/emas
+  PIN MEDIA, font kecil.
+- Semua ID dan logika lama dipertahankan (popup model
+  Ekonomis/Premium + cari, 3 slot foto, slot video/audio sesuai
+  mode, dropdown custom, toggle Telegram, estimasi harga, saldo,
+  guest "Masuk untuk Generate", hasil ke Riwayat/Aset Saya).
+- Deploy file: `dashboard.py` saja (+ README opsional), gabung
+  satu restart antrean lain. Jangan timpa `.env`/`bot.db`/`storage/`.
