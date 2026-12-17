@@ -53,6 +53,9 @@ def migrasi(c):
     _tambah_kolom(c, "users", "poin", "INTEGER DEFAULT 0")
     c.execute("CREATE TABLE IF NOT EXISTS trx(id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER, jumlah INTEGER, ket TEXT, ts INTEGER)")
     _tambah_kolom(c, "trx", "ref", "TEXT")
+    # Saldo sesudah mutasi (diisi penyesuaian admin) agar balasan
+    # idempotent mengembalikan saldo hasil yang sama persis.
+    _tambah_kolom(c, "trx", "saldo_setelah", "INTEGER")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_trx_ref ON trx(ref) WHERE ref IS NOT NULL")
     c.execute("""CREATE TABLE IF NOT EXISTS poin_trx(
         id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER, jumlah INTEGER,
@@ -145,6 +148,118 @@ def potong_kredit(c, uid, jumlah, ket, ref=None):
         c.execute("COMMIT"); return True
     except Exception:
         c.execute("ROLLBACK"); raise
+
+
+BATAS_PENYESUAIAN_ADMIN = 10_000_000
+
+
+def penyesuaian_kredit_admin(c, uid, jumlah, alasan, admin_uid,
+                             idempotency_key):
+    """Tambah/kurangi kredit manual oleh admin (bonus/koreksi/refund).
+
+    BUKAN top up berbayar: tidak membuat baris topup/invoice dan tidak
+    memicu poin referral. Mutasi tercatat di ledger kredit (trx) dengan
+    keterangan "Penyesuaian admin: <alasan> (admin uid <admin_uid>)"
+    dan ref unik dari idempotency_key, dalam satu transaksi
+    BEGIN IMMEDIATE: cek user ada + cek saldo cukup + ubah saldo +
+    tulis ledger atomik, jadi pengurangan tidak bisa membuat saldo
+    negatif dan request ulang dengan kunci sama tidak menggandakan.
+
+    Return (kode_http, dict): 200 {ok, uid, jumlah, saldo, duplikat},
+    400 input tidak valid, 402 saldo tidak cukup untuk dikurangi,
+    404 user target tidak ada (tidak dibuat diam-diam),
+    409 idempotency_key sudah dipakai untuk penyesuaian lain.
+    """
+    if type(uid) is not int or uid == 0:
+        return 400, {"error": "uid target wajib bilangan bulat bukan nol."}
+    if type(jumlah) is not int or jumlah == 0:
+        return 400, {"error": "Jumlah kredit wajib bilangan bulat bukan nol "
+                              "(positif = tambah, negatif = kurangi)."}
+    if abs(jumlah) > BATAS_PENYESUAIAN_ADMIN:
+        return 400, {"error": "Jumlah per penyesuaian maksimal "
+                              f"{BATAS_PENYESUAIAN_ADMIN:,} kredit.".replace(",", ".")}
+    if not isinstance(alasan, str) or not alasan.strip():
+        return 400, {"error": "Alasan penyesuaian wajib diisi."}
+    alasan = " ".join(alasan.split())[:200]
+    if (not isinstance(idempotency_key, str)
+            or not 8 <= len(idempotency_key.strip()) <= 80
+            or any(not (ch.isalnum() or ch in "._:-")
+                   for ch in idempotency_key.strip())):
+        return 400, {"error": "idempotency_key wajib ada (8-80 karakter "
+                              "huruf/angka/._:-)."}
+    if type(admin_uid) is not int or admin_uid == 0:
+        return 400, {"error": "Admin pelaku tidak valid."}
+    ref = "admin-credit:" + idempotency_key.strip()
+    ket = f"Penyesuaian admin: {alasan} (admin uid {admin_uid})"
+    migrasi(c)
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        lama = c.execute(
+            "SELECT user,jumlah,ket,saldo_setelah FROM trx WHERE ref=?",
+            (ref,)).fetchone()
+        if lama:
+            if lama[0] != uid or lama[1] != jumlah or lama[2] != ket:
+                c.execute("ROLLBACK")
+                return 409, {"error": "idempotency_key sudah dipakai untuk "
+                                      "penyesuaian lain."}
+            saldo = lama[3]
+            if saldo is None:
+                row = c.execute("SELECT kredit FROM users WHERE id=?",
+                                (uid,)).fetchone()
+                saldo = int(row[0] or 0) if row else 0
+            c.execute("COMMIT")
+            return 200, {"ok": True, "uid": uid, "jumlah": jumlah,
+                         "saldo": int(saldo), "duplikat": True}
+        ada_user = c.execute("SELECT 1 FROM users WHERE id=?",
+                             (uid,)).fetchone()
+        if not ada_user:
+            # Akun web (uid negatif) saldonya di tabel users yang sama;
+            # bila baris users belum ada tapi akun webnya nyata, buat
+            # baris saldo untuk akun itu. Selain itu: tidak ada user,
+            # jangan buat diam-diam.
+            ada_web = ("web_accounts" in
+                       {r[0] for r in c.execute(
+                           "SELECT name FROM sqlite_master "
+                           "WHERE type='table'")}
+                       and c.execute(
+                           "SELECT 1 FROM web_accounts WHERE uid=?",
+                           (uid,)).fetchone())
+            if not ada_web:
+                c.execute("ROLLBACK")
+                return 404, {"error": f"User uid {uid} tidak ditemukan."}
+            c.execute("INSERT INTO users(id,kredit,poin) VALUES(?,0,0)",
+                      (uid,))
+        if jumlah < 0:
+            cur = c.execute(
+                "UPDATE users SET kredit=COALESCE(kredit,0)+? "
+                "WHERE id=? AND COALESCE(kredit,0)>=?",
+                (jumlah, uid, -jumlah))
+            if cur.rowcount != 1:
+                row = c.execute("SELECT kredit FROM users WHERE id=?",
+                                (uid,)).fetchone()
+                saldo = int(row[0] or 0) if row else 0
+                c.execute("ROLLBACK")
+                return 402, {"error": "Saldo tidak cukup untuk dikurangi "
+                                      f"{-jumlah:,} kredit (saldo sekarang "
+                                      f"{saldo:,} kredit).".replace(",", "."),
+                             "saldo": saldo}
+        else:
+            c.execute("UPDATE users SET kredit=COALESCE(kredit,0)+? "
+                      "WHERE id=?", (jumlah, uid))
+        saldo = int(c.execute("SELECT kredit FROM users WHERE id=?",
+                              (uid,)).fetchone()[0] or 0)
+        c.execute("INSERT INTO trx(user,jumlah,ket,ts,ref,saldo_setelah) "
+                  "VALUES(?,?,?,?,?,?)",
+                  (uid, jumlah, ket, int(time.time()), ref, saldo))
+        c.execute("COMMIT")
+        return 200, {"ok": True, "uid": uid, "jumlah": jumlah,
+                     "saldo": saldo, "duplikat": False}
+    except Exception:
+        try:
+            c.execute("ROLLBACK")
+        except Exception:
+            pass
+        raise
 
 
 def tambah_poin(c, uid, jumlah, ket, ref):

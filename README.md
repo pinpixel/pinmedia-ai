@@ -55,6 +55,27 @@ katalog publik Muller (`/api/open/v1/pricing`), harga jual dua tingkat: standar 
 Perubahan biaya >20% ditahan; setujui dengan `python3 katalog.py --setujui`.
 Cek tabel harga: `python3 katalog.py --cek`.
 
+## Motion Grafis web
+Alur disamakan dengan layanan Motion Grafis supplier: pilih 1 dari 15
+gaya (Otomatis, Flat Teknologi, Isometrik 3D, Grafik & Angka, Kapur,
+Spidol, Berita, Neon, Piksel, Kartun/Cewek/Cowok/Hijab, Kartun Cerita,
+Stickman), tulis tema, durasi 30/60/120 detik, penulis naskah, suara
+narasi, Konteks Terbaru, dan media sendiri sesuai batas durasi
+(3/5/8 media, maks 1/2/3 video 10 detik; foto maks 20 MB, video maks
+100 MB). Gaya kartun/cerita/stickman belum memakai media sendiri;
+Stickman juga belum mendukung Konteks Terbaru; Kartun Cerita hanya
+suara Budi/Ayu, Budi tidak dipakai gaya lain. Naskah dibuat gratis,
+revisi gratis terbatas, kredit baru dipotong saat render disetujui,
+render gagal kredit kembali, hasil MP4 + caption + hashtag masuk
+Riwayat/Aset Saya. Harga jual PIN MEDIA standar biaya supplier x1,40
+dibulatkan ke 10 kredit; rincian durasi+penulis, tambahan gaya, dan
+Konteks Terbaru tampil sebelum naskah dibuat. Bila opsi supplier
+menyediakan contoh video gaya / contoh suara, contoh diproksi lewat
+`/api/web/motion/sample` agar URL supplier tidak tampil di browser.
+Draft/render terakhir bisa dilanjutkan dari halaman Motion Grafis
+setelah reload. Bot Telegram Motion Grafis masih placeholder dan
+belum disamakan dengan web.
+
 ## Dompet: kredit atomik + ledger poin (dompet.py)
 - Kredit khusus generate (1 kredit = Rp1); poin terpisah (1 poin = Rp1).
 - Potong kredit/poin atomik (UPDATE bersyarat + BEGIN IMMEDIATE, WAL),
@@ -81,6 +102,18 @@ Cek tabel harga: `python3 katalog.py --cek`.
   saldo beredar, saldo teratas, order terbaru, pencairan menunggu
   (putuskan dibayar/ditolak, user dikabari), harga katalog tertahan
   >20% (setujui semua).
+- Penyesuaian kredit manual admin di web **Admin > Pengguna**
+  (`POST /api/web/admin/credit-adjust`, khusus admin): tombol
+  **Kredit…** per akun web/saldo teratas atau form berdasarkan uid
+  (uid web negatif, uid bot positif) untuk tambah/kurangi kredit
+  (jumlah negatif = kurangi, maks 10.000.000 per penyesuaian, alasan
+  wajib). Ini bonus/koreksi/refund manual, **bukan top up berbayar**:
+  tidak membuat invoice/baris topup dan tidak memicu poin referral
+  10%. Tercatat di ledger kredit sebagai `Penyesuaian admin:
+  <alasan> (admin uid <pelaku>)`, idempotent per `idempotency_key`
+  (kirim ulang tidak menggandakan), pengurangan ditolak bila melebihi
+  saldo (saldo tidak bisa negatif), dan uid yang tidak ada ditolak
+  404 tanpa membuat user baru.
 - Top up & paket QRIS otomatis (`pembayaran.py`): **nonaktif secara
   bawaan** sampai kredensial gateway diisi pemilik di `.env` server;
   selama belum aktif landing/dashboard/bot jujur menampilkan invoice

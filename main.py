@@ -2573,6 +2573,107 @@ def _motion_ambil_opsi_supplier():
     return data
 
 
+def _motion_peta_opsi(data, *nama_kolom):
+    """Normalisasi koleksi opsi supplier (dict atau list) -> {key: dict}."""
+    mentah = None
+    if isinstance(data, dict):
+        for nama in nama_kolom:
+            if data.get(nama) is not None:
+                mentah = data.get(nama)
+                break
+    hasil = {}
+    if isinstance(mentah, dict):
+        for kunci, nilai in mentah.items():
+            if isinstance(nilai, dict):
+                hasil[str(kunci)] = nilai
+            elif isinstance(nilai, str):
+                hasil[str(kunci)] = {"sample_url": nilai}
+    elif isinstance(mentah, list):
+        for nilai in mentah:
+            if not isinstance(nilai, dict):
+                continue
+            kunci = (nilai.get("key") or nilai.get("id") or nilai.get("slug")
+                     or nilai.get("name") or nilai.get("style")
+                     or nilai.get("voice"))
+            if kunci:
+                hasil[str(kunci)] = nilai
+    return hasil
+
+
+def _motion_url_contoh(item, *kolom):
+    if not isinstance(item, dict):
+        return ""
+    for nama in kolom:
+        nilai = item.get(nama)
+        if isinstance(nilai, dict):
+            nilai = (nilai.get("url") or nilai.get("video_url")
+                     or nilai.get("audio_url") or nilai.get("sample_url"))
+        if isinstance(nilai, str) and nilai.strip():
+            url = nilai.strip()
+            if url.startswith("/"):
+                return "https://mullerai.id" + url
+            return url
+    return ""
+
+
+def _motion_contoh(data):
+    """URL contoh gaya/suara supplier; hanya dipakai server-side."""
+    gaya = _motion_peta_opsi(data, "styles", "style", "templates")
+    suara = _motion_peta_opsi(data, "voices", "voice", "narrators")
+    return (
+        {k: _motion_url_contoh(v, "sample_video", "sample", "sample_url",
+                               "video_url", "preview_video", "preview_url",
+                               "url")
+         for k, v in gaya.items() if k in MOTION_GAYA},
+        {k: _motion_url_contoh(v, "sample_audio", "sample", "sample_url",
+                               "audio_url", "preview_audio", "preview_url",
+                               "url")
+         for k, v in suara.items() if k in MOTION_SUARA},
+    )
+
+
+_MOTION_CONTOH_CACHE = {}
+_MOTION_CONTOH_LOCK = threading.Lock()
+
+
+def motion_contoh_media(jenis, kunci):
+    """Ambil contoh gaya/suara lewat server PIN MEDIA.
+
+    Browser hanya melihat URL pinmedia.biz.id; URL supplier tidak
+    dirender. Media divalidasi sebagai URL publik + sniffing isi oleh
+    fitur.unduh_media_publik, lalu di-cache terbatas.
+    """
+    data = _motion_ambil_opsi_supplier()
+    contoh_gaya, contoh_suara = _motion_contoh(data)
+    url = (contoh_gaya.get(kunci) if jenis == "gaya"
+           else contoh_suara.get(kunci) if jenis == "suara" else "")
+    if not url:
+        return None
+    cache_key = (jenis, kunci, url)
+    kini = time.time()
+    with _MOTION_CONTOH_LOCK:
+        tersimpan = _MOTION_CONTOH_CACHE.get(cache_key)
+        if tersimpan and kini - tersimpan[0] < 3600:
+            return tersimpan[1], tersimpan[2]
+    try:
+        isi, mime = fitur.unduh_media_publik(url)
+    except Exception:
+        return None
+    keluarga = mime.split("/", 1)[0]
+    if jenis == "gaya" and keluarga != "video":
+        return None
+    if jenis == "suara" and keluarga != "audio":
+        return None
+    if len(isi) > 25 * 1024 * 1024:
+        return None
+    if len(isi) <= 8 * 1024 * 1024:
+        with _MOTION_CONTOH_LOCK:
+            total = sum(len(v[1]) for v in _MOTION_CONTOH_CACHE.values())
+            if total + len(isi) <= 64 * 1024 * 1024:
+                _MOTION_CONTOH_CACHE[cache_key] = (kini, isi, mime)
+    return isi, mime
+
+
 def _motion_paket(data):
     """Normalisasi paket durasi supplier -> {durasi: {...harga dasar}}."""
     paket = {}
@@ -2580,6 +2681,9 @@ def _motion_paket(data):
     if isinstance(data, dict):
         mentah = (data.get("duration_packages") or data.get("durations")
                   or data.get("packages") or {})
+    if isinstance(mentah, list):
+        mentah = {str(x.get("duration") or x.get("seconds") or ""): x
+                  for x in mentah if isinstance(x, dict)}
     if isinstance(mentah, dict):
         for kunci, nilai in mentah.items():
             try:
@@ -2588,16 +2692,20 @@ def _motion_paket(data):
                 continue
             if durasi not in (30, 60, 120) or not isinstance(nilai, dict):
                 continue
-            harga = nilai.get("price") or nilai.get("prices") or {}
+            harga = (nilai.get("price") or nilai.get("prices")
+                     or nilai.get("ai_prices") or nilai.get("harga") or {})
             if isinstance(harga, (int, float)):
                 harga = {ai: int(harga) for ai in MOTION_PENULIS}
-            batas = nilai.get("media_limit") or {}
+            batas = (nilai.get("media_limit") or nilai.get("media_limits")
+                     or nilai.get("limits") or {})
             paket[durasi] = {
                 "result_seconds": nilai.get("result_seconds")
                 or MOTION_PAKET_CADANGAN[durasi]["result_seconds"],
-                "media_total": int(batas.get("total")
+                "media_total": int(batas.get("total") or batas.get("media")
+                                   or nilai.get("media_total")
                                    or MOTION_PAKET_CADANGAN[durasi]["media_total"]),
-                "media_video": int(batas.get("video")
+                "media_video": int(batas.get("video") or batas.get("videos")
+                                   or nilai.get("media_video")
                                    or MOTION_PAKET_CADANGAN[durasi]["media_video"]),
                 "price": {ai: int(harga.get(ai)
                                   or MOTION_PAKET_CADANGAN[durasi]["price"][ai])
@@ -2621,7 +2729,7 @@ def _motion_tambahan(data):
                         gaya_extra[kunci] = int(nilai)
                     except Exception:
                         pass
-        gaya_mentah = data.get("styles") or {}
+        gaya_mentah = _motion_peta_opsi(data, "styles", "style", "templates")
         if isinstance(gaya_mentah, dict):
             for kunci, nilai in gaya_mentah.items():
                 if kunci in MOTION_GAYA and isinstance(nilai, dict):
@@ -2652,6 +2760,7 @@ def motion_opsi_publik():
     data = _motion_ambil_opsi_supplier()
     paket = _motion_paket(data)
     gaya_extra, berita_extra = _motion_tambahan(data)
+    contoh_gaya, contoh_suara = _motion_contoh(data)
     durasi_list = []
     for durasi in (30, 60, 120):
         p = paket[durasi]
@@ -2671,18 +2780,25 @@ def motion_opsi_publik():
                   "pakai_media": k not in ("kartun", "kartun_cewek",
                                            "kartun_cowok", "kartun_hijab",
                                            "cerita", "stickman"),
-                  "konteks_terbaru": k != "stickman"}
+                  "konteks_terbaru": k != "stickman",
+                  "ada_contoh": bool(contoh_gaya.get(k))}
                  for k, v in MOTION_GAYA.items()],
-        "suara": [{"key": k, "label": v[0], "deskripsi": v[1]}
+        "suara": [{"key": k, "label": v[0], "deskripsi": v[1],
+                   "khusus_cerita": k == "budi",
+                   "ada_contoh": bool(contoh_suara.get(k))}
                   for k, v in MOTION_SUARA.items()],
-        "penulis": [{"key": k, "label": v} for k, v in MOTION_PENULIS.items()],
+        "penulis": [{"key": k, "label": v,
+                     "tambahan": max(0, _motion_harga_jual(
+                         paket[30]["price"][k])
+                         - _motion_harga_jual(paket[30]["price"]["haiku"]))}
+                    for k, v in MOTION_PENULIS.items()],
         "durasi": durasi_list,
         "konteks_terbaru_tersedia": bool(berita_extra),
         "konteks_terbaru_tambahan": {
             ai: (_motion_harga_jual(berita_extra[ai]) if berita_extra.get(ai) else 0)
             for ai in MOTION_PENULIS},
         "revisi_gratis": int((data or {}).get("free_revisions") or 2),
-        "media": {"foto_maks_mb": 10, "video_maks_mb": 100,
+        "media": {"foto_maks_mb": 20, "video_maks_mb": 100,
                   "video_maks_detik": 10},
         "catatan": ("Naskah dibuat gratis dan bisa direvisi. Kredit baru "
                     "dipotong setelah kamu menyetujui render. Render gagal "
@@ -2783,6 +2899,8 @@ def motion_buat_naskah(uid, data):
         return 400, {"error": "Suara narasi tidak tersedia."}
     if gaya == "cerita" and suara not in ("budi", "ayu"):
         return 400, {"error": "Gaya Kartun Cerita memakai suara Budi atau Ayu."}
+    if gaya != "cerita" and suara == "budi":
+        return 400, {"error": "Suara Budi khusus gaya Kartun Cerita. Pilih Arnold, Hendra, Dewi, atau Ayu."}
     news = bool(data.get("news_context"))
     if news and ai == "gemini":
         return 400, {"error": "Konteks Terbaru memakai Penulis Standar/Detail/Premium."}
@@ -2973,6 +3091,16 @@ def motion_setujui_render(uid, data):
                   "script": draft["script"],
                   "estimated_seconds": draft["estimated_seconds"]})
     return 202, hasil
+
+
+def motion_daftar_draft(uid):
+    """Draft/render Motion Grafis terakhir milik user (bisa dilanjutkan)."""
+    c = _web_db(db())
+    baris = c.execute(
+        f"SELECT {_MOTION_KOLOM} FROM motion_scripts WHERE uid=? "
+        "ORDER BY updated DESC, created DESC LIMIT 10", (uid,)).fetchall()
+    return {"draft": [_motion_baris_ke_dict(b) for b in baris],
+            "saldo": saldo(uid)}
 
 
 def motion_status(uid, mid):
@@ -4358,6 +4486,23 @@ class Handler(BaseHTTPRequestHandler):
             # Guest boleh melihat template/gaya & harga; buat naskah
             # dan render tetap wajib login.
             self._json(200, motion_opsi_publik())
+        elif u.path == "/api/web/motion/sample":
+            qs_sample = parse_qs(u.query)
+            jenis_sample = (qs_sample.get("type") or [""])[0]
+            kunci_sample = (qs_sample.get("key") or [""])[0]
+            if jenis_sample not in ("gaya", "suara") or not kunci_sample:
+                self._json(400, {"error": "Contoh tidak valid."}); return
+            if not _rate_ok("motion-sample:" + self._ip(), 120, 3600):
+                self._send(429, "Terlalu banyak permintaan contoh.", "text/plain"); return
+            contoh = motion_contoh_media(jenis_sample, kunci_sample)
+            if not contoh:
+                self._send(404, "Contoh belum tersedia.", "text/plain"); return
+            self._send(200, contoh[0], contoh[1],
+                       {"Cache-Control": "public, max-age=3600"})
+        elif u.path == "/api/web/motion/drafts":
+            uid = _uid_dari_sesi(self._sesi_token())
+            if not uid: self._json(401, {"error": "Belum login."}); return
+            self._json(200, motion_daftar_draft(uid))
         elif u.path == "/api/web/motion/status":
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."}); return
@@ -4461,7 +4606,7 @@ class Handler(BaseHTTPRequestHandler):
                 str(data_api.get("idempotency_key") or "")[:80], data_api,
                 source="developer-rest")
             self._json(kode_http, hasil); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
@@ -4829,9 +4974,23 @@ class Handler(BaseHTTPRequestHandler):
             hasil["qris_aktif"] = pembayaran.aktif()
             hasil["qris"] = pembayaran.status_publik()
             self._json(kode_http, hasil); return
-        if self.path in ("/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation"):
+        if self.path in ("/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust"):
             if not _is_admin_web(uid):
                 self._json(403, {"error": "Khusus admin."}); return
+            if self.path == "/api/web/admin/credit-adjust":
+                # Penyesuaian kredit manual (bonus/koreksi/refund admin),
+                # bukan top up: tanpa poin referral/invoice/revenue.
+                # Validasi tipe ketat + atomik + idempotent di dompet.
+                if not _rate_ok(f"admin-credit:{uid}", 60, 3600):
+                    self._json(429, {"error": "Terlalu banyak penyesuaian kredit. Coba lagi nanti."}); return
+                target = data.get("uid")
+                c = _web_db(db())
+                if type(target) is int:
+                    target = _uid_kanonik(c, target)
+                kode_http, hasil = dompet.penyesuaian_kredit_admin(
+                    c, target, data.get("jumlah"), data.get("alasan"),
+                    uid, data.get("idempotency_key"))
+                self._json(kode_http, hasil); return
             if self.path == "/api/web/admin/merge-users":
                 try:
                     sumber = int(data.get("source_uid"))
