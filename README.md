@@ -509,3 +509,26 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
 - Deploy file: `main.py`, `dashboard.py` (+ README opsional),
   gabung satu restart antrean di atas. Jangan timpa
   `.env`/`bot.db`/`storage/`. Belum deploy, jelaskan dulu.
+
+## Marketplace Galeri Kreator — formula terkunci (belum deploy)
+- Kreator saat Posting Karya memilih **Gratis** (prompt + panduan
+  terbuka) atau **Berbayar** (harga 100-1.000.000 kredit, prompt +
+  panduan terkunci; server tidak mengirim isi formula sebelum unlock).
+  Kategori: Affiliate, Reguler, Karakter, Motion, Produk, Edukasi,
+  Lainnya. Galeri punya filter gratis/berbayar/kategori dan urut
+  terlaris/harga.
+- Pembeli membayar kredit sekali untuk unlock, salin prompt, dan
+  1-Click Remix ke Studio; pembelian otomatis tersimpan dan tampil
+  di Profil > Dibeli. Pembelian ulang tidak memotong lagi.
+- Pembagian: **kreator 80% royalti poin, PIN MEDIA 20%** biaya
+  platform. Poin royalti bisa ditukar kredit 1:1 atau dicairkan
+  mulai Rp50.000 sesuai aturan poin.
+- Formula yang sudah dibeli tidak bisa diubah harga/isinnya atau
+  dihapus kreator. Admin melihat pembelian formula, dapat refund
+  pembeli tepat sekali (kredit kembali, royalti poin ditarik), dan
+  moderasi sembunyikan karya sekaligus refund semua pembeli paid.
+- API: `POST /api/web/formula/buy`, `GET /api/web/my-purchases`;
+  posting menerima `formula_prompt/guide/harga/kategori`.
+  Gabung akun memindah pembelian/penjualan.
+- Deploy file: `main.py`, `dashboard.py`, `fitur.py`, `README.md`.
+  Jangan timpa `.env`/`bot.db`/`storage/`. Belum deploy.

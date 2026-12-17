@@ -38,6 +38,13 @@ RESERVE_DISK = int(os.environ.get("PINMEDIA_STORAGE_RESERVE_MB", "512")) * 1024 
 PAKET = pembayaran.PAKET
 STORAGE_BASIC = 1024 ** 3
 NOMINAL_MANUAL = (5000, 10000, 20000, 50000, 100000, 200000, 500000)
+# Marketplace formula Galeri Kreator: kreator menerima royalti poin,
+# sisanya biaya platform. 1 poin = Rp1, bisa ditukar kredit/cair.
+ROYALTI_KREATOR_PERSEN = 80
+FORMULA_HARGA_MIN = 100
+FORMULA_HARGA_MAKS = 1000000
+FORMULA_KATEGORI = ("semua", "affiliate", "reguler", "karakter",
+                    "motion", "produk", "edukasi", "lainnya")
 
 
 def _kolom(c, tabel):
@@ -64,6 +71,25 @@ def migrasi(c):
         publish_at INTEGER, created INTEGER, updated INTEGER)""")
     c.execute("CREATE INDEX IF NOT EXISTS idx_web_posts_status "
               "ON web_posts(status,publish_at,created)")
+    for kol, tipe in (("formula_prompt", "TEXT"), ("formula_guide", "TEXT"),
+                      ("formula_harga", "INTEGER DEFAULT 0"),
+                      ("formula_kategori", "TEXT DEFAULT 'reguler'")):
+        _tambah_kolom(c, "web_posts", kol, tipe)
+    c.execute("""CREATE TABLE IF NOT EXISTS web_formula_purchases(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, oid TEXT NOT NULL,
+        buyer INTEGER NOT NULL, seller INTEGER NOT NULL,
+        harga INTEGER NOT NULL, royalti INTEGER NOT NULL,
+        biaya_platform INTEGER NOT NULL,
+        status TEXT DEFAULT 'paid', idem TEXT,
+        alasan_refund TEXT, created INTEGER, refunded INTEGER,
+        UNIQUE(oid,buyer))""")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_formula_purchases_buyer "
+              "ON web_formula_purchases(buyer,status,created)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_formula_purchases_seller "
+              "ON web_formula_purchases(seller,status,created)")
+    c.execute("""CREATE TABLE IF NOT EXISTS web_saved_assets(
+        uid INTEGER, oid TEXT, created INTEGER,
+        PRIMARY KEY(uid,oid))""")
     c.execute("""CREATE TABLE IF NOT EXISTS web_follows(
         follower INTEGER NOT NULL, followee INTEGER NOT NULL,
         created INTEGER, PRIMARY KEY(follower,followee))""")
@@ -173,7 +199,19 @@ def _url_media(c, oid, url_asli):
 
 def _serial_post(c, row, viewer_uid):
     (oid, uid, judul, caption, status, publish_at, created, cbkey, jenis,
-     prompt, url, harga) = row
+     prompt, url, harga, formula_prompt, formula_guide, formula_harga,
+     formula_kategori) = row
+    formula_harga = int(formula_harga or 0)
+    pembelian = None
+    if viewer_uid:
+        pembelian = c.execute(
+            "SELECT id FROM web_formula_purchases WHERE oid=? AND buyer=? "
+            "AND status='paid'", (oid, viewer_uid)).fetchone()
+    sudah_beli = bool(pembelian)
+    terbuka = formula_harga <= 0 or viewer_uid == uid or sudah_beli
+    penjualan = c.execute(
+        "SELECT COUNT(*) FROM web_formula_purchases WHERE oid=? "
+        "AND status='paid'", (oid,)).fetchone()[0]
     likes = c.execute("SELECT COUNT(*) FROM web_likes WHERE oid=?",
                       (oid,)).fetchone()[0]
     komentar = c.execute(
@@ -197,7 +235,17 @@ def _serial_post(c, row, viewer_uid):
         "judul": judul or "Karya PIN MEDIA", "caption": caption or "",
         "status": status, "publish_at": publish_at, "dibuat": created,
         "model_key": cbkey, "jenis": jenis or "video",
-        "prompt": prompt or "", "url": _url_media(c, oid, url),
+        # Prompt/formula berbayar tidak pernah dikirim sebelum unlock.
+        "prompt": (formula_prompt or prompt or "") if terbuka else "",
+        "formula_guide": (formula_guide or "") if terbuka else "",
+        "formula_harga": formula_harga,
+        "formula_kategori": formula_kategori or "reguler",
+        "gratis": formula_harga <= 0, "terkunci": not terbuka,
+        "sudah_beli": sudah_beli,
+        "pembelian_id": pembelian[0] if pembelian else None,
+        "penjualan": penjualan,
+        "royalti_persen": ROYALTI_KREATOR_PERSEN,
+        "url": _url_media(c, oid, url),
         "tersimpan_storage": bool(c.execute(
             "SELECT 1 FROM stored_assets WHERE oid=?", (oid,)).fetchone()),
         "harga": harga, "likes": likes, "komentar": komentar,
@@ -208,20 +256,54 @@ def _serial_post(c, row, viewer_uid):
 
 _POST_SELECT = (
     "SELECT p.oid,p.uid,p.judul,p.caption,p.status,p.publish_at,p.created,"
-    "o.cbkey,o.jenis,o.prompt,o.url,o.harga FROM web_posts p "
+    "o.cbkey,o.jenis,o.prompt,o.url,o.harga,p.formula_prompt,"
+    "p.formula_guide,p.formula_harga,p.formula_kategori FROM web_posts p "
     "JOIN orders o ON o.oid=p.oid ")
 
 
-def posting_karya(c, uid, oid, judul="", caption="", publish_at=None):
+def posting_karya(c, uid, oid, judul="", caption="", publish_at=None,
+                  formula_prompt=None, formula_guide="", formula_harga=0,
+                  formula_kategori="reguler"):
     migrasi(c)
     oid = str(oid or "")
     ada = c.execute(
-        "SELECT 1 FROM orders WHERE oid=? AND uid=? AND status='succeeded' "
-        "AND url IS NOT NULL AND url<>''", (oid, uid)).fetchone()
+        "SELECT prompt FROM orders WHERE oid=? AND uid=? "
+        "AND status='succeeded' AND url IS NOT NULL AND url<>''",
+        (oid, uid)).fetchone()
     if not ada:
         return 404, {"error": "Karya berhasil tidak ditemukan di aset kamu."}
     judul = " ".join(str(judul or "").split())[:120]
     caption = str(caption or "").strip()[:1000]
+    if isinstance(formula_harga, bool):
+        return 400, {"error": "Harga formula tidak valid."}
+    try:
+        formula_harga = int(formula_harga or 0)
+    except Exception:
+        return 400, {"error": "Harga formula tidak valid."}
+    if formula_harga and not FORMULA_HARGA_MIN <= formula_harga <= FORMULA_HARGA_MAKS:
+        return 400, {"error": "Harga formula berbayar harus "
+                              f"{FORMULA_HARGA_MIN:,}-{FORMULA_HARGA_MAKS:,} kredit.".replace(",", ".")}
+    formula_prompt = str(
+        ada[0] if formula_prompt is None else formula_prompt or "").strip()[:5000]
+    formula_guide = str(formula_guide or "").strip()[:2000]
+    formula_kategori = str(formula_kategori or "reguler").strip().lower()
+    if formula_kategori not in FORMULA_KATEGORI[1:]:
+        formula_kategori = "lainnya"
+    if formula_harga and not formula_prompt:
+        return 400, {"error": "Prompt formula berbayar wajib diisi."}
+    # Harga/formula tidak boleh diubah setelah ada pembeli agar pembeli
+    # tidak kehilangan akses atau kreator mengubah isi yang sudah dibeli.
+    lama = c.execute(
+        "SELECT formula_harga,formula_prompt,formula_guide FROM web_posts "
+        "WHERE oid=? AND uid=?", (oid, uid)).fetchone()
+    if lama and c.execute(
+            "SELECT 1 FROM web_formula_purchases WHERE oid=? AND status='paid'",
+            (oid,)).fetchone():
+        if (int(lama[0] or 0) != formula_harga
+                or (lama[1] or "") != formula_prompt
+                or (lama[2] or "") != formula_guide):
+            return 409, {"error": "Formula yang sudah dibeli tidak bisa "
+                                  "diubah harga/isinnya. Hubungi admin bila perlu refund."}
     kini = int(time.time())
     try:
         publish_at = int(publish_at) if publish_at else None
@@ -231,12 +313,18 @@ def posting_karya(c, uid, oid, judul="", caption="", publish_at=None):
         return 400, {"error": "Jadwal posting harus dalam 30 hari ke depan."}
     status = "scheduled" if publish_at else "published"
     c.execute(
-        "INSERT INTO web_posts(oid,uid,judul,caption,status,publish_at,created,updated) "
-        "VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(oid) DO UPDATE SET "
+        "INSERT INTO web_posts(oid,uid,judul,caption,status,publish_at,created,updated,"
+        "formula_prompt,formula_guide,formula_harga,formula_kategori) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(oid) DO UPDATE SET "
         "judul=excluded.judul,caption=excluded.caption,status=excluded.status,"
-        "publish_at=excluded.publish_at,updated=excluded.updated "
+        "publish_at=excluded.publish_at,updated=excluded.updated,"
+        "formula_prompt=excluded.formula_prompt,"
+        "formula_guide=excluded.formula_guide,"
+        "formula_harga=excluded.formula_harga,"
+        "formula_kategori=excluded.formula_kategori "
         "WHERE web_posts.uid=excluded.uid",
-        (oid, uid, judul, caption, status, publish_at, kini, kini))
+        (oid, uid, judul, caption, status, publish_at, kini, kini,
+         formula_prompt, formula_guide, formula_harga, formula_kategori))
     c.commit()
     row = c.execute(_POST_SELECT + "WHERE p.oid=?", (oid,)).fetchone()
     return 200, {"ok": True, "post": _serial_post(c, row, uid)}
@@ -244,6 +332,10 @@ def posting_karya(c, uid, oid, judul="", caption="", publish_at=None):
 
 def batal_posting(c, uid, oid):
     migrasi(c)
+    if c.execute("SELECT 1 FROM web_formula_purchases WHERE oid=? "
+                 "AND status='paid'", (oid,)).fetchone():
+        return 409, {"error": "Karya formula yang sudah dibeli tidak bisa "
+                              "dihapus. Admin dapat menyembunyikan dan refund pembeli."}
     cur = c.execute("DELETE FROM web_posts WHERE oid=? AND uid=?", (oid, uid))
     if cur.rowcount:
         c.execute("DELETE FROM web_likes WHERE oid=?", (oid,))
@@ -264,7 +356,8 @@ def daftar_posting_saya(c, uid):
 
 
 def galeri(c, viewer_uid, q="", jenis="semua", urut="baru",
-           creator_uid=None, mengikuti_saja=False, batas=60):
+           creator_uid=None, mengikuti_saja=False, batas=60,
+           akses="semua", kategori="semua"):
     migrasi(c)
     _promosikan_terjadwal(c)
     rows = c.execute(
@@ -275,17 +368,208 @@ def galeri(c, viewer_uid, q="", jenis="semua", urut="baru",
     if q:
         hasil = [x for x in hasil if q in (
             x["judul"] + " " + x["caption"] + " " + x["kreator"] + " " +
-            x["prompt"]).lower()]
+            x["formula_kategori"] + " " + x["prompt"]).lower()]
     if jenis in ("video", "gambar", "musik"):
         hasil = [x for x in hasil if x["jenis"] == jenis]
     if creator_uid is not None:
         hasil = [x for x in hasil if x["uid"] == int(creator_uid)]
     if mengikuti_saja:
         hasil = [x for x in hasil if x["mengikuti_kreator"]]
+    if akses == "gratis":
+        hasil = [x for x in hasil if x["gratis"]]
+    elif akses == "berbayar":
+        hasil = [x for x in hasil if not x["gratis"]]
+    if kategori in FORMULA_KATEGORI[1:]:
+        hasil = [x for x in hasil if x["formula_kategori"] == kategori]
     if urut == "populer":
         hasil.sort(key=lambda x: (x["likes"], x["komentar"], x["dibuat"]),
                    reverse=True)
+    elif urut == "terlaris":
+        hasil.sort(key=lambda x: (x["penjualan"], x["likes"], x["dibuat"]),
+                   reverse=True)
+    elif urut == "murah":
+        hasil.sort(key=lambda x: (x["formula_harga"], -x["dibuat"]))
+    elif urut == "mahal":
+        hasil.sort(key=lambda x: (x["formula_harga"], x["dibuat"]),
+                   reverse=True)
     return hasil[:max(1, min(int(batas or 60), 100))]
+
+
+def beli_formula(c, uid, oid, idem=None):
+    """Unlock formula berbayar atomik: kredit pembeli -> royalti poin
+    kreator 80%, biaya platform 20%. Pembelian ulang tidak memotong lagi."""
+    migrasi(c); dompet.migrasi(c)
+    oid = str(oid or "")
+    idem = str(idem or "")[:80] or None
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        row = c.execute(
+            "SELECT uid,formula_harga,status FROM web_posts WHERE oid=?",
+            (oid,)).fetchone()
+        if not row or row[2] != "published":
+            c.execute("ROLLBACK")
+            return 404, {"error": "Karya formula publik tidak ditemukan."}
+        seller, harga = int(row[0]), int(row[1] or 0)
+        if seller == uid:
+            c.execute("ROLLBACK")
+            return 400, {"error": "Formula milik sendiri sudah terbuka."}
+        if harga <= 0:
+            c.execute("ROLLBACK")
+            return 400, {"error": "Formula ini gratis dan sudah terbuka."}
+        lama = c.execute(
+            "SELECT id,harga,royalti,biaya_platform,status "
+            "FROM web_formula_purchases WHERE oid=? AND buyer=?",
+            (oid, uid)).fetchone()
+        if lama and lama[4] == "paid":
+            c.execute("COMMIT")
+            post = c.execute(_POST_SELECT + "WHERE p.oid=?", (oid,)).fetchone()
+            return 200, {"ok": True, "duplikat": True,
+                         "pembelian_id": lama[0], "harga": lama[1],
+                         "royalti": lama[2], "biaya_platform": lama[3],
+                         "saldo": dompet.saldo_kredit(c, uid),
+                         "post": _serial_post(c, post, uid)}
+        royalti = harga * ROYALTI_KREATOR_PERSEN // 100
+        biaya = harga - royalti
+        c.execute("INSERT OR IGNORE INTO users(id,kredit,poin) VALUES(?,0,0)",
+                  (uid,))
+        c.execute("INSERT OR IGNORE INTO users(id,kredit,poin) VALUES(?,0,0)",
+                  (seller,))
+        cur = c.execute(
+            "UPDATE users SET kredit=COALESCE(kredit,0)-? "
+            "WHERE id=? AND COALESCE(kredit,0)>=?", (harga, uid, harga))
+        if cur.rowcount != 1:
+            saldo = c.execute("SELECT COALESCE(kredit,0) FROM users WHERE id=?",
+                              (uid,)).fetchone()[0]
+            c.execute("ROLLBACK")
+            return 402, {"error": f"Saldo {saldo:,} kredit; butuh {harga:,} kredit. Top up dulu ya.".replace(",", "."),
+                         "saldo": int(saldo), "harga": harga}
+        kini = int(time.time())
+        if lama:  # pembelian lama refunded: aktifkan kembali baris yang sama
+            pid = lama[0]
+            c.execute(
+                "UPDATE web_formula_purchases SET seller=?,harga=?,royalti=?,"
+                "biaya_platform=?,status='paid',idem=?,alasan_refund=NULL,"
+                "created=?,refunded=NULL WHERE id=?",
+                (seller, harga, royalti, biaya, idem, kini, pid))
+            siklus = c.execute(
+                "SELECT COUNT(*) FROM trx WHERE ref LIKE ?",
+                (f"formula-beli:{pid}:%",)).fetchone()[0] + 1
+        else:
+            cur = c.execute(
+                "INSERT INTO web_formula_purchases(oid,buyer,seller,harga,"
+                "royalti,biaya_platform,status,idem,created) "
+                "VALUES(?,?,?,?,?,?,'paid',?,?)",
+                (oid, uid, seller, harga, royalti, biaya, idem, kini))
+            pid = cur.lastrowid; siklus = 1
+        c.execute("UPDATE users SET poin=COALESCE(poin,0)+? WHERE id=?",
+                  (royalti, seller))
+        c.execute("INSERT INTO trx(user,jumlah,ket,ts,ref) VALUES(?,?,?,?,?)",
+                  (uid, -harga, f"Beli formula Galeri Kreator {oid}",
+                   kini, f"formula-beli:{pid}:{siklus}"))
+        c.execute("INSERT INTO poin_trx(user,jumlah,ket,ref,ts) "
+                  "VALUES(?,?,?,?,?)",
+                  (seller, royalti,
+                   f"Royalti formula Galeri Kreator {oid} ({ROYALTI_KREATOR_PERSEN}%)",
+                   f"formula-royalti:{pid}:{siklus}", kini))
+        c.execute("INSERT OR IGNORE INTO web_saved_assets(uid,oid,created) "
+                  "VALUES(?,?,?)", (uid, oid, kini))
+        saldo = c.execute("SELECT COALESCE(kredit,0) FROM users WHERE id=?",
+                          (uid,)).fetchone()[0]
+        post = c.execute(_POST_SELECT + "WHERE p.oid=?", (oid,)).fetchone()
+        hasil = {"ok": True, "duplikat": False, "pembelian_id": pid,
+                 "harga": harga, "royalti": royalti,
+                 "biaya_platform": biaya, "saldo": int(saldo),
+                 "post": _serial_post(c, post, uid)}
+        c.execute("COMMIT")
+        return 200, hasil
+    except Exception:
+        try: c.execute("ROLLBACK")
+        except Exception: pass
+        raise
+
+
+def daftar_pembelian_saya(c, uid):
+    migrasi(c)
+    rows = c.execute(
+        "SELECT p.id,p.oid,p.harga,p.royalti,p.biaya_platform,p.status,"
+        "p.created FROM web_formula_purchases p WHERE p.buyer=? "
+        "ORDER BY p.created DESC LIMIT 100", (uid,)).fetchall()
+    hasil = []
+    for pid, oid, harga, royalti, biaya, status, created in rows:
+        post = c.execute(_POST_SELECT + "WHERE p.oid=?", (oid,)).fetchone()
+        if not post:
+            continue
+        item = _serial_post(c, post, uid)
+        # Pembelian refunded terkunci lagi; post hidden tetap bisa dibuka
+        # pembeli paid dari tab Dibeli.
+        item.update({"pembelian_id": pid, "harga_beli": harga,
+                     "royalti": royalti, "biaya_platform": biaya,
+                     "status_pembelian": status, "dibeli_pada": created})
+        hasil.append(item)
+    return hasil
+
+
+def daftar_pembelian_admin(c, batas=30):
+    migrasi(c)
+    return [{"id": r[0], "oid": r[1], "buyer": r[2], "seller": r[3],
+             "harga": r[4], "royalti": r[5], "biaya_platform": r[6],
+             "status": r[7], "dibuat": r[8], "judul": r[9] or ""}
+            for r in c.execute(
+                "SELECT p.id,p.oid,p.buyer,p.seller,p.harga,p.royalti,"
+                "p.biaya_platform,p.status,p.created,wp.judul "
+                "FROM web_formula_purchases p "
+                "LEFT JOIN web_posts wp ON wp.oid=p.oid "
+                "ORDER BY p.id DESC LIMIT ?", (int(batas),)).fetchall()]
+
+
+def refund_pembelian(c, pembelian_id, alasan=""):
+    """Refund admin tepat sekali: kredit pembeli kembali, royalti poin
+    kreator ditarik (boleh minus bila sudah dicairkan)."""
+    migrasi(c); dompet.migrasi(c)
+    alasan = " ".join(str(alasan or "").split())[:300] or "Refund admin"
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        row = c.execute(
+            "SELECT oid,buyer,seller,harga,royalti,status "
+            "FROM web_formula_purchases WHERE id=?",
+            (pembelian_id,)).fetchone()
+        if not row:
+            c.execute("ROLLBACK")
+            return 404, {"error": "Pembelian formula tidak ditemukan."}
+        oid, buyer, seller, harga, royalti, status = row
+        if status != "paid":
+            c.execute("ROLLBACK")
+            return 409, {"error": "Pembelian sudah direfund."}
+        kini = int(time.time())
+        siklus = c.execute(
+            "SELECT COUNT(*) FROM trx WHERE ref LIKE ?",
+            (f"formula-refund:{pembelian_id}:%",)).fetchone()[0] + 1
+        c.execute("UPDATE web_formula_purchases SET status='refunded',"
+                  "alasan_refund=?,refunded=? WHERE id=? AND status='paid'",
+                  (alasan, kini, pembelian_id))
+        c.execute("INSERT OR IGNORE INTO users(id,kredit,poin) VALUES(?,0,0)",
+                  (buyer,))
+        c.execute("INSERT OR IGNORE INTO users(id,kredit,poin) VALUES(?,0,0)",
+                  (seller,))
+        c.execute("UPDATE users SET kredit=COALESCE(kredit,0)+? WHERE id=?",
+                  (harga, buyer))
+        c.execute("UPDATE users SET poin=COALESCE(poin,0)-? WHERE id=?",
+                  (royalti, seller))
+        c.execute("INSERT INTO trx(user,jumlah,ket,ts,ref) VALUES(?,?,?,?,?)",
+                  (buyer, harga, f"Refund formula Galeri Kreator {oid}: {alasan}",
+                   kini, f"formula-refund:{pembelian_id}:{siklus}"))
+        c.execute("INSERT INTO poin_trx(user,jumlah,ket,ref,ts) "
+                  "VALUES(?,?,?,?,?)",
+                  (seller, -royalti,
+                   f"Royalti formula ditarik (refund) {oid}: {alasan}",
+                   f"formula-royalti-refund:{pembelian_id}:{siklus}", kini))
+        c.execute("COMMIT")
+        return 200, {"ok": True, "pembelian_id": pembelian_id,
+                     "harga": harga, "royalti": royalti}
+    except Exception:
+        try: c.execute("ROLLBACK")
+        except Exception: pass
+        raise
 
 
 def profil_kreator(c, viewer_uid, uid):
@@ -301,6 +585,12 @@ def profil_kreator(c, viewer_uid, uid):
         "cover_url": ("/media/cover/" + str(uid)) if prof and prof[5] else None,
         **stats,
         "mengikuti_count": stats["mengikuti"],
+        "penjualan": c.execute(
+            "SELECT COUNT(*) FROM web_formula_purchases WHERE seller=? "
+            "AND status='paid'", (uid,)).fetchone()[0],
+        "royalti_poin": c.execute(
+            "SELECT COALESCE(SUM(royalti),0) FROM web_formula_purchases "
+            "WHERE seller=? AND status='paid'", (uid,)).fetchone()[0],
         "mengikuti": bool(viewer_uid and viewer_uid != uid and c.execute(
             "SELECT 1 FROM web_follows WHERE follower=? AND followee=?",
             (viewer_uid, uid)).fetchone()),
@@ -413,7 +703,8 @@ def laporkan(c, uid, oid="", comment_id=None, alasan=""):
                  "pesan": "Laporan diterima untuk diperiksa admin."}
 
 
-def moderasi(c, aksi, oid="", comment_id=None, report_id=None):
+def moderasi(c, aksi, oid="", comment_id=None, report_id=None,
+             pembelian_id=None, alasan=""):
     migrasi(c)
     if aksi == "hide_post" and oid:
         c.execute("UPDATE web_posts SET status='hidden',updated=? WHERE oid=?",
@@ -424,6 +715,23 @@ def moderasi(c, aksi, oid="", comment_id=None, report_id=None):
     elif aksi == "hide_comment" and comment_id:
         c.execute("UPDATE web_comments SET status='hidden' WHERE id=?",
                   (comment_id,))
+    elif aksi == "refund_purchase" and pembelian_id:
+        return refund_pembelian(c, int(pembelian_id), alasan)
+    elif aksi == "hide_post_refund" and oid:
+        c.execute("UPDATE web_posts SET status='hidden',updated=? WHERE oid=?",
+                  (int(time.time()), oid))
+        c.commit()
+        refunded = 0
+        for (pid,) in c.execute(
+                "SELECT id FROM web_formula_purchases WHERE oid=? "
+                "AND status='paid'", (oid,)).fetchall():
+            kode, _ = refund_pembelian(c, pid, alasan or "Karya disembunyikan admin")
+            refunded += 1 if kode == 200 else 0
+        if report_id:
+            c.execute("UPDATE web_reports SET status='selesai' WHERE id=?",
+                      (report_id,))
+            c.commit()
+        return 200, {"ok": True, "aksi": aksi, "refund": refunded}
     elif aksi == "resolve_report" and report_id:
         c.execute("UPDATE web_reports SET status='selesai' WHERE id=?",
                   (report_id,))

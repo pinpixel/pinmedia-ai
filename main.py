@@ -1943,6 +1943,15 @@ def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
     if "topup" in tabel:
         c.execute("UPDATE topup SET pengajak=? WHERE pengajak=?", (tujuan, sumber))
     # Tabel ber-PK gabungan: hindari bentrok saat memindah.
+    if "web_formula_purchases" in tabel:
+        # Hindari bentrok UNIQUE(oid,buyer) dan pembelian karya sendiri.
+        c.execute("DELETE FROM web_formula_purchases WHERE buyer=? AND "
+                  "(oid IN (SELECT oid FROM web_formula_purchases WHERE buyer=?) "
+                  "OR seller=?)", (sumber, tujuan, tujuan))
+        c.execute("UPDATE web_formula_purchases SET buyer=? WHERE buyer=?",
+                  (tujuan, sumber))
+        c.execute("UPDATE web_formula_purchases SET seller=? WHERE seller=?",
+                  (tujuan, sumber))
     if "web_saved_assets" in tabel:
         c.execute("INSERT OR IGNORE INTO web_saved_assets(uid,oid,created) "
                   "SELECT ?,oid,created FROM web_saved_assets WHERE uid=?",
@@ -4453,6 +4462,7 @@ def _data_admin_web(paksa_stok=False):
         for x in c.execute(
             "SELECT id,uid,oid,comment_id,alasan,created FROM web_reports "
             "WHERE status='menunggu' ORDER BY id DESC LIMIT 30").fetchall()]
+    r["pembelian_formula"] = fitur.daftar_pembelian_admin(c, 30)
     r["admin_config"] = {"configured": bool(ADMIN_EMAILS or ADMIN_IDS),
                          "email_count": len(ADMIN_EMAILS),
                          "id_count": len(ADMIN_IDS)}
@@ -5765,7 +5775,7 @@ class Handler(BaseHTTPRequestHandler):
                     "kategori": jira_support.KATEGORI,
                     "support": jira_support.status_publik(),
                 })
-        elif u.path in ("/api/web/gallery", "/api/web/creator", "/api/web/comments", "/api/web/my-posts", "/api/web/invoices", "/api/web/api-keys", "/api/web/storage"):
+        elif u.path in ("/api/web/gallery", "/api/web/creator", "/api/web/comments", "/api/web/my-posts", "/api/web/my-purchases", "/api/web/invoices", "/api/web/api-keys", "/api/web/storage"):
             uid = _uid_dari_sesi(self._sesi_token())
             # Mode Guest: galeri/profil kreator/komentar publik boleh
             # dibaca tanpa login. Data pribadi tetap wajib sesi.
@@ -5774,7 +5784,7 @@ class Handler(BaseHTTPRequestHandler):
             c = _web_db(db()); qs = parse_qs(u.query)
             if u.path == "/api/web/gallery":
                 creator = (qs.get("creator") or [None])[0]
-                self._json(200, {"karya": fitur.galeri(c, uid, q=(qs.get("q") or [""])[0], jenis=(qs.get("jenis") or ["semua"])[0], urut=(qs.get("urut") or ["baru"])[0], creator_uid=int(creator) if creator and str(creator).lstrip("-").isdigit() else None, mengikuti_saja=(qs.get("mengikuti") or [""])[0] == "1")})
+                self._json(200, {"karya": fitur.galeri(c, uid, q=(qs.get("q") or [""])[0], jenis=(qs.get("jenis") or ["semua"])[0], urut=(qs.get("urut") or ["baru"])[0], creator_uid=int(creator) if creator and str(creator).lstrip("-").isdigit() else None, mengikuti_saja=(qs.get("mengikuti") or [""])[0] == "1", akses=(qs.get("akses") or ["semua"])[0], kategori=(qs.get("kategori") or ["semua"])[0])})
             elif u.path == "/api/web/creator":
                 try: creator_uid = int((qs.get("uid") or [""])[0])
                 except Exception: self._json(400, {"error": "uid kreator wajib angka."}); return
@@ -5783,6 +5793,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, {"komentar": fitur.daftar_komentar(c, (qs.get("oid") or [""])[0])})
             elif u.path == "/api/web/my-posts":
                 self._json(200, {"posting": fitur.daftar_posting_saya(c, uid)})
+            elif u.path == "/api/web/my-purchases":
+                self._json(200, {"pembelian": fitur.daftar_pembelian_saya(c, uid)})
             elif u.path == "/api/web/invoices":
                 self._json(200, {"invoice": fitur.daftar_invoice(c, uid), "paket": fitur.PAKET, "nominal": fitur.NOMINAL_MANUAL, "nominal_qris": pembayaran.NOMINAL_PILIHAN_QRIS, "qris_aktif": pembayaran.aktif(), "qris": pembayaran.status_publik(), "email": _email_web(uid), "nama": _nama_web(uid), "telepon": fitur.telepon_tersimpan(c, uid)})
             elif u.path == "/api/web/api-keys":
@@ -5979,7 +5991,7 @@ class Handler(BaseHTTPRequestHandler):
                 str(data_api.get("idempotency_key") or "")[:80], data_api,
                 source="developer-rest")
             self._json(kode_http, hasil); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/remake/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/referral/claim", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/support-tickets", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/prompt-pribadi", "/api/web/prompt-pribadi/update", "/api/web/prompt-pribadi/delete", "/api/web/prompt-pribadi/favorite", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/faceless/scripts", "/api/web/faceless/revise", "/api/web/faceless/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust", "/api/web/admin/support-ticket-update") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/remake/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/referral/claim", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/formula/buy", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/support-tickets", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/prompt-pribadi", "/api/web/prompt-pribadi/update", "/api/web/prompt-pribadi/delete", "/api/web/prompt-pribadi/favorite", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/faceless/scripts", "/api/web/faceless/revise", "/api/web/faceless/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust", "/api/web/admin/support-ticket-update") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
@@ -6164,14 +6176,18 @@ class Handler(BaseHTTPRequestHandler):
                 return
             kode_http, hasil = _buat_tiket_support(uid, data)
             self._json(kode_http, hasil); return
-        if self.path in ("/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy"):
+        if self.path in ("/api/web/posts", "/api/web/posts/delete", "/api/web/formula/buy", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy"):
             c = _web_db(db())
             if self.path == "/api/web/posts":
                 if not _rate_ok(f"posting:{uid}", 30, 3600):
                     self._json(429, {"error": "Batas posting per jam tercapai."}); return
-                kode_http, hasil = fitur.posting_karya(c, uid, data.get("order_id"), data.get("judul"), data.get("caption"), data.get("publish_at"))
+                kode_http, hasil = fitur.posting_karya(c, uid, data.get("order_id"), data.get("judul"), data.get("caption"), data.get("publish_at"), data.get("formula_prompt"), data.get("formula_guide"), data.get("formula_harga"), data.get("formula_kategori"))
                 if kode_http == 200:
                     fitur.jadwalkan_salinan(lambda: _web_db(db()), str(data.get("order_id")))
+            elif self.path == "/api/web/formula/buy":
+                if not _rate_ok(f"beli-formula:{uid}", 60, 3600):
+                    self._json(429, {"error": "Batas pembelian per jam tercapai."}); return
+                kode_http, hasil = fitur.beli_formula(c, uid, data.get("order_id"), data.get("idem"))
             elif self.path == "/api/web/posts/delete":
                 kode_http, hasil = fitur.batal_posting(c, uid, str(data.get("order_id") or ""))
             elif self.path == "/api/web/like":
@@ -6490,7 +6506,7 @@ class Handler(BaseHTTPRequestHandler):
                                  "invoice": fitur._serial_invoice(inv, admin=True),
                                  "qris": pembayaran.status_admin(db())}); return
             if self.path == "/api/web/admin/moderation":
-                kode_http, hasil = fitur.moderasi(_web_db(db()), str(data.get("aksi") or ""), str(data.get("order_id") or ""), data.get("comment_id"), data.get("report_id"))
+                kode_http, hasil = fitur.moderasi(_web_db(db()), str(data.get("aksi") or ""), str(data.get("order_id") or ""), data.get("comment_id"), data.get("report_id"), data.get("pembelian_id"), data.get("alasan"))
                 self._json(kode_http, hasil); return
             if self.path == "/api/web/admin/approve-prices":
                 diterapkan = katalog.setujui_tertahan()
