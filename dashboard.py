@@ -293,7 +293,30 @@ h4 .pm-ic{width:18px;height:18px;margin-right:2px}
 .pm-prof-cover img.pm-cover-user{object-fit:cover}.pm-prof-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 
 /* ===== Studio Karakter PIN MEDIA ===== */
-[data-panel="karakter"]{max-width:1120px;margin:0 auto}
+[data-panel="karakter"]{max-width:780px;margin:0 auto}
+[data-panel="karakter"] .pm-kar-hero{padding:16px 18px;margin-bottom:12px}
+[data-panel="karakter"] .pm-kar-hero h3{font-size:clamp(1.35rem,4.5vw,1.8rem)!important;margin:0}
+.pm-kar-tools{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.pm-kar-tools::-webkit-scrollbar{display:none}
+.pm-kar-tools button{flex:none}
+.pm-kar-kat-grid{grid-template-columns:repeat(3,1fr)}
+.pm-kar-kat{padding:10px 36px 10px 11px;border-radius:14px}
+.pm-kar-kat b{font-size:.92rem}
+.pm-kar-ringkasan{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.pm-kar-ringkasan::-webkit-scrollbar{display:none}
+.pm-kar-ringkasan span{flex:none;white-space:nowrap;font-size:.76rem;padding:5px 10px}
+.pm-kar-model{display:flex;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.pm-kar-model::-webkit-scrollbar{display:none}
+.pm-kar-model button{flex:0 0 168px}
+.pm-kar-lipat{border:1px solid #2c2619;border-radius:18px;background:#12100c;margin-bottom:12px;overflow:hidden}
+.pm-kar-lipat>summary{cursor:pointer;list-style:none;padding:15px 17px;font-weight:800;color:#f3ecdd;display:flex;align-items:center;gap:10px}
+.pm-kar-lipat>summary::-webkit-details-marker{display:none}
+.pm-kar-lipat>summary::after{content:"›";margin-left:auto;color:#c9a45c;font-size:1.25rem;transition:transform .2s}
+.pm-kar-lipat[open]>summary::after{transform:rotate(90deg)}
+.pm-kar-lipat>summary small{display:block;color:#a89e8a;font-weight:600;margin-top:2px}
+.pm-kar-lipat-isi{padding:0 17px 17px}
+.pm-kar-aksi button{padding:10px}
+@media(max-width:520px){.pm-kar-kat-grid{grid-template-columns:1fr 1fr}}
 .pm-kar-hero{position:relative;overflow:hidden;border:1px solid #3a2f1c;border-radius:24px;padding:22px;margin-bottom:14px;background:radial-gradient(520px 220px at 88% -30%,rgba(201,164,92,.34),transparent 62%),linear-gradient(145deg,#211a10,#12100c 58%,#0c0a08)}
 .pm-kar-hero h3{font-size:clamp(1.65rem,5vw,2.35rem)!important;line-height:1.12;margin:0 0 8px}
 .pm-kar-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,.9fr);gap:16px;align-items:start}
@@ -750,9 +773,7 @@ body.pm-app #studio-web{display:flex}
 <div class="pm-kar-hero">
 <p class="pm-dash-kicker">Studio Karakter</p>
 <h3>Karakter yang sama, di setiap karya.</h3>
-<p class="pm-sub" style="margin:0">Upload foto atau susun identitas karakter, simpan, lalu buat character sheet, variasi pose/ekspresi/outfit, ganti latar, face swap, background swap, outfit swap, dan pose swap. Karakter tersimpan bisa langsung dipakai ke Studio Gambar, Video, dan Motion Control.</p>
 </div>
-
 <div class="pm-kar-tools" role="tablist" aria-label="Alat Studio Karakter">
 <button type="button" data-kar-tool="pembuat">Pembuat Karakter</button>
 <button type="button" data-kar-tool="face_swap">Face Swap</button>
@@ -761,30 +782,66 @@ body.pm-app #studio-web{display:flex}
 <button type="button" data-kar-tool="pose_swap">Pose Frame Swap</button>
 </div>
 <div class="pm-studio-card" id="pmKarPembuat">
-<h4>Pembuat Karakter</h4>
-<p class="pm-sub">Ketuk kategori untuk memilih dari popup atau tulis custom. Gembok mengunci kategori agar tidak ikut Auto-Remix acak. Ringkasan di bawah ikut terkirim saat generate.</p>
-<div class="pm-row" style="margin:0 0 14px">
-<button class="pm-btn" id="pmKarRemix" type="button">Auto-Remix Acak Baru</button>
-<button class="pm-btn2" id="pmKarReset" type="button">Reset Setelan</button>
-<span id="pmKarGembokInfo" style="color:#a89e8a;font-weight:700"></span>
+<div class="pm-row" style="margin:0 0 4px;align-items:center">
+<h4 style="margin:0">Pembuat Karakter</h4>
+<span id="pmKarGembokInfo" style="color:#a89e8a;font-weight:700;font-size:.82rem"></span>
 </div>
+<p class="pm-sub" style="margin:0 0 12px">Ketuk kategori, pilih dari popup atau tulis custom. Gembok = tidak ikut acak.</p>
 <div id="pmKarKategori" class="pm-kar-kat-grid">Memuat kategori…</div>
-<h4 style="margin:18px 0 4px">Ringkasan pilihan</h4>
-<div id="pmKarRingkasan" class="pm-kar-ringkasan"></div>
-<div class="pm-row" style="margin-top:16px;align-items:center">
-<b style="color:#a89e8a;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase">Rasio gambar</b>
-<div class="pm-kar-rasio" id="pmKarRasioCepat">
+<div id="pmKarRingkasan" class="pm-kar-ringkasan" aria-label="Ringkasan pilihan"></div>
+<div class="pm-row" style="margin-top:10px;align-items:center">
+<div class="pm-kar-rasio" id="pmKarRasioCepat" aria-label="Rasio gambar">
 <button type="button" data-kar-rasio="9:16">9:16</button>
 <button type="button" data-kar-rasio="3:4">3:4</button>
 <button type="button" data-kar-rasio="1:1">1:1</button>
 <button type="button" data-kar-rasio="16:9">16:9</button>
 </div>
+<button class="pm-btn2" id="pmKarRemix" type="button">Auto-Remix</button>
+<button class="pm-btn2" id="pmKarReset" type="button">Reset</button>
+</div>
+<p id="pmKarStatus" style="line-height:1.6;margin:8px 0 0"></p>
+</div>
+<details class="pm-kar-lipat" id="pmKarSayaDetails">
+<summary><span>Karakter Saya<small>Pilih karakter tersimpan untuk sheet, variasi &amp; swap</small></span></summary>
+<div class="pm-kar-lipat-isi"><div id="pmKarList" class="pm-kar-grid">Memuat…</div></div>
+</details>
+<div class="pm-studio-card" id="pmKarDetail">
+<div id="pmKarDetailIsi"></div>
+<div class="pm-upload" id="pmKarDropKedua" style="margin-top:12px;display:none">
+<b style="color:#f3ecdd" id="pmKarLabelKedua">Foto kedua</b><br>
+<span id="pmKarAturanKedua">Upload foto kedua untuk aksi swap.</span><br>
+<label class="pm-btn2" for="pmKarFileKedua" style="display:inline-block;margin-top:12px;cursor:pointer">Pilih foto kedua</label>
+<input id="pmKarFileKedua" type="file" accept="image/jpeg,image/png,image/webp">
+<div id="pmKarFotoKeduaList" class="pm-upload-list"></div>
+</div>
+<h4 style="margin:16px 0 10px">Model gambar</h4>
+<div id="pmKarModel" class="pm-kar-model"></div>
+<div class="pm-opsi-grid" style="margin-top:12px">
+<div class="pm-opsi"><label for="pmKarRasio">Rasio</label><select id="pmKarRasio" class="pm-input">
+<option>3:4</option><option>9:16</option><option>1:1</option><option>16:9</option><option>4:3</option>
+</select></div>
+<div class="pm-opsi"><label for="pmKarResolusi">Resolusi</label><select id="pmKarResolusi" class="pm-input"></select></div>
+<div class="pm-opsi"><label for="pmKarJumlah">Jumlah hasil</label><select id="pmKarJumlah" class="pm-input">
+<option value="1">1 hasil</option><option value="2">2 hasil</option><option value="3">3 hasil</option><option value="4">4 hasil</option>
+</select></div>
+</div>
+<div class="pm-estimasi" style="margin-top:14px">
+<small style="color:#a89e8a;font-weight:800;letter-spacing:.1em;text-transform:uppercase">Estimasi biaya</small><br>
+<b id="pmKarBiaya">-</b> <span style="color:#a89e8a">kredit</span>
+<p id="pmKarBiayaRinci" style="color:#a89e8a;line-height:1.55;margin:6px 0 0"></p>
+<p style="color:#a89e8a;line-height:1.55;margin:6px 0 0">Saldo kamu <b id="pmKarSaldo" style="font-family:inherit;font-size:1rem;color:#f3ecdd">-</b> kredit.</p>
+</div>
+<button class="pm-btn" id="pmKarGenerate" type="button" style="width:100%;margin-top:12px">Generate Karakter</button>
+<p id="pmKarGenStatus" style="line-height:1.6"></p>
+<div class="pm-row" id="pmKarPakaiRow">
+<button class="pm-btn2" id="pmKarPakaiGambar" type="button">Pakai ke Studio Gambar</button>
+<button class="pm-btn2" id="pmKarPakaiVideo" type="button">Pakai ke Studio Video</button>
+<button class="pm-btn2" id="pmKarPakaiMotion" type="button">Pakai ke Motion</button>
 </div>
 </div>
-<div class="pm-kar-layout">
-<div>
-<div class="pm-studio-card">
-<h4>1. Buat karakter</h4>
+<details class="pm-kar-lipat" id="pmKarFormDetails">
+<summary><span>Simpan sebagai karakter<small>Opsional: upload foto &amp; identitas agar bisa dipakai ulang</small></span></summary>
+<div class="pm-kar-lipat-isi">
 <div class="pm-upload" id="pmKarDrop">
 <b style="color:#f3ecdd">Upload foto karakter</b><br>
 <span>Foto wajah/badan jelas, JPG/PNG/WEBP maks 20 MB. Pakai foto milikmu atau yang kamu punya izinnya.</span><br>
@@ -807,19 +864,12 @@ body.pm-app #studio-web{display:flex}
 <button class="pm-btn" id="pmKarSimpan" type="button">Simpan Karakter</button>
 <button class="pm-btn2" id="pmKarBaru" type="button">Karakter Baru</button>
 </div>
-<p id="pmKarStatus" style="line-height:1.6"></p>
 </div>
-<div class="pm-studio-card">
-<h4>Karakter Saya</h4>
-<p class="pm-sub">Klik karakter untuk membuka sheet, variasi, swap, dan pakai ke Studio.</p>
-<div id="pmKarList" class="pm-kar-grid">Memuat…</div>
-</div>
-</div>
-<aside>
-<div class="pm-studio-card" id="pmKarDetail">
-<h4>2. Sheet, variasi &amp; swap</h4>
-<div id="pmKarDetailIsi"><p class="pm-sub">Simpan atau pilih karakter dulu. Di sini muncul character sheet, pose, ekspresi, outfit, latar, face/background/outfit/pose swap, model, dan estimasi kredit.</p></div>
-<div id="pmKarAksi" class="pm-kar-aksi" style="margin-top:14px"></div>
+</details>
+<details class="pm-kar-lipat" id="pmKarLanjutanDetails">
+<summary><span>Sheet, variasi &amp; swap lanjutan<small>Character sheet, pose, ekspresi, outfit, latar</small></span></summary>
+<div class="pm-kar-lipat-isi">
+<div id="pmKarAksi" class="pm-kar-aksi"></div>
 <div class="pm-kar-form" style="margin-top:14px">
 <div class="pm-opsi-grid">
 <label>Pose<select id="pmKarPose" class="pm-input">
@@ -843,44 +893,11 @@ body.pm-app #studio-web{display:flex}
 <label>Latar variasi<input id="pmKarLatar" class="pm-input" maxlength="300" placeholder="Mis. rooftop senja, studio putih, pantai…"></label>
 <label>Prompt tambahan<input id="pmKarTambahan" class="pm-input" maxlength="1000" placeholder="Detail tambahan hasil ini…"></label>
 </div>
-<div class="pm-upload" id="pmKarDropKedua" style="margin-top:14px;display:none">
-<b style="color:#f3ecdd" id="pmKarLabelKedua">Foto kedua</b><br>
-<span id="pmKarAturanKedua">Upload foto kedua untuk aksi swap.</span><br>
-<label class="pm-btn2" for="pmKarFileKedua" style="display:inline-block;margin-top:12px;cursor:pointer">Pilih foto kedua</label>
-<input id="pmKarFileKedua" type="file" accept="image/jpeg,image/png,image/webp">
-<div id="pmKarFotoKeduaList" class="pm-upload-list"></div>
 </div>
-<h4 style="margin-top:18px">3. Model gambar</h4>
-<div id="pmKarModel" class="pm-kar-model"></div>
-<div class="pm-opsi-grid" style="margin-top:14px">
-<div class="pm-opsi"><label for="pmKarRasio">Rasio</label><select id="pmKarRasio" class="pm-input">
-<option>3:4</option><option>9:16</option><option>1:1</option><option>16:9</option><option>4:3</option>
-</select></label></div>
-<div class="pm-opsi"><label for="pmKarResolusi">Resolusi</label><select id="pmKarResolusi" class="pm-input"></select></div>
-<div class="pm-opsi"><label for="pmKarJumlah">Jumlah hasil</label><select id="pmKarJumlah" class="pm-input">
-<option value="1">1 hasil</option><option value="2">2 hasil</option><option value="3">3 hasil</option><option value="4">4 hasil</option>
-</select></div>
-</div>
-<div class="pm-estimasi" style="margin-top:16px">
-<small style="color:#a89e8a;font-weight:800;letter-spacing:.1em;text-transform:uppercase">Estimasi biaya</small><br>
-<b id="pmKarBiaya">-</b> <span style="color:#a89e8a">kredit</span>
-<p id="pmKarBiayaRinci" style="color:#a89e8a;line-height:1.55;margin:6px 0 0"></p>
-<p style="color:#a89e8a;line-height:1.55;margin:6px 0 0">Saldo kamu <b id="pmKarSaldo" style="font-family:inherit;font-size:1rem;color:#f3ecdd">-</b> kredit.</p>
-</div>
-<button class="pm-btn" id="pmKarGenerate" type="button" style="width:100%;margin-top:14px">Generate Karakter</button>
-<p id="pmKarGenStatus" style="line-height:1.6"></p>
-<div class="pm-row">
-<button class="pm-btn2" id="pmKarPakaiGambar" type="button">Pakai ke Studio Gambar</button>
-<button class="pm-btn2" id="pmKarPakaiVideo" type="button">Pakai ke Studio Video</button>
-<button class="pm-btn2" id="pmKarPakaiMotion" type="button">Pakai ke Motion</button>
-</div>
-</div>
+</details>
 <div class="pm-studio-card">
 <h4>Hasil karakter</h4>
-<p class="pm-sub">Sheet dan variasi masuk Riwayat/Aset Saya. Jadikan hasil terbaik sebagai cover agar referensi berikutnya makin konsisten.</p>
 <div id="pmKarHasil" class="pm-kar-aset"><p class="pm-sub">Belum ada hasil karakter.</p></div>
-</div>
-</aside>
 </div>
 </div>
 
@@ -1580,7 +1597,7 @@ el('pmGudang').innerHTML=PROMPTS.map(function(p,i){return '<button class="pm-mod
 document.querySelectorAll('[data-gudang]').forEach(function(b){b.onclick=function(){var p=PROMPTS[+b.dataset.gudang];keStudio(p[2],p[1]);}});
 
 /* ===== Studio Karakter ===== */
-var karakterCache=[],karakterAktifId=null,karakterAksi='sheet',karakterModelKey='g_nb3v17',karakterFotoKedua=null,karakterTools=null,karakterPoll=null;
+var karakterCache=[],karakterAktifId=null,karakterAksi='pembuat',karakterModelKey='g_nb3v17',karakterFotoKedua=null,karakterTools=null,karakterPoll=null;
 function karakterAktif(){return karakterCache.filter(function(k){return k.id===karakterAktifId})[0]||null}
 function modelKarakterList(){if(karakterTools&&karakterTools.model&&karakterTools.model.length)return karakterTools.model;
 return modelsWeb.filter(function(m){return ['g_nb3v17','g_gpt26','g_nb21','g_sd55','g_nb3v7','g_sd50p','g_nbp'].indexOf(m.key)>=0})}
@@ -1665,10 +1682,18 @@ el('pmKarRasio').value='3:4';simpanPembuatKarakter();renderKategoriKarakter();es
 el('pmKarStatus').textContent='Setelan Pembuat Karakter direset.'};
 el('pmKarRasioCepat').querySelectorAll('[data-kar-rasio]').forEach(function(b){
 b.onclick=function(){el('pmKarRasio').value=b.dataset.karRasio;renderKategoriKarakter();estimasiKarakter()}});
+var karLipatOtomatis=false;
+function aturTampilanKarakter(){var pembuat=karakterAksi==='pembuat';
+if(pembuat)karLipatOtomatis=false;
+else if(!karLipatOtomatis){el('pmKarSayaDetails').open=true;el('pmKarLanjutanDetails').open=true;karLipatOtomatis=true}
+el('pmKarPembuat').style.display=pembuat?'':'none';
+el('pmKarDetailIsi').style.display=pembuat?'none':'';
+el('pmKarPakaiRow').style.display=pembuat?'none':''}
 document.querySelectorAll('[data-kar-tool]').forEach(function(b){
 b.onclick=function(){karakterAksi=b.dataset.karTool;var a=aksiKarakterAktif();
-if(a.rasio)el('pmKarRasio').value=a.rasio;renderKarakterTools();
-el('pmKarDetail').scrollIntoView({behavior:'smooth',block:'start'})}});
+if(a.rasio)el('pmKarRasio').value=a.rasio;
+if(karakterAksi!=='pembuat'){el('pmKarSayaDetails').open=true;el('pmKarLanjutanDetails').open=true}
+renderKarakterTools()}});
 function ringkasanPembuatTeks(){return kategoriKarakterList().map(function(k){
 return k.label+': '+nilaiKategori(k)}).join('; ')}
 function renderKarakterTools(){var aksi=(karakterTools&&karakterTools.aksi)||[];
@@ -1684,14 +1709,14 @@ el('pmKarResolusi').disabled=!res.length;
 var a=aksiKarakterAktif();el('pmKarDropKedua').style.display=a.foto_kedua?'block':'none';
 el('pmKarLabelKedua').textContent=a.label_foto_kedua||'Foto kedua';
 el('pmKarAturanKedua').textContent='Wajib untuk '+a.label+': JPG/PNG/WEBP maks 20 MB.';
-renderKategoriKarakter();estimasiKarakter();}
+renderKategoriKarakter();aturTampilanKarakter();estimasiKarakter();}
 function renderKarakterList(){el('pmKarList').innerHTML=karakterCache.length?karakterCache.map(function(k){
 var visual=k.cover_url?'<img src="'+esc(k.cover_url)+'" alt="'+esc(k.nama)+'" loading="lazy">':'<span class="pm-kar-awal">'+esc((k.nama||'K').charAt(0).toUpperCase())+'</span>';
 return '<button type="button" class="pm-kar-card'+(k.id===karakterAktifId?' aktif':'')+'" data-kar-pilih="'+esc(k.id)+'">'+visual+'<div><b>'+esc(k.nama)+'</b><br><small>'+esc(k.peran||k.ciri||'Karakter tersimpan')+'<br>'+fmt(k.jumlah_aset||0)+' hasil · '+(k.punya_foto?'berfoto acuan':'prompt identitas')+'</small></div></button>'}).join('')
 :'<p class="pm-sub">Belum ada karakter. Upload foto atau isi identitas lalu Simpan Karakter.</p>';
 el('pmKarList').querySelectorAll('[data-kar-pilih]').forEach(function(b){b.onclick=function(){pilihKarakter(b.dataset.karPilih,true)}});}
 function renderKarakterDetail(){var k=karakterAktif();
-if(!k){el('pmKarDetailIsi').innerHTML='<p class="pm-sub">Simpan atau pilih karakter dulu. Di sini muncul character sheet, pose, ekspresi, outfit, latar, face/background/outfit/pose swap, model, dan estimasi kredit.</p>';
+if(!k){el('pmKarDetailIsi').innerHTML='<p class="pm-sub">Pilih karakter di Karakter Saya dulu untuk sheet, variasi, dan swap.</p>';
 el('pmKarHasil').innerHTML='<p class="pm-sub">Belum ada hasil karakter.</p>';estimasiKarakter();return}
 var visual=k.cover_url?'<img src="'+esc(k.cover_url)+'" alt="'+esc(k.nama)+'">':'<span class="pm-kar-detail-awal">'+esc((k.nama||'K').charAt(0).toUpperCase())+'</span>';
 el('pmKarDetailIsi').innerHTML='<div class="pm-kar-detail-head">'+visual+'<div><b style="font-size:1.15rem">'+esc(k.nama)+'</b><p class="pm-sub" style="margin:4px 0">'+esc(k.peran||'')+'</p><small style="color:#a89e8a">'+esc(k.ciri||k.prompt||'')+'</small><div class="pm-row" style="margin:10px 0 0"><button type="button" class="pm-btn2" id="pmKarHapus">Hapus karakter</button></div></div></div>';
