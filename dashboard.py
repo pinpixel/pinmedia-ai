@@ -56,7 +56,12 @@ WEB_PANEL = """
 .pm-segera .pm-ikon{font-size:2.2rem}
 .pm-hasil{border:1px dashed rgba(216,179,106,.45);border-radius:14px;padding:18px;text-align:center;min-height:90px;display:flex;align-items:center;justify-content:center}
 .pm-angka{font-family:Fraunces,Georgia,serif;font-size:1.7rem;color:#e6c887}
-@media(max-width:760px){.pm-layout{flex-direction:column}.pm-side{flex:none;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;max-height:none;border-right:0;border-bottom:1px solid rgba(216,179,106,.2)}.pm-side h5{display:none}.pm-menu{width:auto;white-space:nowrap}.pm-badge{display:none}}
+.pm-avatar{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#f0d9a8,#d8b36a);color:#241a08;font-weight:900;font-size:1.15rem}
+.pm-profil-card{display:flex;gap:12px;align-items:center}
+.pm-profil-card b{display:block;font-size:1.05rem}.pm-profil-card small{color:#cbbfa8;word-break:break-all}
+.pm-ikon-brand{width:30px;height:30px;object-fit:contain;border-radius:8px;background:#fff;padding:3px;box-sizing:border-box;vertical-align:middle;margin-right:8px}
+.pm-bottom{display:none}
+@media(max-width:760px){.pm-wrap{margin:24px 0 84px;border-radius:18px}.pm-top{padding:14px}.pm-saldo{font-size:.82rem}.pm-layout{flex-direction:column}.pm-side{display:none;flex:none;max-height:none;border-right:0;border-bottom:1px solid rgba(216,179,106,.2)}.pm-side.buka{display:flex}.pm-main{padding:18px 14px 28px;min-width:0}.pm-grid{grid-template-columns:1fr 1fr}.pm-bottom{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:80;gap:4px;padding:8px;border-radius:18px;background:rgba(23,19,14,.96);border:1px solid rgba(216,179,106,.4);box-shadow:0 18px 44px rgba(0,0,0,.55)}.pm-bottom button{flex:1;border:0;background:transparent;color:#e9dfca;font:inherit;font-size:.72rem;font-weight:800;padding:8px 2px;border-radius:12px;cursor:pointer}.pm-bottom button.aktif{background:linear-gradient(120deg,#e6c887,#d8b36a);color:#241a08}.pm-bottom span{display:block;font-size:1.15rem;margin-bottom:2px}}
 
 .pm-mode{display:none;gap:4px;background:rgba(216,179,106,.12);border:1px solid rgba(216,179,106,.35);border-radius:999px;padding:4px}
 .pm-mode button{border:0;background:transparent;color:#e9dfca;font:inherit;font-weight:800;padding:8px 16px;border-radius:999px;cursor:pointer}
@@ -71,7 +76,7 @@ WEB_PANEL = """
 .pm-tabs button{flex:1}
 .pm-profil{margin-top:auto;padding:14px 10px 4px;border-top:1px solid rgba(216,179,106,.2);color:#cbbfa8;font-size:.9rem;line-height:1.5}
 .pm-profil b{color:#f5efe4}
-@media(max-width:760px){.pm-profil{display:none}.pm-mode{order:3}}
+@media(max-width:760px){.pm-profil{display:block}.pm-mode{order:3}}
 </style>
 <div class="pm-top">
 <span class="pm-logo">P</span>
@@ -87,7 +92,7 @@ WEB_PANEL = """
 <p style="font-family:monospace;font-size:.66rem;letter-spacing:.26em;color:#e8d5ae;margin:0 0 8px">MASUK ATAU DAFTAR</p>
 <h3>Selamat datang di studio.</h3>
 <p class="pm-sub">Masuk pakai akun Google, atau kode OTP yang dikirim ke email kamu. Akun baru otomatis dibuat saat pertama masuk.</p>
-<a id="pmGoogle" class="pm-google" href="/auth/google" style="display:none"><span class="g">G</span> Lanjutkan dengan Google</a>
+<a id="pmGoogle" class="pm-google" href="/auth/google" style="display:none"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg> Lanjutkan dengan Google</a>
 <p id="pmGoogleOff" class="pm-sub" style="display:none">Login Google sedang disiapkan — pakai OTP email atau kode bot di bawah.</p>
 <div class="pm-divider">atau</div>
 <button id="pmOtpToggle" class="pm-btn2" style="width:100%">Pakai email / OTP</button>
@@ -147,6 +152,7 @@ WEB_PANEL = """
 <div class="pm-main">
 <div data-panel="dashboard">
 <h3>Dashboard</h3>
+<div class="pm-card pm-profil-card"><span class="pm-avatar" id="pmDashAvatar">P</span><span><b id="pmDashNama">Kreator PIN MEDIA</b><small id="pmDashEmail">Profil akun kamu</small></span><button class="pm-btn2" data-goto="afiliasi" style="margin-left:auto">Profil &amp; Poin</button></div>
 <p class="pm-sub">Selamat datang. Kredit khusus untuk generate, poin untuk referral &amp; kreator.</p>
 <div class="pm-grid">
 <div class="pm-card"><small>Saldo kredit</small><div class="pm-angka" id="pmDashKredit">-</div><small>1 kredit = Rp1</small></div>
@@ -260,6 +266,12 @@ Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1
 <div data-panel="devapi" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🔌</div><h3>Developer API</h3><p class="pm-sub">Segera hadir. Kunci API untuk developer belum dibuka; generate saat ini lewat web dan bot.</p></div></div>
 
 </div></div></div>
+<nav class="pm-bottom" id="pmBottom" aria-label="Menu bawah dashboard">
+<button type="button" data-bottom="dashboard" class="aktif"><span>🏠</span>Beranda</button>
+<button type="button" data-bottom="studio"><span>🎬</span>Studio</button>
+<button type="button" data-bottom="harga"><span>🏷</span>Harga</button>
+<button type="button" data-bottom="afiliasi"><span>👤</span>Profil</button>
+<button type="button" id="pmBottomMenu"><span>☰</span>Menu</button></nav>
 <div id="pmAdminConsole" style="display:none">
 <div class="pm-layout">
 <nav class="pm-side" aria-label="Menu admin">
@@ -285,9 +297,22 @@ function el(id){return document.getElementById(id)}
 function pesan(t){el('pmPesan').textContent=t||''}
 function fmt(n){return Number(n).toLocaleString('id-ID')}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ikonModel(nama){var n=String(nama||'').toLowerCase(),d='mullerai.id';
+if(n.indexOf('kling')>=0||n.indexOf('motion')>=0)d='klingai.com';
+else if(n.indexOf('wan')>=0||n.indexOf('happy')>=0)d='aliyun.com';
+else if(n.indexOf('veo')>=0||n.indexOf('omni')>=0||n.indexOf('lyria')>=0)d='deepmind.google';
+else if(n.indexOf('nano')>=0||n.indexOf('banana')>=0)d='gemini.google.com';
+else if(n.indexOf('seedance')>=0||n.indexOf('seedream')>=0)d='bytedance.com';
+else if(n.indexOf('suno')>=0)d='suno.com';
+else if(n.indexOf('grok')>=0)d='grok.com';
+else if(n.indexOf('gpt')>=0)d='openai.com';
+else if(n.indexOf('qwen')>=0)d='qwen.ai';
+return '<img class="pm-ikon-brand" alt="" loading="lazy" src="https://www.google.com/s2/favicons?domain='+d+'&sz=128" onerror="this.style.display=\'none\'">'}
 function buka(view){
 document.querySelectorAll('.pm-menu[data-view]').forEach(function(b){b.classList.toggle('aktif',b.dataset.view===view)});
 document.querySelectorAll('[data-panel]').forEach(function(p){p.style.display=p.dataset.panel===view?'block':'none'});
+document.querySelectorAll('[data-bottom]').forEach(function(b){b.classList.toggle('aktif',b.dataset.bottom===view)});
+document.querySelectorAll('#pmStudio .pm-side').forEach(function(x){x.classList.remove('buka')});
 if(view==='dashboard')muatDashboard();
 if(view==='riwayat')riwayat();
 if(view==='aset')muatAset();
@@ -296,6 +321,8 @@ if(view==='harga')muatHarga();
 }
 document.querySelectorAll('.pm-menu[data-view]').forEach(function(b){b.onclick=function(){buka(b.dataset.view)}});
 document.querySelectorAll('[data-goto]').forEach(function(b){b.onclick=function(){buka(b.dataset.goto)}});
+document.querySelectorAll('[data-bottom]').forEach(function(b){b.onclick=function(){buka(b.dataset.bottom);el('studio-web').scrollIntoView({behavior:'smooth'})}});
+el('pmBottomMenu').onclick=function(){var side=document.querySelector('#pmStudio .pm-side');side.classList.toggle('buka');side.scrollIntoView({behavior:'smooth',block:'start'})};
 function keStudio(prompt,jenis){
 el('pmPrompt').value=prompt;
 var cocok=modelsWeb.filter(function(m){return m.jenis===jenis})[0]||modelsWeb[0];
@@ -308,12 +335,15 @@ async function muat(){try{var r=await fetch('/api/web/me');if(!r.ok)return;var d
 el('pmLogin').style.display='none';el('pmStudio').style.display='block';
 el('pmProfilNama').textContent=d.nama||'Kreator PIN MEDIA';
 el('pmProfilEmail').textContent=d.email||'';
+el('pmDashNama').textContent=d.nama||'Kreator PIN MEDIA';
+el('pmDashEmail').textContent=d.email||'Profil akun kamu';
+el('pmDashAvatar').textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();
 if(d.is_admin)el('pmModeSwitch').style.display='flex';
 try{var pp=sessionStorage.getItem('pm_prompt');if(pp){el('pmPrompt').value=pp;sessionStorage.removeItem('pm_prompt');}}catch(e){}
 el('pmSaldo').textContent=fmt(d.saldo);el('pmPoin').textContent=fmt(d.poin||0);
 el('pmDashKredit').textContent=fmt(d.saldo);el('pmDashPoin').textContent=fmt(d.poin||0);
 var m=await (await fetch('/api/web/models')).json();modelsWeb=m.models;
-el('pmModels').innerHTML=m.models.map(function(x,i){return '<button data-k="'+esc(x.key)+'" data-h="'+x.harga+'" class="pmModel pm-model'+(i===0?' pilih':'')+'"><b>'+esc(x.nama)+'</b><br><small>'+esc(x.jenis)+' · '+fmt(x.harga)+' kredit</small></button>'}).join('');
+el('pmModels').innerHTML=m.models.map(function(x,i){return '<button data-k="'+esc(x.key)+'" data-h="'+x.harga+'" class="pmModel pm-model'+(i===0?' pilih':'')+'">'+ikonModel(x.nama)+'<b>'+esc(x.nama)+'</b><br><small>'+esc(x.jenis)+' · '+fmt(x.harga)+' kredit</small></button>'}).join('');
 if(m.models.length){modelPilih=m.models[0].key;hargaPilih=m.models[0].harga;el('pmBiaya').textContent='Biaya '+fmt(hargaPilih)+' kredit';}
 document.querySelectorAll('.pmModel').forEach(function(b){b.onclick=function(){modelPilih=b.dataset.k;hargaPilih=+b.dataset.h;
 document.querySelectorAll('.pmModel').forEach(function(x){x.classList.remove('pilih')});b.classList.add('pilih');
@@ -331,7 +361,7 @@ el('pmRiwayat').innerHTML=orders.length?orders.map(barisOrder).join(''):'Belum a
 async function muatAset(){var orders=(await ambilOrders()).filter(function(o){return o.status==='succeeded'&&o.url});
 el('pmAset').innerHTML=orders.length?orders.map(function(o){return '<div class="pm-card"><b>'+esc(o.model)+'</b> · '+fmt(o.harga)+' kredit<br><a class="pm-link" href="'+esc(o.url)+'" target="_blank" rel="noopener">Buka / unduh hasil</a></div>'}).join(''):'Belum ada aset. Generate pertamamu di Studio Kreasi.';}
 async function muatHarga(){try{var d=await (await fetch('/api/web/catalog')).json();
-el('pmHarga').innerHTML='<p class="pm-sub">Standar ×1,40 · Premium ×1,30 dari biaya Muller, diperbarui otomatis.</p>'+d.models.map(function(x){return '<p class="pm-baris">'+(x.jenis==='gambar'?'🖼':'🎬')+' '+esc(x.nama)+(x.durasi?' · '+x.durasi+' detik':'')+' — <b>'+fmt(x.harga)+' kredit</b> · '+esc(x.tier||'standar')+(x.web?' · <span style="color:#e6c887">bisa di web</span>':' · lewat bot')+'</p>'}).join('');
+el('pmHarga').innerHTML='<p class="pm-sub">Standar ×1,40 · Premium ×1,30 dari biaya Muller, diperbarui otomatis.</p>'+d.models.map(function(x){return '<p class="pm-baris">'+ikonModel(x.nama)+esc(x.nama)+(x.durasi?' · '+x.durasi+' detik':'')+' — <b>'+fmt(x.harga)+' kredit</b> · '+esc(x.tier||'standar')+(x.web?' · <span style="color:#e6c887">bisa di web</span>':' · lewat bot')+'</p>'}).join('');
 }catch(e){el('pmHarga').textContent='Katalog gagal dimuat.'}}
 async function muatPoin(){var d=await (await fetch('/api/web/points')).json();
 el('pmPoinSaldo').textContent=fmt(d.poin);el('pmPoinKredit').textContent=fmt(d.saldo);

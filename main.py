@@ -1794,6 +1794,7 @@ section{padding:52px 0 8px;scroll-margin-top:84px}
 .model-card:hover{border-color:rgba(230,200,135,.55);transform:translateY(-2px)}
 .model-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .badge-brand{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:14px;font-family:Fraunces,Georgia,serif;font-weight:700;font-size:1.05rem;color:#241a08;background:linear-gradient(145deg,#f0d9a8,var(--gold) 50%,var(--gold-deep));box-shadow:0 6px 18px rgba(230,200,135,.25)}
+.badge-brand img{width:34px;height:34px;object-fit:contain;border-radius:9px;background:#fff;padding:3px;box-sizing:border-box}
 .badge-brand.alt{background:linear-gradient(145deg,#3a2f1d,#241c11);color:var(--gold);border:1px solid rgba(216,179,106,.45);box-shadow:none}
 .model-top .kat{margin-left:auto;font-size:.64rem;font-weight:800;letter-spacing:.14em;color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:rgba(230,200,135,.08);white-space:nowrap}
 .model-card h3{font-size:1.08rem;margin-bottom:6px}
@@ -2140,22 +2141,24 @@ header{position:sticky;top:0;z-index:50;background:rgba(10,9,7,.88);backdrop-fil
   // Katalog kartu model: harga per model tidak ditampilkan di landing,
   // harga terlihat di Studio sebelum generate (pola studio AI).
   var KURASI=[
-    {brand:'KLING',mono:'K',nama:'Kling 4.0',kat:'VIDEO',desc:'Video premium paling sinematik untuk iklan dan film pendek.'},
-    {brand:'KLING',mono:'K',nama:'Kling 3.0',kat:'VIDEO',desc:'Gerakan halus dan detail tajam untuk konten berkualitas tinggi.'},
-    {brand:'OMNI FLASH',mono:'O',nama:'Omni Flash',kat:'VIDEO',desc:'Video cepat dan hemat untuk konten harian media sosial.'},
-    {brand:'SEEDANCE',mono:'S',nama:'Seedance 2.5',kat:'VIDEO',desc:'Video ekspresif dengan konsistensi karakter yang kuat.'},
-    {brand:'WAN',mono:'W',nama:'Wan 3.0',kat:'VIDEO',desc:'Video kreatif serbaguna untuk eksperimen gaya visual.'},
-    {brand:'VEO',mono:'V',nama:'Veo 3.1 Lite',kat:'VIDEO',desc:'Video ringan dari Google untuk ide cepat yang tetap rapi.'},
-    {brand:'GROK',mono:'G',nama:'Grok Video',kat:'VIDEO',desc:'Video berani dan dinamis untuk konten yang mencuri perhatian.'},
-    {brand:'MOTION CONTROL',mono:'M',nama:'MC Kling 3.0 Pro',kat:'MOTION',desc:'Gerakkan karakter mengikuti referensi, wajah tetap konsisten.'},
-    {brand:'NANO BANANA',mono:'N',nama:'Nano Banana Pro',kat:'GAMBAR',desc:'Gambar premium detail tinggi untuk poster dan thumbnail.'},
-    {brand:'GPT IMAGE',mono:'G',nama:'GPT Image',kat:'GAMBAR',desc:'Gambar akurat mengikuti instruksi, enak untuk desain dan feed.'},
-    {brand:'SEEDREAM',mono:'S',nama:'Seedream 5.5',kat:'GAMBAR',desc:'Gambar artistik dengan warna kaya untuk karya visual.'},
-    {brand:'NANO BANANA',mono:'N',nama:'Gambar AI Ekonomis',kat:'GAMBAR',desc:'Pilihan paling hemat untuk mulai berkarya setiap hari.'}
+    {brand:'KLING',icon:'klingai.com',mono:'K',nama:'Kling 4.0',kat:'VIDEO',desc:'Video premium paling sinematik untuk iklan dan film pendek.'},
+    {brand:'KLING',icon:'klingai.com',mono:'K',nama:'Kling 3.0',kat:'VIDEO',desc:'Gerakan halus dan detail tajam untuk konten berkualitas tinggi.'},
+    {brand:'OMNI FLASH',icon:'deepmind.google',mono:'O',nama:'Omni Flash',kat:'VIDEO',desc:'Video cepat dan hemat untuk konten harian media sosial.'},
+    {brand:'SEEDANCE',icon:'bytedance.com',mono:'S',nama:'Seedance 2.5',kat:'VIDEO',desc:'Video ekspresif dengan konsistensi karakter yang kuat.'},
+    {brand:'WAN',icon:'aliyun.com',mono:'W',nama:'Wan 3.0',kat:'VIDEO',desc:'Video kreatif serbaguna untuk eksperimen gaya visual.'},
+    {brand:'VEO',icon:'deepmind.google',mono:'V',nama:'Veo 3.1 Lite',kat:'VIDEO',desc:'Video ringan dari Google untuk ide cepat yang tetap rapi.'},
+    {brand:'GROK',icon:'grok.com',mono:'G',nama:'Grok Video',kat:'VIDEO',desc:'Video berani dan dinamis untuk konten yang mencuri perhatian.'},
+    {brand:'MOTION CONTROL',icon:'klingai.com',mono:'M',nama:'MC Kling 3.0 Pro',kat:'MOTION',desc:'Gerakkan karakter mengikuti referensi, wajah tetap konsisten.'},
+    {brand:'NANO BANANA',icon:'gemini.google.com',mono:'N',nama:'Nano Banana Pro',kat:'GAMBAR',desc:'Gambar premium detail tinggi untuk poster dan thumbnail.'},
+    {brand:'GPT IMAGE',icon:'openai.com',mono:'G',nama:'GPT Image',kat:'GAMBAR',desc:'Gambar akurat mengikuti instruksi, enak untuk desain dan feed.'},
+    {brand:'SEEDREAM',icon:'bytedance.com',mono:'S',nama:'Seedream 5.5',kat:'GAMBAR',desc:'Gambar artistik dengan warna kaya untuk karya visual.'},
+    {brand:'NANO BANANA',icon:'gemini.google.com',mono:'N',nama:'Gambar AI Ekonomis',kat:'GAMBAR',desc:'Pilihan paling hemat untuk mulai berkarya setiap hari.'},
+    {brand:'SUNO',icon:'suno.com',mono:'S',nama:'Suno AI Music',kat:'MUSIK',desc:'Lagu lengkap dari teks untuk konten, iklan, dan backsound.'},
+    {brand:'LYRIA',icon:'deepmind.google',mono:'L',nama:'Lyria Music',kat:'MUSIK',desc:'Musik AI dari Google untuk video dan konten kreator.'}
   ];
   document.getElementById('katalogModel').innerHTML=KURASI.map(function(m,i){
     return '<article class="model-card"><div class="model-top">'
-      +'<span class="badge-brand'+(i%2?' alt':'')+'" aria-hidden="true">'+m.mono+'</span>'
+      +'<span class="badge-brand'+(i%2?' alt':'')+'"><img alt="Ikon '+m.brand+'" loading="lazy" src="https://www.google.com/s2/favicons?domain='+m.icon+'&sz=128" onerror="this.outerHTML=\''+m.mono+'\'"></span>'
       +'<span class="kat">'+m.kat+'</span></div>'
       +'<p class="brand-name">'+m.brand+'</p><h3>'+m.nama+'</h3><p>'+m.desc+'</p>'
       +'<p class="model-note">Harga terlihat di <b>Studio</b> sebelum generate</p></article>';
