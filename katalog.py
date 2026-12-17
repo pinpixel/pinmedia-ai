@@ -77,6 +77,57 @@ PENAWARAN = {
  "g_upscale_ultra": ("upscale-pro-ultra", "gambar", 0, 810),
  "a_lyria_clip": ("lyria-clip-30s-r6", "musik", 30, 950),
  "a_lyria35": ("lyria-3-5-music-r6", "musik", 150, 1200),
+ # Tambahan 17 Des 2026 malam: semua slug lain yang statusnya
+ # "available" di GET /api/open/v1/models + punya baris harga
+ # available di /pricing (cek langsung endpoint publik).
+ # Biaya awal = varian available termurah, durasi = durasi varian
+ # itu. Yang TIDAK dimasukkan: model per-detik video acuan
+ # (genjutsu-v16, genjutsu-lite-v16, dan motion bermerek supplier)
+ # karena total biaya bergantung panjang video acuan sehingga
+ # harga jual tidak bisa dikunci sebelum generate; Suno & Qwen
+ # Voice Clone tidak ada slug-nya di endpoint (tidak dikarang).
+ "m_agnes": ("agnes-video-2-5", "video", 5, 1875),
+ "m_grok15v": ("grok-1-5-video", "video", 10, 2590),
+ "m_groklower": ("grok-lower-v6", "video", 10, 3150),
+ "m_happyhorse": ("happyhorse-1-1", "video", 5, 5396),
+ "m_happywan": ("happywan-45s-v15", "video", 5, 1500),
+ "m_happywanp": ("happywan-prime-45s-v15", "video", 5, 1840),
+ "m_mc26pro30": ("kling-2-6-pro-30s-v5", "video", 30, 3000),
+ "m_kling3tv16": ("kling-3-0-turbo-v16", "video", 5, 3385),
+ "m_kling3v16": ("kling-3-0-v16", "video", 5, 3950),
+ "m_kling4r2v": ("kling-4-r2v-15s-v5", "video", 15, 6750),
+ "m_magi2": ("magi-2", "video", 5, 9173),
+ "m_mc26stdr3": ("mc-kling-2-6-standard-r3", "video", 30, 12800),
+ "m_mc26pror3": ("mc-kling-2-6-pro-r3", "video", 30, 20500),
+ "m_minimaxh3": ("minimax-h3-video", "video", 5, 1375),
+ "m_omniext": ("omni-flash-extend-v3", "video", 10, 500),
+ "m_omniext15": ("omni-flash-extend-15-detik-v3", "video", 15, 500),
+ "m_omniv7": ("omni-flash-v7", "video", 10, 400),
+ "m_pixverse": ("pixverse-v7-30s-v15", "video", 5, 1500),
+ "m_seedminiv16": ("seedance-2-0-mini-v16", "video", 5, 1130),
+ "m_seed2515": ("seedance-2-5-15s-v5", "video", 15, 6000),
+ "m_seed2530": ("seedance-2-5-30s-v15", "video", 5, 3110),
+ "m_seed25draft": ("seedance-2-5-draft-v16", "video", 5, 1500),
+ "m_seed25flash": ("seedance-2-5-flash-30s-v15", "video", 5, 1610),
+ "m_wan15v15": ("wan-3-0-15s-v15", "video", 5, 4030),
+ "m_wan30v8": ("wan-3-0-30s-v8", "video", 5, 7300),
+ "m_wanmax": ("wan-3-0-max-r5", "video", 5, 3250),
+ "m_wanprime15": ("wan-3-0-prime-15s-v15", "video", 5, 7250),
+ "m_wanprime30": ("wan-3-0-prime-30s-v8", "video", 30, 6750),
+ "m_wan720p30": ("wan-3-720p-30s-v5", "video", 30, 8250),
+ "g_faceswap": ("face-swap", "gambar", 0, 200),
+ "g_gpt25f": ("gpt-image-2-5-flare", "gambar", 0, 1500),
+ "g_gpt25fv17": ("gpt-image-2-5-flare-v17", "gambar", 0, 150),
+ "g_gpt25s": ("gpt-image-2-5-sunburst", "gambar", 0, 1500),
+ "g_gpt25sv17": ("gpt-image-2-5-sunburst-v17", "gambar", 0, 150),
+ "g_gpt26fv15": ("gpt-image-2-6-flare-v15", "gambar", 0, 810),
+ "g_gpt26s": ("gpt-image-2-6-sunburst", "gambar", 0, 216),
+ "g_gpt26sv15": ("gpt-image-2-6-sunburst-v15", "gambar", 0, 810),
+ "g_gpt2v17": ("gpt-image-2-v17", "gambar", 0, 150),
+ "g_grokimg2": ("grok-image-2", "gambar", 0, 425),
+ "g_nb3v15": ("nano-banana-3-v15", "gambar", 0, 570),
+ "g_sd45": ("seedream-4-5", "gambar", 0, 650),
+ "g_sd50lite": ("seedream-5-lite", "gambar", 0, 550),
  "f_multi": ("muse", "video", 10, 300),
  "f_ref": ("omni-flash", "video", 10, 400),
  "f_transform": ("nano-banana-3-v17", "gambar", 0, 150),
@@ -91,6 +142,9 @@ PENAWARAN = {
 PREMIUM = {
     "m_kling25", "m_kling3", "m_kling3t", "m_seed25", "m_kling4",
     "m_veolite", "m_kling21", "m_kling4v5", "g_nbp",
+    "m_happyhorse", "m_kling3tv16", "m_kling3v16", "m_kling4r2v",
+    "m_magi2", "m_mc26stdr3", "m_mc26pror3", "m_seed2515",
+    "m_seed2530", "m_wanmax",
 }
 
 
@@ -124,6 +178,38 @@ NAMA_TAMPIL = {
  "g_upscale": "Upscale HD Cepat", "g_upscale_face": "Upscale HD Wajah",
  "g_upscale_pro": "Upscale Pro High", "g_upscale_ultra": "Upscale Pro Ultra",
  "a_lyria_clip": "Lyria Clip 30 Detik", "a_lyria35": "Lyria 3.5 Music",
+ "m_agnes": "Agnes Video 2.5", "m_grok15v": "Grok 1.5 Video",
+ "m_groklower": "Grok Lower Video", "m_happyhorse": "HappyHorse 1.1",
+ "m_happywan": "HappyWan 45 Detik",
+ "m_happywanp": "HappyWan Prime 45 Detik",
+ "m_mc26pro30": "Motion Control Kling 2.6 Pro 30 Detik",
+ "m_kling3tv16": "Kling 3.0 Turbo V16", "m_kling3v16": "Kling 3.0 V16",
+ "m_kling4r2v": "Kling 4 R2V 15 Detik", "m_magi2": "MAGI-2",
+ "m_mc26stdr3": "Motion Control Kling 2.6 Standard Ori",
+ "m_mc26pror3": "Motion Control Kling 2.6 Pro Ori",
+ "m_minimaxh3": "Minimax H3 Video",
+ "m_omniext": "Omni Flash Extend",
+ "m_omniext15": "Omni Flash Extend 15 Detik",
+ "m_omniv7": "Omni Flash V7", "m_pixverse": "PixVerse V7 30 Detik",
+ "m_seedminiv16": "Seedance 2.0 Mini V16",
+ "m_seed2515": "Seedance 2.5 15 Detik",
+ "m_seed2530": "Seedance 2.5 30 Detik",
+ "m_seed25draft": "Seedance 2.5 Draft",
+ "m_seed25flash": "Seedance 2.5 Flash 30 Detik",
+ "m_wan15v15": "Wan 3.0 15 Detik", "m_wan30v8": "Wan 3.0 30 Detik",
+ "m_wanmax": "Wan 3.0 Max", "m_wanprime15": "Wan 3.0 Prime 15 Detik",
+ "m_wanprime30": "Wan 3.0 Prime 30 Detik",
+ "m_wan720p30": "Wan 3 720p 30 Detik",
+ "g_faceswap": "Face Swap", "g_gpt25f": "GPT Image 2.5 Flare",
+ "g_gpt25fv17": "GPT Image 2.5 Flare Hemat",
+ "g_gpt25s": "GPT Image 2.5 Sunburst",
+ "g_gpt25sv17": "GPT Image 2.5 Sunburst Hemat",
+ "g_gpt26fv15": "GPT Image 2.6 Flare V15",
+ "g_gpt26s": "GPT Image 2.6 Sunburst",
+ "g_gpt26sv15": "GPT Image 2.6 Sunburst V15",
+ "g_gpt2v17": "GPT Image 2 Hemat", "g_grokimg2": "Grok Image 2.0",
+ "g_nb3v15": "Nano Banana 3 V15", "g_sd45": "Seedream 4.5",
+ "g_sd50lite": "Seedream 5.0 Lite",
  "f_multi": "Multi Foto ke Video", "f_ref": "Video Referensi",
  "f_transform": "Transformasi Foto", "f_model": "Foto Model AI",
  "f_voice": "Studio Suara", "f_sharpen": "Video Upscaler",
@@ -385,6 +471,34 @@ def metadata(kunci):
     if data:
         return data
     _model, jenis, _harga, _durasi = MODELS[kunci]
+    # Cadangan sebelum metadata supplier tersinkron untuk model
+    # yang aturan medianya menyimpang dari pola umum jenisnya
+    # (sesuai GET /models 17 Des 2026).
+    if kunci == "g_faceswap":
+        return {"deskripsi": "", "aspek": [], "resolusi": [],
+                "modes": [{"mode": "default", "label": "Ganti wajah",
+                           "prompt": "optional",
+                           "images": {"min": 2, "max": 2}}],
+                "status": "available"}
+    if kunci in ("m_omniext", "m_omniext15"):
+        return {"deskripsi": "", "aspek": ["9:16", "16:9"],
+                "resolusi": [],
+                "modes": [{"mode": "default",
+                           "label": "Perpanjang video acuan",
+                           "prompt": "optional",
+                           "images": {"min": 0, "max": 1},
+                           "video": {"required": True,
+                                     "max_seconds": 180}}],
+                "status": "available"}
+    if kunci in ("m_minimaxh3", "m_seed2515", "m_kling4r2v"):
+        return {"deskripsi": "", "aspek": ["9:16", "16:9", "1:1"],
+                "resolusi": [],
+                "modes": [{"mode": "default" if kunci != "m_kling4r2v"
+                           else "r2v",
+                           "label": "Foto acuan ke video",
+                           "prompt": "optional",
+                           "images": {"min": 1, "max": 3}}],
+                "status": "available"}
     motion = kunci.startswith("m_mc") or kunci == "m_wanmotion"
     if motion:
         modes = [{"mode": "default", "label": "Foto karakter + video gerakan",
@@ -481,7 +595,14 @@ def sinkron(paksa=False, setujui_besar=False):
     Perubahan biaya >20% ditahan kecuali setujui_besar.
     """
     global _terakhir_sinkron
-    if not paksa and time.time() - _terakhir_sinkron < TTL:
+    # Model baru di PENAWARAN yang belum punya metadata/varian di
+    # cache memaksa sinkron sekarang, tidak menunggu TTL habis,
+    # agar mode & aturan medianya benar sejak deploy pertama.
+    with _KUNCI:
+        belum_lengkap = any(k not in _metadata or k not in _varian
+                            for k in PENAWARAN if not k.startswith("f_"))
+    if not paksa and not belum_lengkap \
+            and time.time() - _terakhir_sinkron < TTL:
         return {"status": "cache", "berubah": {}, "tertahan": dict(_tertahan)}
     try:
         req = urllib.request.Request(

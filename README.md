@@ -168,9 +168,14 @@ Cek tabel harga: `python3 katalog.py --cek`.
   (`/api/v1/models|balance|generate|status`, OpenAPI, kunci hash),
   invoice manual top up/paket + persetujuan admin, storage salinan
   hasil dengan kuota Basic 1 GB/Standar 5 GB/Pro 20 GB/Ultra 50 GB.
-- Katalog web 39 model: tambahan Lyria Clip 30 Detik, Lyria 3.5
-  Music, dan 4 Upscale gambar. Harga jual tetap standar x1,40 /
-  premium x1,30; nama/biaya supplier tidak tampil ke pengguna.
+- Katalog web 81 model (26 gambar / 44 video / 9 motion / 2 musik,
+  350 varian): semua slug supplier yang statusnya available di
+  endpoint publik models+pricing, kecuali 3 model per-detik video
+  acuan (total biaya bergantung panjang video acuan, harga jual
+  tidak bisa dikunci; termasuk motion bermerek supplier). Suno &
+  Qwen Voice Clone tidak ada slug-nya di endpoint, tidak dikarang.
+  Harga jual tetap standar x1,40 / premium x1,30; nama/biaya
+  supplier tidak tampil ke pengguna.
 - Jujur belum aktif: QRIS otomatis, auto-post TikTok/Instagram/
   YouTube (butuh OAuth/API resmi), API Kalodata (butuh kredensial/
   dokumen resmi; jalur aktif impor CSV), marketplace Dibeli.
@@ -204,7 +209,7 @@ Cek tabel harga: `python3 katalog.py --cek`.
 
 ## Studio Kreasi ala video studio (belum deploy)
 - Tata letak satu kolom: tab **Gambar / Video / Motion / Audio**
-  dengan jumlah model katalog nyata (saat ini 13/18/6/2 = 39),
+  dengan jumlah model katalog nyata (saat ini 26/44/9/2 = 81),
   tombol **Model AI** membuka popup pilihan model kelas
   **Ekonomis** (standar x1,40) / **Premium** (x1,30) + cari model,
   ikon brand asli, harga mulai, tanda model terpilih.
