@@ -71,6 +71,11 @@ def migrasi(c):
         id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER, jumlah_rp INTEGER,
         status TEXT DEFAULT 'paid', ref TEXT UNIQUE, pengajak INTEGER,
         poin_referral INTEGER DEFAULT 0, ts INTEGER)""")
+    # Kredit yang benar-benar diberikan bisa lebih besar dari rupiah
+    # pada paket berbonus; refund harus menarik angka ini, bukan
+    # hanya jumlah_rp. Baris lama diisi 1:1.
+    _tambah_kolom(c, "topup", "kredit", "INTEGER")
+    c.execute("UPDATE topup SET kredit=jumlah_rp WHERE kredit IS NULL")
     c.execute("""CREATE TABLE IF NOT EXISTS pencairan(
         id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER, jumlah INTEGER,
         status TEXT DEFAULT 'menunggu', ref TEXT UNIQUE, ts INTEGER,
@@ -290,39 +295,66 @@ def order_kedaluwarsa(order, kini=None):
 
 # ---------- Top up + referral + clawback ----------
 
+def _catat_topup_kredit_tx(c, uid, jumlah_rp, kredit, ref, ket="topup"):
+    """Catat top up di dalam transaksi pemanggil (tanpa BEGIN/COMMIT).
+
+    Dipakai aktivasi invoice agar status invoice, kredit, bonus paket,
+    dan poin referral berubah atomik dalam satu transaksi. Idempotent
+    per ref topup. Return ringkasan atau None bila ref sudah tercatat.
+    """
+    migrasi(c)
+    if (not isinstance(jumlah_rp, int) or isinstance(jumlah_rp, bool)
+            or jumlah_rp <= 0 or not isinstance(kredit, int)
+            or isinstance(kredit, bool) or kredit <= 0):
+        raise ValueError("jumlah_rp dan kredit top up harus bilangan positif")
+    if c.execute("SELECT 1 FROM topup WHERE ref=?", (ref,)).fetchone():
+        return None
+    poin_ref = jumlah_rp * POIN_REFERRAL_PERSEN // 100
+    _pastikan_user(c, uid)
+    row = c.execute("SELECT pengajak FROM users WHERE id=?", (uid,)).fetchone()
+    pengajak = row[0] if row else None
+    if pengajak == uid:
+        pengajak = None
+    c.execute("UPDATE users SET kredit=kredit+? WHERE id=?", (kredit, uid))
+    _ledger_kredit(c, uid, kredit, ket, f"topup:{ref}")
+    if pengajak and poin_ref:
+        _pastikan_user(c, pengajak)
+        c.execute("UPDATE users SET poin=poin+?, komisi=komisi+? WHERE id=?",
+                  (poin_ref, poin_ref, pengajak))
+        _ledger_poin(c, pengajak, poin_ref,
+                     f"poin referral 10% top up rujukan Rp{jumlah_rp:,}".replace(",", "."),
+                     f"referral:{ref}")
+    else:
+        poin_ref = 0
+    c.execute("""INSERT INTO topup(user,jumlah_rp,kredit,status,ref,pengajak,
+                                   poin_referral,ts)
+                 VALUES(?,?,?,'paid',?,?,?,?)""",
+              (uid, jumlah_rp, kredit, ref, pengajak, poin_ref,
+               int(time.time())))
+    return {"user": uid, "jumlah_rp": jumlah_rp, "kredit": kredit,
+            "pengajak": pengajak, "poin_referral": poin_ref}
+
+
+def catat_topup_kredit(c, uid, jumlah_rp, kredit, ref, ket="topup"):
+    """Top up/paket terbayar: kredit dapat berbonus, referral 10% dari
+    rupiah yang dibayar. Idempotent per ref."""
+    if (not isinstance(jumlah_rp, int) or isinstance(jumlah_rp, bool)
+            or jumlah_rp <= 0 or not isinstance(kredit, int)
+            or isinstance(kredit, bool) or kredit <= 0):
+        return None
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        hasil = _catat_topup_kredit_tx(c, uid, jumlah_rp, kredit, ref, ket)
+        c.execute("COMMIT")
+        return hasil
+    except Exception:
+        c.execute("ROLLBACK"); raise
+
+
 def catat_topup(c, uid, jumlah_rp, ref, ket="topup"):
     """Top up terbayar: kredit masuk 1:1, pengajak dapat poin 10%.
     Idempotent per ref. Return dict ringkasan atau None bila ref lama."""
-    if not isinstance(jumlah_rp, int) or isinstance(jumlah_rp, bool) or jumlah_rp <= 0:
-        return None
-    poin_ref = jumlah_rp * POIN_REFERRAL_PERSEN // 100
-    c.execute("BEGIN IMMEDIATE")
-    try:
-        if c.execute("SELECT 1 FROM topup WHERE ref=?", (ref,)).fetchone():
-            c.execute("COMMIT"); return None
-        _pastikan_user(c, uid)
-        pengajak = c.execute("SELECT pengajak FROM users WHERE id=?", (uid,)).fetchone()[0]
-        if pengajak == uid:
-            pengajak = None
-        c.execute("UPDATE users SET kredit=kredit+? WHERE id=?", (jumlah_rp, uid))
-        _ledger_kredit(c, uid, jumlah_rp, ket, f"topup:{ref}")
-        if pengajak and poin_ref:
-            _pastikan_user(c, pengajak)
-            c.execute("UPDATE users SET poin=poin+?, komisi=komisi+? WHERE id=?",
-                      (poin_ref, poin_ref, pengajak))
-            _ledger_poin(c, pengajak, poin_ref,
-                         f"poin referral 10% top up rujukan Rp{jumlah_rp:,}".replace(",", "."),
-                         f"referral:{ref}")
-        else:
-            poin_ref = 0
-        c.execute("""INSERT INTO topup(user,jumlah_rp,status,ref,pengajak,poin_referral,ts)
-                     VALUES(?,?,'paid',?,?,?,?)""",
-                  (uid, jumlah_rp, ref, pengajak, poin_ref, int(time.time())))
-        c.execute("COMMIT")
-        return {"user": uid, "jumlah_rp": jumlah_rp,
-                "pengajak": pengajak, "poin_referral": poin_ref}
-    except Exception:
-        c.execute("ROLLBACK"); raise
+    return catat_topup_kredit(c, uid, jumlah_rp, jumlah_rp, ref, ket)
 
 
 def refund_topup(c, ref):
@@ -330,15 +362,17 @@ def refund_topup(c, ref):
     Tepat sekali lewat transisi paid -> refunded."""
     c.execute("BEGIN IMMEDIATE")
     try:
-        row = c.execute("SELECT user,jumlah_rp,pengajak,poin_referral FROM topup "
+        migrasi(c)
+        row = c.execute("SELECT user,jumlah_rp,COALESCE(kredit,jumlah_rp),"
+                        "pengajak,poin_referral FROM topup "
                         "WHERE ref=? AND status='paid'", (ref,)).fetchone()
         if not row:
             c.execute("COMMIT"); return False
-        uid, jumlah_rp, pengajak, poin_ref = row
+        uid, jumlah_rp, kredit, pengajak, poin_ref = row
         c.execute("UPDATE topup SET status='refunded' WHERE ref=?", (ref,))
         _pastikan_user(c, uid)
-        c.execute("UPDATE users SET kredit=kredit-? WHERE id=?", (jumlah_rp, uid))
-        _ledger_kredit(c, uid, -jumlah_rp, "refund top up", f"topup-refund:{ref}")
+        c.execute("UPDATE users SET kredit=kredit-? WHERE id=?", (kredit, uid))
+        _ledger_kredit(c, uid, -kredit, "refund top up", f"topup-refund:{ref}")
         if pengajak and poin_ref:
             _pastikan_user(c, pengajak)
             c.execute("UPDATE users SET poin=poin-?, komisi=komisi-? WHERE id=?",

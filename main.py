@@ -271,20 +271,187 @@ def layar_riwayat_poin(chat, uid):
     kirim(chat, "\n————————————\n".join(baris),
           [[("⬅️ Kembali", "poin")], [("⬅️ Menu Utama", "menu")]])
 
-def layar_topup(chat, uid):
-    if pembayaran.aktif():
-        tombol = [[(f"Rp{_rp(n)} — {_rp(n)} kredit", f"tu_{n}")]
-                  for n in pembayaran.NOMINAL_PILIHAN]
-        tombol.append([("⬅️ Menu Utama", "menu")])
-        kirim(chat, f"⚡ TOP UP QRIS\n💰 Saldo: {_rp(saldo(uid))} kredit\n"
-                    "1 kredit = Rp1. Pilih nominal, bayar QRIS, kredit "
-                    "masuk otomatis setelah pembayaran terkonfirmasi.",
-              tombol)
+def _identitas_pembeli(uid, nama_telegram=""):
+    email, nama = "", nama_telegram or ""
+    try:
+        c = _web_db(db())
+        row = c.execute(
+            "SELECT email,nama FROM web_accounts WHERE uid=? "
+            "ORDER BY id LIMIT 1", (uid,)).fetchone()
+        if row:
+            email, nama = row[0] or "", row[1] or nama
+        telepon = fitur.telepon_tersimpan(c, uid)
+    except Exception:
+        telepon = ""
+    return {"email": email, "nama": nama or "Pengguna PIN MEDIA",
+            "telepon": telepon}
+
+
+def _tombol_invoice_bot(hasil):
+    tombol = []
+    if hasil.get("payment_url"):
+        tombol.append([("💳 Bayar QRIS", hasil["payment_url"])])
+    if hasil.get("ref") and hasil.get("status") in (
+            "menunggu", "perlu_cek", "kedaluwarsa"):
+        tombol.append([("🔎 Cek Status Pembayaran",
+                        "qris_cek_" + hasil["ref"])])
+    if hasil.get("whatsapp_admin"):
+        tombol.append([("💬 Konfirmasi Admin", hasil["whatsapp_admin"])])
+    tombol.append([("🧾 Invoice Manual", "topup_manual"),
+                   ("⬅️ Menu Utama", "menu")])
+    return tombol
+
+
+def _kirim_invoice_qris_bot(chat, uid, hasil):
+    if hasil.get("status") == "lunas":
+        kirim(chat, f"✅ Pembayaran {hasil.get('ref')} lunas. "
+                    f"Saldo sekarang {_rp(saldo(uid))} kredit.",
+              [[("⬅️ Menu Utama", "menu")]])
+        return
+    if hasil.get("status") not in ("menunggu", "perlu_cek"):
+        kirim(chat, "⚡ " + (hasil.get("error")
+                             or "Invoice QRIS belum bisa dibuat.")
+              + "\nInvoice manual tetap tersedia.",
+              [[("🧾 Invoice Manual", "topup_manual")],
+               [("⬅️ Menu Utama", "menu")]])
+        return
+    expiry = ""
+    if hasil.get("kedaluwarsa"):
+        sisa = max(0, int(hasil["kedaluwarsa"]) - int(time.time()))
+        expiry = f"\n⏳ Berlaku ±{max(1, sisa // 60)} menit."
+    teks = (f"⚡ INVOICE QRIS {hasil['ref']}\n"
+            f"💰 Bayar tepat Rp{_rp(hasil['jumlah_rp'])}"
+            f"{' • paket ' + hasil['paket'] if hasil.get('paket') else ''}"
+            f"\n🪙 Masuk {_rp(hasil.get('kredit') or hasil['jumlah_rp'])} kredit"
+            f"{expiry}\nScan QRIS dengan e-wallet/m-banking lain. "
+            "Kredit masuk otomatis setelah gateway mengonfirmasi; "
+            "tidak perlu kirim bukti.")
+    tombol = _tombol_invoice_bot(hasil)
+    # Kirim gambar QR bila gateway memberi QR string.
+    try:
+        inv = pembayaran._baris_invoice(db(), hasil["ref"])
+        if inv and inv.get("qr_string"):
+            kb = {"inline_keyboard": [
+                [{"text": t, "url": d} if str(d).startswith("http")
+                 else {"text": t, "callback_data": d} for t, d in row]
+                for row in tombol]}
+            r = SESI.post(
+                f"https://api.telegram.org/bot{TOKEN}/sendPhoto",
+                data={"chat_id": chat, "caption": teks,
+                      "reply_markup": json.dumps(kb)},
+                files={"photo": ("qris-pinmedia.png",
+                                 pembayaran.qr_png(inv["qr_string"]),
+                                 "image/png")},
+                timeout=65)
+            d = r.json()
+            if d.get("ok"):
+                mid = (d.get("result") or {}).get("message_id")
+                PESAN_AKTIF[chat] = mid; catat(chat, mid)
+                return
+    except Exception:
+        pass
+    kirim(chat, teks, tombol)
+
+
+def _lanjut_checkout_qris_bot(chat, uid, state):
+    hasil = pembayaran.buat_invoice(
+        db(), uid, state.get("jumlah") or 0,
+        email=state.get("email") or "", nama=state.get("nama") or "",
+        telepon=state.get("telepon") or "",
+        paket=state.get("paket") or "", idem=state.get("idem") or "")
+    if state.get("telepon"):
+        try:
+            fitur.simpan_telepon(_web_db(db()), uid, state["telepon"])
+        except Exception:
+            pass
+    _kirim_invoice_qris_bot(chat, uid, hasil)
+
+
+def _minta_data_checkout_bot(chat, uid, state, tahap):
+    c = db()
+    c.execute("CREATE TABLE IF NOT EXISTS gen_sesi(id INTEGER PRIMARY KEY, cbkey TEXT, tahap TEXT, foto TEXT)")
+    c.execute("INSERT OR REPLACE INTO gen_sesi(id,cbkey,tahap,foto) VALUES(?,?,?,?)",
+              (uid, "qris", tahap, json.dumps(state)))
+    c.commit()
+    if tahap == "email":
+        kirim(chat, "📧 Untuk invoice QRIS, gateway wajib menerima email "
+                    "pembeli. Kirim email aktif kamu (hanya dipakai untuk "
+                    "transaksi ini).", [[("❌ Batal", "topup")]])
     else:
-        kirim(chat, "⚡ Top up QRIS segera hadir — pembayaran otomatis "
-                    "sedang disiapkan. Untuk sekarang hubungi admin "
-                    "PIN MEDIA untuk isi kredit.",
-              [[("🪙 Poin Saya", "poin")], [("⬅️ Menu Utama", "menu")]])
+        kirim(chat, "📱 Gateway QRIS juga wajib menerima nomor HP pembeli. "
+                    "Kirim nomor HP Indonesia kamu (08xxxxxxxxxx), hanya "
+                    "untuk transaksi ini dan checkout berikutnya.",
+              [[("❌ Batal", "topup")]])
+
+
+def _mulai_checkout_qris_bot(chat, uid, jumlah=0, paket="",
+                             nama_telegram=""):
+    identitas = _identitas_pembeli(uid, nama_telegram)
+    state = {"jumlah": jumlah, "paket": paket,
+             "idem": "bot-qris:" + _uuid.uuid4().hex,
+             **identitas}
+    if not pembayaran.email_valid(state["email"]):
+        _minta_data_checkout_bot(chat, uid, state, "email")
+    elif pembayaran.provider() == "ipaymu" and not state["telepon"]:
+        _minta_data_checkout_bot(chat, uid, state, "telepon")
+    else:
+        _lanjut_checkout_qris_bot(chat, uid, state)
+
+
+def _kirim_invoice_manual_bot(chat, uid, jumlah=0, paket=""):
+    idem = (f"bot-manual:{uid}:{paket or jumlah}:"
+            f"{int(time.time()) // 300}")
+    kode, hasil = fitur.buat_invoice_manual(
+        _web_db(db()), uid, jumlah, paket, idem)
+    if kode not in (200, 201):
+        kirim(chat, "🧾 " + hasil.get("error", "Invoice manual gagal."),
+              [[("⬅️ Kembali", "topup")]])
+        return
+    tombol = []
+    if hasil.get("whatsapp_admin"):
+        tombol.append([("💬 Kirim Bukti ke Admin",
+                        hasil["whatsapp_admin"])])
+    tombol.append([("⬅️ Menu Utama", "menu")])
+    kirim(chat, f"🧾 INVOICE MANUAL {hasil['ref']}\n"
+                f"💰 Rp{_rp(hasil['jumlah_rp'])} • "
+                f"{_rp(hasil.get('kredit') or hasil['jumlah_rp'])} kredit"
+                f"{' • paket ' + hasil['paket'] if hasil.get('paket') else ''}"
+                "\nTransfer sesuai nominal lalu kirim bukti + kode "
+                "invoice ke admin. Kredit/paket aktif setelah admin "
+                "memverifikasi (tidak otomatis). Berlaku 24 jam.",
+          tombol)
+
+
+def layar_topup(chat, uid, manual_saja=False):
+    tombol = []
+    if pembayaran.aktif() and not manual_saja:
+        for n in pembayaran.NOMINAL_PILIHAN_QRIS:
+            tombol.append([(f"⚡ QRIS Rp{_rp(n)} — {_rp(n)} kredit",
+                            f"tu_{n}")])
+        for kunci, info in fitur.PAKET.items():
+            tombol.append([(f"⚡ QRIS Paket {info['nama']} "
+                            f"Rp{_rp(info['harga_rp'])}",
+                            f"tp_{kunci}")])
+        tombol.append([("🧾 Invoice Manual / Rp5.000", "topup_manual")])
+        teks = (f"⚡ TOP UP QRIS OTOMATIS\n💰 Saldo: {_rp(saldo(uid))} kredit\n"
+                "1 kredit = Rp1. Bayar QRIS, kredit/paket masuk otomatis "
+                "setelah gateway mengonfirmasi. QRIS mulai Rp10.000; "
+                "Rp5.000 lewat invoice manual.")
+    else:
+        for n in fitur.NOMINAL_MANUAL:
+            tombol.append([(f"🧾 Manual Rp{_rp(n)} — {_rp(n)} kredit",
+                            f"tm_{n}")])
+        for kunci, info in fitur.PAKET.items():
+            tombol.append([(f"🧾 Manual Paket {info['nama']} "
+                            f"Rp{_rp(info['harga_rp'])}",
+                            f"tmp_{kunci}")])
+        teks = (f"🧾 TOP UP & PAKET\n💰 Saldo: {_rp(saldo(uid))} kredit\n"
+                + ("QRIS otomatis belum aktif. " if not pembayaran.aktif()
+                   else "")
+                + "Buat invoice manual, transfer, lalu kirim bukti ke "
+                  "admin. Kredit/paket aktif setelah verifikasi admin.")
+    tombol.append([("⬅️ Menu Utama", "menu")])
+    kirim(chat, teks, tombol)
 
 def layar_admin(chat, uid):
     if uid not in ADMIN_IDS:
@@ -298,7 +465,11 @@ def layar_admin(chat, uid):
                 f"🧾 Order: {r['order_per_status']}\n"
                 f"💸 Pencairan menunggu: {r['cair_menunggu']} (Rp{_rp(r['cair_total_rp'])})\n"
                 f"🏷 Harga tertahan (>20%): {len(tertahan)}\n"
-                f"⚡ QRIS: {'AKTIF' if pembayaran.aktif() else 'segera hadir (nonaktif)'}",
+                f"⚡ QRIS: {'AKTIF' if pembayaran.aktif() else 'nonaktif'} "
+                f"({pembayaran.status_admin(db())['provider'] or '-'} "
+                f"{pembayaran.status_admin(db())['mode']}; menunggu "
+                f"{pembayaran.status_admin(db())['menunggu_qris']['jumlah']}, "
+                f"perlu cek {pembayaran.status_admin(db())['perlu_cek']})",
           [[("💰 Saldo Teratas", "admin_saldo"), ("🧾 Order Terbaru", "admin_order")],
            [("💸 Pencairan Menunggu", "admin_cair"), ("🏷 Harga Tertahan", "admin_harga")],
            [("⬅️ Menu Utama", "menu")]])
@@ -799,8 +970,8 @@ def main():
             data = cb.get("data", "")
             tipe_chat = ((msg.get("chat") or cb.get("message", {}).get("chat") or {}).get("type") or "private")
             if tipe_chat != "private" and (
-                    teks.startswith(("/web", "/admin", "/tambah", "/saldo", "/poin"))
-                    or data.startswith(("admin", "poin_cair", "poin_tukar"))):
+                    teks.startswith(("/web", "/admin", "/tambah", "/saldo", "/poin", "/topup"))
+                    or data.startswith(("admin", "poin_cair", "poin_tukar", "tu_", "tp_", "tm_", "tmp_", "topup", "qris_cek_"))):
                 # Kode login web/saldo/admin tidak boleh bocor ke grup.
                 kirim(chat, "🔒 Perintah itu hanya bisa dipakai di chat pribadi dengan bot.")
                 continue
@@ -849,17 +1020,34 @@ def main():
                 daftar_harga_jenis(chat, "gambar")
             elif data == "topup":
                 layar_topup(chat, uid)
+            elif data == "topup_manual":
+                layar_topup(chat, uid, manual_saja=True)
             elif data.startswith("tu_") and data[3:].isdigit():
-                hasil = pembayaran.buat_invoice(db(), uid, int(data[3:]))
-                if hasil["status"] == "menunggu":
-                    kirim(chat, f"⚡ Invoice top up Rp{_rp(hasil['jumlah_rp'])} dibuat. "
-                                "Bayar QRIS lewat tombol di bawah; kredit masuk "
-                                "otomatis setelah pembayaran terkonfirmasi.",
-                          [[("💳 Bayar QRIS", hasil["payment_url"])],
-                           [("⬅️ Kembali", "topup")]])
-                else:
-                    kirim(chat, "⚡ " + hasil.get("error", "Top up belum tersedia."),
+                nama_tg = (cb.get("from") or {}).get("first_name") or ""
+                _mulai_checkout_qris_bot(chat, uid, int(data[3:]),
+                                         nama_telegram=nama_tg)
+            elif data.startswith("tp_") and data[3:] in fitur.PAKET:
+                nama_tg = (cb.get("from") or {}).get("first_name") or ""
+                _mulai_checkout_qris_bot(chat, uid, paket=data[3:],
+                                         nama_telegram=nama_tg)
+            elif data.startswith("tmp_") and data[4:] in fitur.PAKET:
+                _kirim_invoice_manual_bot(chat, uid, paket=data[4:])
+            elif data.startswith("tm_") and data[3:].isdigit():
+                _kirim_invoice_manual_bot(chat, uid, int(data[3:]))
+            elif data.startswith("qris_cek_"):
+                ref = data[len("qris_cek_"):]
+                inv = fitur.invoice_milik(_web_db(db()), ref, uid)
+                if not inv:
+                    kirim(chat, "Invoice tidak ditemukan di akun kamu.",
                           [[("⬅️ Kembali", "topup")]])
+                else:
+                    hasil = pembayaran.cek_status_invoice(db(), ref)
+                    hasil = fitur._serial_invoice(
+                        pembayaran._baris_invoice(db(), ref))
+                    kirim(chat, f"🔎 Invoice {ref}: {hasil['status']}\n"
+                                f"💰 Saldo: {_rp(saldo(uid))} kredit\n"
+                                + (hasil.get("instruksi") or ""),
+                          _tombol_invoice_bot(hasil))
             elif data == "video":
                 kirim(chat, f"🎬 PILIH KATEGORI MODEL VIDEO AI\n💰 {saldo(uid):,} Kredit\n\n💰 MODEL EKONOMIS\n• Harga bisa berubah sewaktu-waktu.\n• Ketersediaan model tidak dijamin, sewaktu-waktu bisa tutup sementara.\n\n👑 MODEL PREMIUM\n• Jauh lebih stabil, harga juga stabil.\n• Kualitas hasil tetap tergantung skill kreator. Harga mahal bukan jaminan hasil pasti bagus.".replace(",","."), [[("💰 MODEL EKONOMIS", "video_eko")], [("👑 MODEL PREMIUM", "video_prem")], [("⬅️ Menu Utama", "menu")]])
             elif data == "video_eko":
@@ -1267,7 +1455,30 @@ def main():
                 grow = c.execute("SELECT cbkey,tahap,foto FROM gen_sesi WHERE id=?", (uid,)).fetchone()
                 if grow:
                     c.execute("DELETE FROM gen_sesi WHERE id=?", (uid,)); c.commit()
-                    if grow[0] == "download":
+                    if grow[0] == "qris":
+                        try:
+                            state = json.loads(grow[2] or "{}")
+                        except Exception:
+                            state = {}
+                        if grow[1] == "email":
+                            if not pembayaran.email_valid(teks.strip()):
+                                _minta_data_checkout_bot(chat, uid, state, "email")
+                            else:
+                                state["email"] = teks.strip().lower()
+                                if pembayaran.provider() == "ipaymu" and not state.get("telepon"):
+                                    _minta_data_checkout_bot(chat, uid, state, "telepon")
+                                else:
+                                    _lanjut_checkout_qris_bot(chat, uid, state)
+                        elif grow[1] == "telepon":
+                            telepon = pembayaran.normalisasi_telepon(teks.strip())
+                            if not telepon:
+                                _minta_data_checkout_bot(chat, uid, state, "telepon")
+                            else:
+                                state["telepon"] = telepon
+                                _lanjut_checkout_qris_bot(chat, uid, state)
+                        else:
+                            layar_topup(chat, uid)
+                    elif grow[0] == "download":
                         unduh_video(chat, uid, teks.strip())
                     elif grow[0].startswith("f_"):
                         files = []
@@ -3089,6 +3300,9 @@ ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").sp
 def _email_web(uid):
     row = _web_db(db()).execute("SELECT email FROM web_accounts WHERE uid=?", (uid,)).fetchone()
     return row[0] if row else None
+def _nama_web(uid):
+    row = _web_db(db()).execute("SELECT nama FROM web_accounts WHERE uid=?", (uid,)).fetchone()
+    return row[0] if row else None
 def _is_admin_web(uid):
     if uid in ADMIN_IDS:
         return True
@@ -3105,6 +3319,7 @@ def _data_poin_web(uid):
     return {"saldo": saldo(uid), "poin": saldo_poin(uid),
             "cair_minimal": dompet.CAIR_MINIMAL,
             "qris_aktif": pembayaran.aktif(),
+            "qris": pembayaran.status_publik(),
             "riwayat_poin": dompet.riwayat_poin(c, uid, 10),
             "pencairan": dompet.pencairan_user(c, uid, 5)}
 def _data_admin_web():
@@ -3115,6 +3330,7 @@ def _data_admin_web():
     r["harga_tertahan"] = katalog.daftar_tertahan()
     r["katalog_harga"] = katalog.info_harga()
     r["qris_aktif"] = pembayaran.aktif()
+    r["qris"] = pembayaran.status_admin(c)
     r["otp_email_aktif"] = otp_email_aktif()
     r["otp_email_status"] = email_otp.status_publik()
     r["google_aktif"] = google_aktif()
@@ -3134,7 +3350,7 @@ def _data_admin_web():
             "(SELECT COUNT(*) FROM orders o WHERE o.uid=a.uid AND o.status='succeeded') "
             "FROM web_accounts a LEFT JOIN users u ON u.id=a.uid "
             "ORDER BY a.id DESC LIMIT 50").fetchall()]
-    r["invoice_terbaru"] = fitur.daftar_invoice(c, batas=30)
+    r["invoice_terbaru"] = fitur.daftar_invoice(c, batas=30, admin=True)
     r["laporan_menunggu"] = [
         {"id": x[0], "user": x[1], "oid": x[2], "comment_id": x[3],
          "alasan": x[4], "dibuat": x[5]}
@@ -3770,6 +3986,20 @@ LANDING = LANDING.replace("<!--STUDIO-->", WEB_PANEL, 1)
 LANDING = (LANDING
            .replace("__PM_GOOGLE_DISPLAY__", "flex" if google_tampil() else "none")
            .replace("__PM_GOOGLE_OFF_DISPLAY__", "none" if google_tampil() else "block"))
+if pembayaran.aktif():
+    LANDING = (LANDING
+               .replace("Buat invoice manual di studio, transfer, lalu kirim bukti ke admin untuk verifikasi. QRIS otomatis belum aktif.",
+                        "Bayar QRIS otomatis mulai Rp10.000 di studio, kredit masuk sendiri setelah gateway mengonfirmasi. Invoice manual mulai Rp5.000 tetap tersedia.")
+               .replace("Paket aktif 30 hari setelah invoice manual diverifikasi admin.",
+                        "Paket aktif 30 hari setelah pembayaran QRIS terkonfirmasi otomatis atau invoice manual diverifikasi admin.")
+               .replace("Invoice manual jelas; QRIS otomatis belum aktif.",
+                        "QRIS otomatis aktif mulai Rp10.000; invoice manual mulai Rp5.000 tetap tersedia.")
+               .replace("Paket bulanan aktif lewat invoice manual terverifikasi.",
+                        "Paket bulanan aktif lewat QRIS otomatis atau invoice manual terverifikasi.")
+               .replace("1 kredit = Rp1, tanpa langganan wajib. Invoice manual jelas: buat invoice, transfer, kirim bukti ke admin, kredit/paket aktif setelah verifikasi.",
+                        "1 kredit = Rp1, tanpa langganan wajib. QRIS otomatis mulai Rp10.000; invoice manual mulai Rp5.000 tetap tersedia sebagai fallback.")
+               .replace("Top up mulai Rp5.000 lewat invoice manual: buat invoice di studio, transfer, kirim bukti ke admin, lalu kredit aktif setelah verifikasi. QRIS otomatis belum aktif.",
+                        "Top up QRIS otomatis mulai Rp10.000: buat invoice di studio, scan QRIS, kredit masuk sendiri setelah gateway mengonfirmasi. Nominal Rp5.000 dan fallback lain memakai invoice manual terverifikasi admin."))
 
 # --- SEO: robots.txt, sitemap.xml, gambar Open Graph ---
 SITE_URL = "https://pinmedia.biz.id"
@@ -4092,12 +4322,35 @@ class Handler(BaseHTTPRequestHandler):
             elif u.path == "/api/web/my-posts":
                 self._json(200, {"posting": fitur.daftar_posting_saya(c, uid)})
             elif u.path == "/api/web/invoices":
-                self._json(200, {"invoice": fitur.daftar_invoice(c, uid), "paket": fitur.PAKET, "nominal": fitur.NOMINAL_MANUAL, "qris_aktif": pembayaran.aktif()})
+                self._json(200, {"invoice": fitur.daftar_invoice(c, uid), "paket": fitur.PAKET, "nominal": fitur.NOMINAL_MANUAL, "nominal_qris": pembayaran.NOMINAL_PILIHAN_QRIS, "qris_aktif": pembayaran.aktif(), "qris": pembayaran.status_publik(), "email": _email_web(uid), "nama": _nama_web(uid), "telepon": fitur.telepon_tersimpan(c, uid)})
             elif u.path == "/api/web/api-keys":
                 self._json(200, {"api_keys": fitur.daftar_api_key(c, uid)})
             else:
                 fitur.jadwalkan_backfill(lambda: _web_db(db()), uid)
                 self._json(200, fitur.storage_usage(c, uid))
+        elif u.path.startswith("/api/web/invoices/"):
+            uid = _uid_dari_sesi(self._sesi_token())
+            if not uid: self._json(401, {"error": "Belum login."}); return
+            bagian = u.path.strip("/").split("/")
+            ref = bagian[3] if len(bagian) >= 4 else ""
+            admin = _is_admin_web(uid)
+            inv = fitur.invoice_milik(_web_db(db()), ref, uid, admin=admin)
+            if not inv:
+                self._json(404, {"error": "Invoice tidak ditemukan."}); return
+            if len(bagian) == 5 and bagian[4] == "qr.svg":
+                if not inv.get("qr_string") or inv["status"] not in pembayaran.STATUS_AKTIF_INVOICE:
+                    self._json(404, {"error": "QR invoice tidak tersedia."}); return
+                try:
+                    svg = pembayaran.qr_svg(inv["qr_string"])
+                except Exception:
+                    self._json(503, {"error": "Renderer QR belum tersedia di server."}); return
+                self._send(200, svg, "image/svg+xml",
+                           {"Cache-Control": "private, no-store"}); return
+            if len(bagian) == 4:
+                self._json(200, {"invoice": fitur._serial_invoice(inv, admin=admin),
+                                 "saldo": saldo(uid), "poin": saldo_poin(uid),
+                                 "qris": pembayaran.status_publik()}); return
+            self._send(404, "Not found", "text/plain")
         elif u.path in ("/api/web/catalog", "/api/web/models"):
             self._json(200, {"models": _katalog_publik(),
                              "karakter": _katalog_karakter()})
@@ -4167,15 +4420,30 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(n) if n else b""
         if len(raw) != n:
             self._json(400, {"error": "Body permintaan tidak lengkap."}); return
-        if self.path == "/webhook/duitku":
+        if self.path in ("/webhook/ipaymu", "/webhook/duitku"):
             from urllib.parse import parse_qs as _parse_qs
-            try:
-                params = json.loads(raw or b"{}")
-                if not isinstance(params, dict): params = {}
-            except Exception:
-                params = {k: v[0] for k, v in
-                          _parse_qs(raw.decode("utf-8", "replace")).items()}
-            kode, teks = pembayaran.proses_callback(db(), params)
+            provider_hook = "ipaymu" if self.path.endswith("ipaymu") else "duitku"
+            ctype = (self.headers.get("Content-Type") or "").lower()
+            dari_form = "application/json" not in ctype
+            if dari_form:
+                mentah_qs = _parse_qs(raw.decode("utf-8", "replace"),
+                                      keep_blank_values=True)
+                params = {}
+                for kunci, nilai in mentah_qs.items():
+                    if kunci.endswith("[]"):
+                        params[kunci[:-2]] = nilai
+                    else:
+                        params[kunci] = nilai[0] if nilai else ""
+            else:
+                try:
+                    params = json.loads(raw or b"{}")
+                    if not isinstance(params, dict): params = {}
+                except Exception:
+                    self._send(400, "JSON tidak valid", "text/plain"); return
+            headers_hook = {k: v for k, v in self.headers.items()}
+            kode, teks = pembayaran.proses_callback(
+                db(), params, headers=headers_hook,
+                provider_nama=provider_hook, dari_form=dari_form)
             self._send(kode, teks, "text/plain"); return
         if self.path == "/api/v1/generate":
             uid_api = self._api_key_uid()
@@ -4193,7 +4461,7 @@ class Handler(BaseHTTPRequestHandler):
                 str(data_api.get("idempotency_key") or "")[:80], data_api,
                 source="developer-rest")
             self._json(kode_http, hasil); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/moderation"):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
@@ -4514,6 +4782,19 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, dict(_data_poin_web(uid),
                                  pesan=f"Pengajuan cair #{cair_id} diterima, poin ditahan selama diperiksa admin."))
             return
+        if _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
+            ref = self.path.strip("/").split("/")[3]
+            admin = _is_admin_web(uid)
+            inv = fitur.invoice_milik(_web_db(db()), ref, uid, admin=admin)
+            if not inv:
+                self._json(404, {"error": "Invoice tidak ditemukan."}); return
+            if not _rate_ok(f"invoice-check:{uid}", 30, 3600):
+                self._json(429, {"error": "Terlalu sering cek status. Tunggu sebentar."}); return
+            hasil = pembayaran.cek_status_invoice(db(), ref, paksa=admin)
+            inv = pembayaran._baris_invoice(db(), ref)
+            hasil = fitur._serial_invoice(inv, admin=admin)
+            self._json(200, {"invoice": hasil, "saldo": saldo(uid),
+                             "poin": saldo_poin(uid)}); return
         if self.path == "/api/web/topup":
             try: jumlah = int(data.get("jumlah") or 0)
             except Exception: jumlah = 0
@@ -4521,19 +4802,34 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(429, {"error": "Terlalu banyak invoice. Coba lagi nanti."}); return
             paket = str(data.get("paket") or "").strip().lower()
             metode = str(data.get("metode") or "manual").strip().lower()
-            if pembayaran.aktif() and not paket and metode == "qris":
-                hasil = pembayaran.buat_invoice(db(), uid, jumlah, email=_email_web(uid) or "")
-                if hasil["status"] == "menunggu":
-                    self._json(200, hasil)
-                else:
-                    self._json(400, {"error": hasil.get("error", "Top up QRIS gagal.")})
-                return
+            if metode == "qris":
+                email = str(data.get("email") or _email_web(uid) or "").strip()
+                nama = str(data.get("nama") or _nama_web(uid) or "").strip()
+                telepon = str(data.get("telepon") or "").strip()
+                if not telepon:
+                    telepon = fitur.telepon_tersimpan(_web_db(db()), uid)
+                hasil = pembayaran.buat_invoice(
+                    db(), uid, jumlah, email=email, nama=nama,
+                    telepon=telepon, paket=paket,
+                    idem=data.get("idempotency_key") or "")
+                if telepon and pembayaran.normalisasi_telepon(telepon):
+                    try:
+                        fitur.simpan_telepon(_web_db(db()), uid, telepon)
+                    except Exception:
+                        pass
+                kode_http = int(hasil.pop("kode_http", 200))
+                if hasil.get("ref"):
+                    inv = pembayaran._baris_invoice(db(), hasil["ref"])
+                    hasil = fitur._serial_invoice(inv)
+                    hasil["qris"] = pembayaran.status_publik()
+                self._json(kode_http, hasil); return
             kode_http, hasil = fitur.buat_invoice_manual(
                 _web_db(db()), uid, jumlah, paket,
                 data.get("idempotency_key"), data.get("catatan"))
             hasil["qris_aktif"] = pembayaran.aktif()
+            hasil["qris"] = pembayaran.status_publik()
             self._json(kode_http, hasil); return
-        if self.path in ("/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/moderation"):
+        if self.path in ("/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation"):
             if not _is_admin_web(uid):
                 self._json(403, {"error": "Khusus admin."}); return
             if self.path == "/api/web/admin/merge-users":
@@ -4569,6 +4865,16 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/web/admin/invoice-decision":
                 kode_http, hasil = fitur.putuskan_invoice(_web_db(db()), data.get("ref"), data.get("disetujui") is True)
                 self._json(kode_http, hasil); return
+            if self.path == "/api/web/admin/invoice-reconcile":
+                ref = str(data.get("ref") or "")
+                inv = fitur.invoice_milik(_web_db(db()), ref, admin=True)
+                if not inv:
+                    self._json(404, {"error": "Invoice tidak ditemukan."}); return
+                pembayaran.cek_status_invoice(db(), ref, paksa=True)
+                inv = pembayaran._baris_invoice(db(), ref)
+                self._json(200, {"ok": True,
+                                 "invoice": fitur._serial_invoice(inv, admin=True),
+                                 "qris": pembayaran.status_admin(db())}); return
             if self.path == "/api/web/admin/moderation":
                 kode_http, hasil = fitur.moderasi(_web_db(db()), str(data.get("aksi") or ""), str(data.get("order_id") or ""), data.get("comment_id"), data.get("report_id"))
                 self._json(kode_http, hasil); return

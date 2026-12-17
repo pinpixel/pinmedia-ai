@@ -81,16 +81,26 @@ Cek tabel harga: `python3 katalog.py --cek`.
   saldo beredar, saldo teratas, order terbaru, pencairan menunggu
   (putuskan dibayar/ditolak, user dikabari), harga katalog tertahan
   >20% (setujui semua).
-- Top up QRIS (`pembayaran.py`, Duitku v2): **nonaktif secara bawaan**
-  dan klaim QRIS di landing/bot ditandai "segera hadir". Aktif hanya
-  bila env server terisi `QRIS_AKTIF=1`, `DUITKU_MERCHANT_CODE`,
-  `DUITKU_API_KEY` (opsional `DUITKU_SANDBOX=1`,
-  `DUITKU_PAYMENT_METHOD`, `QRIS_CALLBACK_URL`, `QRIS_RETURN_URL`).
-  Invoice dicatat dulu di DB; webhook `/webhook/duitku` memverifikasi
-  tanda tangan HMAC-SHA256 + jumlah persis, kredit masuk tepat sekali
-  (idempotent, callback ganda aman) plus poin referral pengajak.
-  Sebelum mengaktifkan produksi: cocokkan skema tanda tangan & kode
-  metode QRIS ke dokumentasi resmi Duitku terbaru dan uji sandbox.
+- Top up & paket QRIS otomatis (`pembayaran.py`): **nonaktif secara
+  bawaan** sampai kredensial gateway diisi pemilik di `.env` server;
+  selama belum aktif landing/dashboard/bot jujur menampilkan invoice
+  manual. Provider utama **iPaymu** (QRIS 0,5% s.d. Rp100 ribu,
+  0,7% di atasnya, settlement H+2 saat riset 17 Des 2026), cadangan
+  **Duitku** (QRIS 0,7%, signatureVersion 2). QRIS mulai Rp10.000;
+  Rp5.000 dan fallback lain memakai invoice manual 24 jam.
+  Invoice QRIS berlaku 60 menit (env `QRIS_EXPIRY_MINUTES`), dicatat
+  dulu dengan nominal/kredit/bonus paket terkunci + idempotency key,
+  QR ditampilkan di web/bot, webhook `/webhook/ipaymu` atau
+  `/webhook/duitku` diverifikasi tanda tangannya lalu status sukses
+  dikonfirmasi server-to-server ke cek transaksi gateway sebelum
+  kredit/paket/storage + poin referral 10% masuk tepat sekali dalam
+  satu transaksi. Callback ganda aman; pembayaran terkonfirmasi
+  setelah expiry lokal tetap diaktifkan; refund gateway ditandai
+  untuk admin, tidak menarik kredit otomatis. Admin melihat status
+  provider/mode/kredensial terisi (tanpa nilai), callback URL,
+  menunggu/lunas/fee/perlu cek, dan tombol Cek Status Gateway;
+  invoice QRIS tidak bisa disetujui manual dari tombol biasa.
+  Panduan pendaftaran/aktivasi/tes: `PANDUAN-QRIS-OTOMATIS.md`.
 
 ## Dashboard sidebar semua menu (tahap 4, dashboard.py)
 - Web dashboard sidebar seperti Muller, 21 menu: Dashboard, Studio
@@ -135,8 +145,9 @@ Cek tabel harga: `python3 katalog.py --cek`.
   Standar Rp75.000 (75.750 kredit, bonus 750, 5 GB) / Pro
   Rp299.000 Paling Dipilih (308.000 kredit, bonus 9.000, 20 GB) /
   Ultra Rp500.000 (530.000 kredit, bonus 30.000, 50 GB), kredit
-  paket aktif 30 hari. QRIS belum aktif: ditandai segera hadir,
-  top up & aktivasi paket sementara lewat admin. Poin referral
+  paket aktif 30 hari. QRIS otomatis siap kredensial gateway
+  (iPaymu utama); sebelum kredensial/tes selesai, top up & paket
+  lewat invoice manual admin. Poin referral
   10% tetap keunggulan. FAQ ringkas, footer dengan menu.
 - Dashboard sidebar hanya tampil setelah masuk.
 
@@ -189,11 +200,12 @@ Cek tabel harga: `python3 katalog.py --cek`.
   Qwen Voice Clone tidak ada slug-nya di endpoint, tidak dikarang.
   Harga jual tetap standar x1,40 / premium x1,30; nama/biaya
   supplier tidak tampil ke pengguna.
-- Jujur belum aktif: QRIS otomatis, auto-post TikTok/Instagram/
+- Jujur belum aktif sebelum kredensial/tes gateway: QRIS otomatis; auto-post TikTok/Instagram/
   YouTube (butuh OAuth/API resmi), API Kalodata (butuh kredensial/
   dokumen resmi; jalur aktif impor CSV), marketplace Dibeli.
-- Deploy file: `main.py`, `dashboard.py`, `katalog.py`, `fitur.py`.
-  Jangan timpa `.env`/`bot.db`. Folder `storage/` dibuat aplikasi.
+- Deploy file berubah saja (termasuk `pembayaran.py`, `dompet.py`,
+  `requirements.txt` untuk renderer QR `segno` bila QRIS diaktifkan).
+  Jangan timpa `.env`/`bot.db`/`storage/`.
 
 ## Studio Karakter penuh
 - Buat karakter dari upload foto (JPG/PNG/WEBP maks 20 MB, disimpan di

@@ -31,14 +31,8 @@ ADMIN_WHATSAPP = "".join(
     if ch.isdigit())
 RESERVE_DISK = int(os.environ.get("PINMEDIA_STORAGE_RESERVE_MB", "512")) * 1024 * 1024
 
-PAKET = {
-    "standar": {"nama": "Standar", "harga_rp": 75000, "kredit": 75750,
-                "hari": 30, "storage_bytes": 5 * 1024 ** 3},
-    "pro": {"nama": "Pro", "harga_rp": 299000, "kredit": 308000,
-            "hari": 30, "storage_bytes": 20 * 1024 ** 3},
-    "ultra": {"nama": "Ultra", "harga_rp": 500000, "kredit": 530000,
-              "hari": 30, "storage_bytes": 50 * 1024 ** 3},
-}
+# Satu sumber kebenaran harga/bonus paket untuk manual dan QRIS.
+PAKET = pembayaran.PAKET
 STORAGE_BASIC = 1024 ** 3
 NOMINAL_MANUAL = (5000, 10000, 20000, 50000, 100000, 200000, 500000)
 
@@ -501,27 +495,57 @@ def uid_dari_api_key(c, kunci):
 
 # ---------- Invoice manual + paket ----------
 
-def _serial_invoice(row):
-    keys = ("ref", "user", "jumlah_rp", "status", "dibuat", "diperbarui",
-            "jenis", "kredit", "paket", "metode", "catatan", "kedaluwarsa")
-    d = dict(zip(keys, row))
-    if d["status"] == "menunggu" and d["kedaluwarsa"] and d["kedaluwarsa"] < int(time.time()):
-        d["status"] = "kedaluwarsa"
-    d["instruksi"] = (
-        "Transfer sesuai nominal, lalu kirim bukti pembayaran dan kode "
-        f"invoice {d['ref']} ke admin PIN MEDIA. Kredit/paket aktif "
-        "setelah admin memverifikasi, bukan otomatis.")
-    if ADMIN_WHATSAPP:
+def _serial_invoice(inv, admin=False):
+    """Serial invoice manual/QRIS untuk UI; QR string mentah tidak
+    disebar, gambar QR diambil dari endpoint pemilik/admin."""
+    d = pembayaran.serial_invoice(inv, admin=admin)
+    if d["metode"] == "manual":
+        if d["status"] == "menunggu":
+            d["instruksi"] = (
+                "Transfer sesuai nominal, lalu kirim bukti pembayaran dan "
+                f"kode invoice {d['ref']} ke admin PIN MEDIA. Kredit/paket "
+                "aktif setelah admin memverifikasi, bukan otomatis.")
+        elif d["status"] == "lunas":
+            d["instruksi"] = "Pembayaran manual terverifikasi. Kredit/paket sudah masuk."
+        elif d["status"] == "kedaluwarsa":
+            d["instruksi"] = "Invoice manual kedaluwarsa. Buat invoice baru sebelum transfer."
+        else:
+            d["instruksi"] = "Invoice manual ditolak/gagal. Buat invoice baru bila masih perlu."
+    if ADMIN_WHATSAPP and d["status"] in ("menunggu", "perlu_cek",
+                                          "refund_perlu_cek"):
         teks = urllib.parse.quote(
             f"Halo admin PIN MEDIA, saya mau konfirmasi invoice {d['ref']} "
-            f"Rp{d['jumlah_rp']:,}. Berikut bukti pembayarannya.".replace(",", "."))
+            f"Rp{d['jumlah_rp']:,}.".replace(",", "."))
         d["whatsapp_admin"] = f"https://wa.me/{ADMIN_WHATSAPP}?text={teks}"
     return d
 
 
-_INVOICE_SELECT = (
-    "SELECT ref,user,jumlah_rp,status,dibuat,diperbarui,jenis,kredit,paket,"
-    "metode,catatan,kedaluwarsa FROM invoice_topup ")
+def invoice_milik(c, ref, uid=None, admin=False):
+    migrasi(c)
+    pembayaran._perbarui_kedaluwarsa(c, ref)
+    inv = pembayaran._baris_invoice(c, ref)
+    if not inv or (not admin and inv["user"] != uid):
+        return None
+    return inv
+
+
+def simpan_telepon(c, uid, telepon):
+    migrasi(c)
+    telepon = pembayaran.normalisasi_telepon(telepon)
+    if not telepon:
+        return ""
+    c.execute("INSERT OR IGNORE INTO web_profiles(uid) VALUES(?)", (uid,))
+    c.execute("UPDATE web_profiles SET telepon=? WHERE uid=?",
+              (telepon, uid))
+    c.commit()
+    return telepon
+
+
+def telepon_tersimpan(c, uid):
+    migrasi(c)
+    row = c.execute("SELECT telepon FROM web_profiles WHERE uid=?",
+                    (uid,)).fetchone()
+    return pembayaran.normalisasi_telepon(row[0]) if row else ""
 
 
 def buat_invoice_manual(c, uid, jumlah=0, paket="", idem="", catatan=""):
@@ -540,13 +564,19 @@ def buat_invoice_manual(c, uid, jumlah=0, paket="", idem="", catatan=""):
         if jumlah_rp not in NOMINAL_MANUAL:
             return 400, {"error": "Pilih nominal top up yang tersedia."}
         kredit, jenis, paket = jumlah_rp, "topup", None
-    idem = str(idem or "")[:80] or None
+    idem = str(idem or "")[:128] or None
     if idem:
-        lama = c.execute(_INVOICE_SELECT + "WHERE user=? AND idem=?",
-                         (uid, idem)).fetchone()
+        lama = c.execute(
+            "SELECT ref FROM invoice_topup WHERE user=? AND idem=?",
+            (uid, idem)).fetchone()
         if lama:
-            return 200, _serial_invoice(lama)
-    ref = "PM" + uuid.uuid4().hex[:20].upper()
+            inv = invoice_milik(c, lama[0], uid)
+            if (inv["jumlah_rp"] != jumlah_rp
+                    or (inv.get("paket") or "") != (paket or "")
+                    or (inv.get("metode") or "manual") != "manual"):
+                return 409, {"error": "Idempotency key sudah dipakai invoice lain. Muat ulang halaman."}
+            return 200, _serial_invoice(inv)
+    ref = "PM" + uuid.uuid4().hex[:24].upper()
     kini = int(time.time())
     c.execute(
         "INSERT INTO invoice_topup(ref,user,jumlah_rp,status,dibuat,diperbarui,"
@@ -555,111 +585,71 @@ def buat_invoice_manual(c, uid, jumlah=0, paket="", idem="", catatan=""):
         (ref, uid, jumlah_rp, kini, kini, jenis, kredit, paket,
          str(catatan or "")[:300], kini + 86400, idem))
     c.commit()
-    row = c.execute(_INVOICE_SELECT + "WHERE ref=?", (ref,)).fetchone()
-    return 201, _serial_invoice(row)
+    return 201, _serial_invoice(pembayaran._baris_invoice(c, ref))
 
 
-def daftar_invoice(c, uid=None, batas=30):
+def daftar_invoice(c, uid=None, batas=30, admin=False):
     migrasi(c)
+    pembayaran._perbarui_kedaluwarsa(c)
     if uid is None:
-        rows = c.execute(_INVOICE_SELECT + "ORDER BY dibuat DESC LIMIT ?",
-                         (batas,)).fetchall()
+        refs = [r[0] for r in c.execute(
+            "SELECT ref FROM invoice_topup ORDER BY dibuat DESC LIMIT ?",
+            (batas,))]
     else:
-        rows = c.execute(
-            _INVOICE_SELECT + "WHERE user=? ORDER BY dibuat DESC LIMIT ?",
-            (uid, batas)).fetchall()
-    return [_serial_invoice(r) for r in rows]
+        refs = [r[0] for r in c.execute(
+            "SELECT ref FROM invoice_topup WHERE user=? "
+            "ORDER BY dibuat DESC LIMIT ?", (uid, batas))]
+    return [_serial_invoice(pembayaran._baris_invoice(c, ref), admin=admin)
+            for ref in refs]
 
 
 def putuskan_invoice(c, ref, disetujui):
-    """Setujui/tolak invoice manual tepat sekali dalam satu transaksi."""
+    """Keputusan admin hanya untuk invoice manual menunggu.
+
+    Invoice QRIS tidak boleh disetujui manual dari tombol biasa; status
+    harus dibuktikan gateway lewat webhook/cek transaksi. Aktivasi
+    manual memakai jalur atomik yang sama dengan QRIS."""
     migrasi(c)
     ref = str(ref or "")
-    c.execute("BEGIN IMMEDIATE")
-    try:
-        row = c.execute(_INVOICE_SELECT + "WHERE ref=?", (ref,)).fetchone()
-        if not row:
-            c.execute("ROLLBACK")
-            return 404, {"error": "Invoice tidak ditemukan."}
-        inv = _serial_invoice(row)
-        if inv["status"] != "menunggu":
-            c.execute("ROLLBACK")
-            return 409, {"error": f"Invoice sudah berstatus {inv['status']}."}
-        kini = int(time.time())
-        if not disetujui:
-            c.execute(
-                "UPDATE invoice_topup SET status='ditolak',diperbarui=?,diputus=? "
-                "WHERE ref=? AND status='menunggu'", (kini, kini, ref))
-            c.execute("COMMIT")
-            return 200, {"ok": True, "ref": ref, "status": "ditolak"}
-        uid = inv["user"]
-        jumlah_rp = int(inv["jumlah_rp"])
-        kredit = int(inv["kredit"] or jumlah_rp)
-        c.execute(
-            "UPDATE invoice_topup SET status='lunas',diperbarui=?,diputus=? "
-            "WHERE ref=? AND status='menunggu'", (kini, kini, ref))
-        dompet._pastikan_user(c, uid)
-        pengajak = c.execute("SELECT pengajak FROM users WHERE id=?",
-                             (uid,)).fetchone()[0]
-        if pengajak == uid:
-            pengajak = None
-        poin_ref = jumlah_rp * dompet.POIN_REFERRAL_PERSEN // 100 if pengajak else 0
-        c.execute("UPDATE users SET kredit=kredit+? WHERE id=?", (kredit, uid))
-        dompet._ledger_kredit(
-            c, uid, kredit,
-            f"{'paket ' + inv['paket'] if inv['paket'] else 'top up manual'} {ref}",
-            f"manual-invoice:{ref}")
-        if pengajak and poin_ref:
-            dompet._pastikan_user(c, pengajak)
-            c.execute("UPDATE users SET poin=poin+?,komisi=komisi+? WHERE id=?",
-                      (poin_ref, poin_ref, pengajak))
-            dompet._ledger_poin(
-                c, pengajak, poin_ref,
-                f"poin referral 10% top up rujukan Rp{jumlah_rp:,}".replace(",", "."),
-                f"referral:manual:{ref}")
-        c.execute(
-            "INSERT OR IGNORE INTO topup(user,jumlah_rp,status,ref,pengajak,"
-            "poin_referral,ts) VALUES(?,?,'paid',?,?,?,?)",
-            (uid, jumlah_rp, "manual:" + ref, pengajak, poin_ref, kini))
-        paket_info = None
-        if inv["paket"] in PAKET:
-            p = PAKET[inv["paket"]]
-            lama = c.execute(
-                "SELECT paket_expires FROM web_profiles WHERE uid=?",
-                (uid,)).fetchone()
-            mulai = max(kini, int(lama[0] or 0)) if lama else kini
-            expires = mulai + p["hari"] * 86400
-            c.execute(
-                "INSERT INTO web_profiles(uid,bio,paket,paket_expires,storage_quota,updated) "
-                "VALUES(?,NULL,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET "
-                "paket=excluded.paket,paket_expires=excluded.paket_expires,"
-                "storage_quota=excluded.storage_quota,updated=excluded.updated",
-                (uid, p["nama"], expires, p["storage_bytes"], kini))
-            paket_info = {"nama": p["nama"], "expires": expires,
-                          "storage_bytes": p["storage_bytes"]}
-        c.execute("COMMIT")
-        return 200, {"ok": True, "ref": ref, "status": "lunas",
-                     "uid": uid, "kredit": kredit, "paket": paket_info}
-    except Exception:
-        try:
-            c.execute("ROLLBACK")
-        except Exception:
-            pass
-        raise
-
-
-# ---------- Storage salinan hasil ----------
-
-_MIME_EXT = {
-    "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
-    "image/gif": "gif", "video/mp4": "mp4", "video/webm": "webm",
-    "video/quicktime": "mov", "audio/mpeg": "mp3", "audio/wav": "wav",
-    "audio/x-wav": "wav", "audio/mp4": "m4a", "audio/ogg": "ogg",
-}
-_BATAS_MEDIA = {"image": 20 * 1024 ** 2, "video": 100 * 1024 ** 2,
-                "audio": 30 * 1024 ** 2}
-_BLOKIR_HOST = ("youtube.com", "youtu.be", "tiktok.com", "instagram.com",
-                "facebook.com", "fb.watch", "x.com", "twitter.com")
+    inv = invoice_milik(c, ref, admin=True)
+    if not inv:
+        return 404, {"error": "Invoice tidak ditemukan."}
+    if (inv.get("metode") or "manual") != "manual":
+        return 409, {"error": "Invoice QRIS tidak bisa diputus manual. "
+                              "Gunakan Cek Status Gateway; kredit masuk "
+                              "otomatis bila gateway mengonfirmasi lunas.",
+                     "invoice": _serial_invoice(inv, admin=True)}
+    if inv["status"] != "menunggu":
+        return 409, {"error": f"Invoice sudah berstatus {inv['status']}."}
+    kini = int(time.time())
+    if not disetujui:
+        cur = c.execute(
+            "UPDATE invoice_topup SET status='ditolak',diperbarui=?,diputus=? "
+            "WHERE ref=? AND status='menunggu' AND metode='manual'",
+            (kini, kini, ref))
+        c.commit()
+        if not cur.rowcount:
+            return 409, {"error": "Invoice sudah diputus proses lain."}
+        return 200, {"ok": True, "ref": ref, "status": "ditolak",
+                     "invoice": _serial_invoice(
+                         pembayaran._baris_invoice(c, ref), admin=True)}
+    ok, kode, serial = pembayaran.aktifkan_invoice(c, ref, sumber="manual")
+    if not ok:
+        return 409, {"error": f"Invoice tidak bisa diaktifkan ({kode}).",
+                     "invoice": serial}
+    inv = pembayaran._baris_invoice(c, ref)
+    paket_info = None
+    if inv.get("paket") in PAKET:
+        row = c.execute(
+            "SELECT paket_expires,storage_quota FROM web_profiles WHERE uid=?",
+            (inv["user"],)).fetchone()
+        paket_info = {"nama": PAKET[inv["paket"]]["nama"],
+                      "expires": row[0] if row else None,
+                      "storage_bytes": row[1] if row else None}
+    return 200, {"ok": True, "ref": ref, "status": "lunas",
+                 "uid": inv["user"], "kredit": inv["kredit"],
+                 "paket": paket_info,
+                 "invoice": _serial_invoice(inv, admin=True)}
 
 
 def _host_publik(host):

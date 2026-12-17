@@ -485,7 +485,13 @@ body.pm-app #studio-web{display:flex}
 .pm-upgrade{flex:none;white-space:nowrap}
 .pm-invoice,.pm-code{overflow-wrap:anywhere}
 .pm-code{overflow-x:auto}
-#pmTopupBtns button{flex:1 1 118px}
+#pmTopupBtns button,#pmTopupQrisBtns button{flex:1 1 118px}
+.pm-invoice{margin:10px 0}
+.pm-invoice-qr{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:10px}
+.pm-invoice-qr img{width:min(280px,80vw);height:auto;background:#fff;border-radius:14px;padding:8px}
+.pm-invoice-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pm-buyer-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+@media(max-width:640px){.pm-buyer-grid{grid-template-columns:1fr}}
 @media(max-width:1180px){.pm-kar-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){
  .pm-top{padding:10px 12px;gap:8px}
@@ -1384,7 +1390,15 @@ Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1
 <h3>Top up &amp; Langganan</h3>
 <p class="pm-sub">1 kredit = Rp1, tanpa langganan wajib. Invoice manual jelas: buat invoice, transfer, kirim bukti ke admin, kredit/paket aktif setelah verifikasi.</p>
 <p id="pmQrisInfo" style="line-height:1.65"></p>
-<h4>Top up kredit</h4><div id="pmTopupBtns" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+<div id="pmBuyerBox" style="display:none">
+<div class="pm-buyer-grid">
+<label>Email pembeli<input id="pmBuyerEmail" class="pm-input" type="email" autocomplete="email" placeholder="email@contoh.com"></label>
+<label>Nomor HP pembeli<input id="pmBuyerPhone" class="pm-input" type="tel" autocomplete="tel" inputmode="tel" placeholder="08xxxxxxxxxx"></label>
+</div>
+<p class="pm-sub">Email dan nomor HP dikirim ke gateway pembayaran untuk membuat invoice QRIS. Nomor HP disimpan di akunmu untuk checkout berikutnya.</p>
+</div>
+<h4 id="pmTopupQrisJudul" style="display:none">Top up QRIS otomatis</h4><div id="pmTopupQrisBtns" style="display:none;gap:10px;flex-wrap:wrap"></div>
+<h4>Top up manual (fallback)</h4><div id="pmTopupBtns" style="display:flex;gap:10px;flex-wrap:wrap"></div>
 <h4>Paket bulanan 30 hari</h4><div id="pmPaketBtns" class="pm-paket"></div>
 <p id="pmTopupStatus" style="line-height:1.6"></p>
 <h4>Invoice saya</h4><div id="pmInvoiceSaya">Memuat…</div></div>
@@ -2100,7 +2114,7 @@ el('pmAdminRingkasan').innerHTML='<div class="pm-grid">'
 +kartu('Kredit beredar',fmt(d.total_kredit),'1 kredit = Rp1')
 +kartu('Poin beredar',fmt(d.total_poin),'1 poin = Rp1')
 +kartu('Pencairan menunggu',fmt(d.cair_menunggu),'Rp'+fmt(d.cair_total_rp))
-+kartu('QRIS',d.qris_aktif?'AKTIF':'Segera hadir','gateway top up')
++kartu('QRIS',d.qris_aktif?'AKTIF':'Nonaktif',esc(((d.qris||{}).provider||'-')+' · '+((d.qris||{}).mode||'')+' · menunggu '+fmt(((d.qris||{}).menunggu_qris||{}).jumlah||0)+' · perlu cek '+fmt((d.qris||{}).perlu_cek||0)))
 +kartu('OTP email',d.otp_email_aktif?'AKTIF':'Belum aktif',esc((d.otp_email_status||{}).pengirim||'noreply@pinmedia.biz.id')+' · '+esc((d.otp_email_status||{}).mode||''))
 +kartu('Login Google',d.google_aktif?'AKTIF':'Belum aktif','OAuth web')
 +'</div><h4>Order per status</h4><p class="pm-baris">'+esc(JSON.stringify(d.order_per_status))+'</p>'
@@ -2108,7 +2122,8 @@ el('pmAdminRingkasan').innerHTML='<div class="pm-grid">'
 el('pmAdminOrder').innerHTML='<h4>Order generate terbaru</h4>'
 +(d.order_terbaru.length?d.order_terbaru.map(function(x){return '<p class="pm-baris">'+esc(x.model)+' • '+fmt(x.harga)+' kredit • '+esc(x.status)+' • user '+x.user+' ('+esc(x.source)+')</p>'}).join(''):'<p>Belum ada order.</p>')
 +'<h4>Invoice top up terbaru</h4>'
-+((d.invoice_terbaru||[]).length?d.invoice_terbaru.map(function(x){return '<div class="pm-invoice"><b>'+esc(x.ref)+'</b> • user '+x.user+' • Rp'+fmt(x.jumlah_rp)+' • '+fmt(x.kredit||x.jumlah_rp)+' kredit'+(x.paket?' • paket '+esc(x.paket):'')+' • <b>'+esc(x.status)+'</b>'+(x.status==='menunggu'?' <button class="pmInvoicePutus pm-btn" data-ref="'+esc(x.ref)+'" data-setuju="1">Verifikasi & Aktifkan</button> <button class="pmInvoicePutus pm-btn2" data-ref="'+esc(x.ref)+'" data-setuju="0">Tolak</button>':'')+'</div>'}).join(''):'<p>Belum ada invoice.</p>')
++'<p class="pm-sub">Gateway: '+esc((d.qris||{}).provider||'-')+' · '+esc((d.qris||{}).mode||'')+' · callback '+esc((d.qris||{}).callback_url||'')+' · kredensial lengkap: '+((d.qris||{}).provider_kredensial_lengkap?'ya':'belum')+' · QRIS lunas '+fmt(((d.qris||{}).lunas_qris||{}).jumlah||0)+' (Rp'+fmt(((d.qris||{}).lunas_qris||{}).total_rp||0)+', fee Rp'+fmt(((d.qris||{}).lunas_qris||{}).fee_rp||0)+')</p>'
++((d.invoice_terbaru||[]).length?d.invoice_terbaru.map(function(x){var qris=x.metode==='qris';return '<div class="pm-invoice"><b>'+esc(x.ref)+'</b> • user '+x.user+' • '+esc(x.metode||'manual')+(x.gateway?'/'+esc(x.gateway):'')+' • Rp'+fmt(x.jumlah_rp)+' • '+fmt(x.kredit||x.jumlah_rp)+' kredit'+(x.paket?' • paket '+esc(x.paket):'')+' • <b>'+esc(x.status)+'</b>'+(x.gateway_ref?' • ref gateway '+esc(x.gateway_ref):'')+(x.fee_rp!=null?' • fee Rp'+fmt(x.fee_rp):'')+(x.kedaluwarsa?' • expiry '+new Date(x.kedaluwarsa*1000).toLocaleString('id-ID'):'')+(x.paid_at?' • lunas '+new Date(x.paid_at*1000).toLocaleString('id-ID'):'')+(x.last_error?' • <span>'+esc(x.last_error)+'</span>':'')+(!qris&&x.status==='menunggu'?' <button class="pmInvoicePutus pm-btn" data-ref="'+esc(x.ref)+'" data-setuju="1">Verifikasi & Aktifkan</button> <button class="pmInvoicePutus pm-btn2" data-ref="'+esc(x.ref)+'" data-setuju="0">Tolak</button>':'')+(qris&&['menunggu','perlu_cek','kedaluwarsa','gagal'].indexOf(x.status)>=0?' <button class="pmInvoiceReconcile pm-btn" data-ref="'+esc(x.ref)+'">Cek Status Gateway</button>':'')+'</div>'}).join(''):'<p>Belum ada invoice.</p>')
 +'<h4>Laporan moderasi</h4>'+((d.laporan_menunggu||[]).length?d.laporan_menunggu.map(function(x){return '<p class="pm-baris">#'+x.id+' user '+x.user+' • '+esc(x.alasan)+' '+(x.oid?'<button class="pmModerasi pm-btn2" data-aksi="hide_post" data-oid="'+esc(x.oid)+'" data-report="'+x.id+'">Sembunyikan karya</button>':'')+(x.comment_id?'<button class="pmModerasi pm-btn2" data-aksi="hide_comment" data-comment="'+x.comment_id+'" data-report="'+x.id+'">Sembunyikan komentar</button>':'')+' <button class="pmModerasi pm-btn2" data-aksi="resolve_report" data-report="'+x.id+'">Selesai</button></p>'}).join(''):'<p>Tidak ada laporan menunggu.</p>')
 +'<h4>Storage & sosial</h4><p class="pm-baris">'+fmt((d.storage||{}).file||0)+' file • '+fmt(Math.round(((d.storage||{}).bytes||0)/1048576))+' MB • '+fmt((d.storage||{}).posting||0)+' posting publik • '+fmt((d.storage||{}).api_key_aktif||0)+' API key aktif</p>';
 el('pmAdminPencairan').innerHTML=d.pencairan_menunggu.length?d.pencairan_menunggu.map(function(x){
@@ -2117,6 +2132,7 @@ return '<p class="pm-baris">#'+x.id+' user '+x.user+' Rp'+fmt(x.jumlah)
 +' <button data-cair="'+x.id+'" data-bayar="0" class="pmCairPutus pm-btn2" style="padding:8px 12px">Tolak</button></p>'}).join('')
 :'<p>Tidak ada pencairan menunggu.</p>';
 document.querySelectorAll('.pmInvoicePutus').forEach(function(b){b.onclick=async function(){if(!confirm((b.dataset.setuju==='1'?'Verifikasi pembayaran dan aktifkan invoice ':'Tolak invoice ')+b.dataset.ref+'?'))return;var r=await fetch('/api/web/admin/invoice-decision',{method:'POST',headers:H,body:JSON.stringify({ref:b.dataset.ref,disetujui:b.dataset.setuju==='1'})});var d2=await r.json();if(!r.ok)alert(d2.error||'Invoice gagal diputuskan.');muatAdmin();muat();};});
+document.querySelectorAll('.pmInvoiceReconcile').forEach(function(b){b.onclick=async function(){b.disabled=true;b.textContent='Mengecek gateway…';var r=await fetch('/api/web/admin/invoice-reconcile',{method:'POST',headers:H,body:JSON.stringify({ref:b.dataset.ref})});var d2=await r.json();if(!r.ok)alert(d2.error||'Rekonsiliasi gagal.');else alert('Invoice '+b.dataset.ref+': '+((d2.invoice||{}).status||'-'));muatAdmin();muat();};});
 document.querySelectorAll('.pmModerasi').forEach(function(b){b.onclick=async function(){await fetch('/api/web/admin/moderation',{method:'POST',headers:H,body:JSON.stringify({aksi:b.dataset.aksi,order_id:b.dataset.oid||'',comment_id:b.dataset.comment?+b.dataset.comment:null,report_id:+b.dataset.report})});muatAdmin();};});
 document.querySelectorAll('.pmCairPutus').forEach(function(b){b.onclick=async function(){
 await fetch('/api/web/admin/payout-decision',{method:'POST',headers:H,body:JSON.stringify({id:+b.dataset.cair,dibayar:b.dataset.bayar==='1'})});muatAdmin();};});
@@ -2582,20 +2598,49 @@ el('pmApiKeys').querySelectorAll('[data-cabut-key]').forEach(function(b){b.oncli
 el('pmApiBuat').onclick=async function(){var r=await apiPost('/api/web/api-keys',{nama:el('pmApiNama').value});
 if(!r.ok){el('pmApiBaru').textContent=r.data.error||'API key gagal dibuat.';return}
 el('pmApiBaru').innerHTML='<p><b>Simpan sekarang, hanya tampil sekali:</b></p><pre class="pm-code">'+esc(r.data.api_key)+'</pre>';muatApiKeys()};
-function kartuInvoice(x){return '<div class="pm-invoice"><b>'+esc(x.ref)+'</b> · Rp'+fmt(x.jumlah_rp)+' · '+fmt(x.kredit||x.jumlah_rp)+' kredit'+(x.paket?' · paket '+esc(x.paket):'')+' · <b>'+esc(x.status)+'</b><p class="pm-sub">'+esc(x.instruksi||'')+'</p>'+(x.whatsapp_admin&&x.status==='menunggu'?'<a class="pm-btn" href="'+esc(x.whatsapp_admin)+'" target="_blank" rel="noopener" style="text-decoration:none">Kirim bukti ke admin</a>':'')+'</div>'}
-async function muatTopup(){try{var d=await (await fetch('/api/web/invoices')).json();
-el('pmQrisInfo').innerHTML=d.qris_aktif?'QRIS otomatis aktif untuk top up kredit. Paket tetap diverifikasi admin agar bonus dan masa aktif tercatat benar.':'Top up dan paket memakai <b>invoice manual terverifikasi admin</b>. QRIS otomatis belum aktif; jangan transfer sebelum invoice dibuat.';
-el('pmTopupBtns').innerHTML=(d.nominal||[]).map(function(n){return '<button class="pm-btn2" data-topup-manual="'+n+'">Rp'+fmt(n)+'</button>'}).join('')+(d.qris_aktif?'<button class="pm-btn" data-topup-qris="50000">QRIS Rp50.000</button>':'');
-var paket=d.paket||{};el('pmPaketBtns').innerHTML=Object.keys(paket).map(function(k){var x=paket[k];return '<button data-paket-manual="'+k+'"><small>'+esc(x.nama)+'</small><b>Rp'+fmt(x.harga_rp)+'</b><span>'+fmt(x.kredit)+' kredit · '+x.hari+' hari · storage '+fmt(Math.round(x.storage_bytes/1073741824))+' GB</span></button>'}).join('');
+var invoicePollTimer=null,invoicePollHitung=0,invoiceIdemPending={};
+function labelStatusInvoice(x){return {menunggu:'Menunggu pembayaran',lunas:'Lunas — kredit/paket masuk',kedaluwarsa:'Kedaluwarsa',gagal:'Gagal',ditolak:'Ditolak',perlu_cek:'Sedang dicek ke gateway',refund_perlu_cek:'Refund perlu dicek admin'}[x.status]||x.status}
+function kartuInvoice(x){
+var expiry=x.kedaluwarsa&&['menunggu','perlu_cek'].indexOf(x.status)>=0?'<p class="pm-sub">Berlaku sampai '+new Date(x.kedaluwarsa*1000).toLocaleString('id-ID')+' · <b data-expiry="'+x.kedaluwarsa+'">menghitung…</b></p>':'';
+var qr=x.qr_url?'<div class="pm-invoice-qr"><img src="'+esc(x.qr_url)+'" alt="QRIS invoice '+esc(x.ref)+'"><div><b>Scan QRIS Rp'+fmt(x.jumlah_rp)+'</b><p class="pm-sub">Pakai e-wallet/m-banking lain. Bila dari HP yang sama, screenshot QR lalu bayar dari galeri aplikasi pembayaran. Jangan ubah nominal.</p></div></div>':'';
+var aksi='';
+if(x.payment_url)aksi+='<a class="pm-btn" href="'+esc(x.payment_url)+'" target="_blank" rel="noopener" style="text-decoration:none">Bayar QRIS</a>';
+if(x.metode==='qris'&&['menunggu','perlu_cek','kedaluwarsa'].indexOf(x.status)>=0)aksi+='<button class="pm-btn2" data-cek-invoice="'+esc(x.ref)+'">Cek status</button>';
+if(x.whatsapp_admin&&['menunggu','perlu_cek','refund_perlu_cek'].indexOf(x.status)>=0)aksi+='<a class="pm-btn2" href="'+esc(x.whatsapp_admin)+'" target="_blank" rel="noopener" style="text-decoration:none">'+(x.metode==='qris'?'Hubungi admin':'Kirim bukti ke admin')+'</a>';
+return '<div class="pm-invoice"><b>'+esc(x.ref)+'</b> · '+(x.metode==='qris'?'QRIS'+(x.gateway?' '+esc(x.gateway):''):'Manual')+' · Rp'+fmt(x.jumlah_rp)+' · '+fmt(x.kredit||x.jumlah_rp)+' kredit'+(x.paket?' · paket '+esc(x.paket):'')+' · <b>'+esc(labelStatusInvoice(x))+'</b>'+expiry+'<p class="pm-sub">'+esc(x.instruksi||'')+'</p>'+qr+(aksi?'<div class="pm-invoice-actions">'+aksi+'</div>':'')+'</div>'}
+function perbaruiHitungMundurInvoice(){document.querySelectorAll('[data-expiry]').forEach(function(n){var sisa=+n.dataset.expiry-Math.floor(Date.now()/1000);if(sisa<=0){n.textContent='kedaluwarsa — muat ulang status';return}var m=Math.floor(sisa/60),d=sisa%60;n.textContent='sisa '+m+' menit '+String(d).padStart(2,'0')+' detik'})}
+setInterval(perbaruiHitungMundurInvoice,1000);
+async function cekInvoice(ref,tombol){if(tombol){tombol.disabled=true;tombol.textContent='Mengecek…'}try{var r=await apiPost('/api/web/invoices/'+encodeURIComponent(ref)+'/check',{});if(r.ok&&r.data.invoice){el('pmTopupStatus').innerHTML='Invoice <b>'+esc(ref)+'</b>: '+esc(labelStatusInvoice(r.data.invoice))+(r.data.invoice.status==='lunas'?' · saldo '+fmt(r.data.saldo)+' kredit.':'');await muatTopup();if(r.data.invoice.status==='lunas')muat()}else el('pmTopupStatus').textContent=(r.data&&r.data.error)||'Cek status gagal.'}catch(e){el('pmTopupStatus').textContent='Cek status gagal, coba lagi.'}}
+function jadwalPollInvoice(invoices){if(invoicePollTimer){clearInterval(invoicePollTimer);invoicePollTimer=null}var menunggu=(invoices||[]).filter(function(x){return x.metode==='qris'&&['menunggu','perlu_cek'].indexOf(x.status)>=0});if(!menunggu.length)return;invoicePollHitung=0;invoicePollTimer=setInterval(async function(){invoicePollHitung++;try{if(invoicePollHitung%3===0){await apiPost('/api/web/invoices/'+encodeURIComponent(menunggu[0].ref)+'/check',{})}var d=await (await fetch('/api/web/invoices',{cache:'no-store',credentials:'same-origin'})).json();var kini=(d.invoice||[]).filter(function(x){return menunggu.some(function(y){return y.ref===x.ref})});if(kini.some(function(x){return ['lunas','kedaluwarsa','gagal'].indexOf(x.status)>=0})){clearInterval(invoicePollTimer);invoicePollTimer=null;await muatTopup();muat()}}catch(e){}},15000)}
+async function muatTopup(){try{var r=await fetch('/api/web/invoices',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;var d=await r.json();var q=d.qris||{};
+el('pmQrisInfo').innerHTML=d.qris_aktif?'<b>QRIS otomatis aktif</b> ('+esc(q.provider||'')+' '+esc(q.mode||'')+'). Bayar tepat nominal, kredit/paket masuk sendiri setelah gateway mengonfirmasi — tanpa kirim bukti. QRIS mulai Rp'+fmt(q.nominal_min||10000)+'; nominal Rp5.000 memakai invoice manual. Invoice QRIS berlaku ±'+fmt(q.expiry_menit||60)+' menit.':'Top up dan paket memakai <b>invoice manual terverifikasi admin</b>. QRIS otomatis belum aktif; jangan transfer sebelum invoice dibuat.';
+el('pmBuyerBox').style.display=d.qris_aktif?'block':'none';
+if(d.email&&!el('pmBuyerEmail').value)el('pmBuyerEmail').value=d.email;
+if(d.telepon&&!el('pmBuyerPhone').value)el('pmBuyerPhone').value=d.telepon;
+el('pmTopupQrisJudul').style.display=d.qris_aktif?'block':'none';
+el('pmTopupQrisBtns').style.display=d.qris_aktif?'flex':'none';
+el('pmTopupQrisBtns').innerHTML=(d.nominal_qris||[]).map(function(n){return '<button class="pm-btn" data-topup-qris="'+n+'">QRIS Rp'+fmt(n)+'</button>'}).join('');
+el('pmTopupBtns').innerHTML=(d.nominal||[]).map(function(n){return '<button class="pm-btn2" data-topup-manual="'+n+'">Manual Rp'+fmt(n)+'</button>'}).join('');
+var paket=d.paket||{};el('pmPaketBtns').innerHTML=Object.keys(paket).map(function(k){var x=paket[k];return '<div class="pm-card" style="text-align:left"><small>'+esc(x.nama)+'</small><div class="pm-angka">Rp'+fmt(x.harga_rp)+'</div><p class="pm-sub">'+fmt(x.kredit)+' kredit · '+x.hari+' hari · storage '+fmt(Math.round(x.storage_bytes/1073741824))+' GB</p><div class="pm-invoice-actions">'+(d.qris_aktif?'<button class="pm-btn" data-paket-qris="'+k+'">Bayar QRIS</button>':'')+'<button class="pm-btn2" data-paket-manual="'+k+'">Invoice Manual</button></div></div>'}).join('');
 el('pmInvoiceSaya').innerHTML=(d.invoice||[]).length?d.invoice.map(kartuInvoice).join(''):'<p class="pm-sub">Belum ada invoice.</p>';
-document.querySelectorAll('[data-topup-manual]').forEach(function(b){b.onclick=function(){buatInvoice({jumlah:+b.dataset.topupManual})}});
-document.querySelectorAll('[data-paket-manual]').forEach(function(b){b.onclick=function(){buatInvoice({paket:b.dataset.paketManual})}});
-document.querySelectorAll('[data-topup-qris]').forEach(function(b){b.onclick=function(){buatInvoice({jumlah:+b.dataset.topupQris,metode:'qris'})}});
+perbaruiHitungMundurInvoice();jadwalPollInvoice(d.invoice||[]);
+document.querySelectorAll('[data-topup-manual]').forEach(function(b){b.onclick=function(){buatInvoice({jumlah:+b.dataset.topupManual},b)}});
+document.querySelectorAll('[data-paket-manual]').forEach(function(b){b.onclick=function(){buatInvoice({paket:b.dataset.paketManual},b)}});
+document.querySelectorAll('[data-topup-qris]').forEach(function(b){b.onclick=function(){buatInvoice({jumlah:+b.dataset.topupQris,metode:'qris'},b)}});
+document.querySelectorAll('[data-paket-qris]').forEach(function(b){b.onclick=function(){buatInvoice({paket:b.dataset.paketQris,metode:'qris'},b)}});
+document.querySelectorAll('[data-cek-invoice]').forEach(function(b){b.onclick=function(){cekInvoice(b.dataset.cekInvoice,b)}});
 }catch(e){}}
-async function buatInvoice(data){data.idempotency_key=Date.now()+'-'+Math.random().toString(36).slice(2);el('pmTopupStatus').textContent='Membuat invoice…';
-var r=await apiPost('/api/web/topup',data);
-if(r.ok&&r.data.payment_url){location.href=r.data.payment_url;return}
-el('pmTopupStatus').innerHTML=r.ok?'Invoice <b>'+esc(r.data.ref)+'</b> dibuat. Ikuti instruksi di daftar invoice di bawah.':esc(r.data.error||'Invoice gagal dibuat.');muatTopup()}
+async function buatInvoice(data,tombol){
+if(data.metode==='qris'){data.email=el('pmBuyerEmail').value.trim();data.telepon=el('pmBuyerPhone').value.trim();if(!data.email){el('pmTopupStatus').textContent='Isi email pembeli dulu untuk invoice QRIS.';el('pmBuyerEmail').focus();return}if(!data.telepon){el('pmTopupStatus').textContent='Isi nomor HP pembeli dulu untuk invoice QRIS.';el('pmBuyerPhone').focus();return}}
+var kunci=JSON.stringify(data);if(!invoiceIdemPending[kunci])invoiceIdemPending[kunci]=Date.now()+'-'+Math.random().toString(36).slice(2);
+data.idempotency_key=invoiceIdemPending[kunci];
+if(tombol)tombol.disabled=true;
+el('pmTopupStatus').textContent='Membuat invoice…';
+try{var r=await apiPost('/api/web/topup',data);
+if(r.ok){delete invoiceIdemPending[kunci];el('pmTopupStatus').innerHTML='Invoice <b>'+esc(r.data.ref)+'</b> dibuat. '+(r.data.metode==='qris'?'Scan QRIS di daftar invoice di bawah; kredit masuk otomatis setelah terkonfirmasi.':'Ikuti instruksi manual di daftar invoice di bawah.');await muatTopup();var kartu=document.querySelector('[data-cek-invoice="'+r.data.ref+'"]');if(kartu)kartu.closest('.pm-invoice').scrollIntoView({behavior:'smooth',block:'center'})}
+else{el('pmTopupStatus').textContent=(r.data&&r.data.error)||'Invoice gagal dibuat.';await muatTopup()}
+}catch(e){el('pmTopupStatus').textContent='Koneksi gagal saat membuat invoice. Klik tombol yang sama untuk mencoba dengan invoice yang sama, jangan buat nominal lain dulu.'}
+if(tombol)tombol.disabled=false}
 function parseCsv(teks){var rows=[],row=[],sel='',kutip=false;teks=String(teks||'').replace(/^\\uFEFF/,'');
 for(var i=0;i<teks.length;i++){var ch=teks[i],next=teks[i+1];
 if(kutip){if(ch==='"'&&next==='"'){sel+='"';i++}else if(ch==='"')kutip=false;else sel+=ch}
