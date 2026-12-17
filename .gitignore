@@ -4,3 +4,4 @@
 *.sqlite3
 __pycache__/
 *.pyc
+katalog_cache.json

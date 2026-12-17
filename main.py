@@ -2,7 +2,8 @@
 """PIN MEDIA AI Bot — uji coba. Menu, saldo kredit (1 kredit = Rp1), daftar harga,
 top-up manual (admin), generate video/gambar via fal.ai bila FAL_KEY tersedia.
 Token & kunci dibaca dari environment, tidak pernah ditulis di kode."""
-import os, json, sqlite3, time, urllib.request, threading, requests
+import os, json, sqlite3, time, urllib.request, threading, requests, re as _re_harga
+import katalog
 SESI = requests.Session()
 
 def _bersihkan_nilai_env(kunci, nilai):
@@ -54,11 +55,6 @@ AFFILIATE_URL = os.environ.get("AFFILIATE_URL", "")
 ADMIN_IDS = {int(x) for x in os.environ.get("ADMIN_IDS", "").split(",") if x.strip()}
 DB = os.path.join(os.path.dirname(__file__), "bot.db")
 
-HARGA = {
-    "video_hemat_5s": ("Video AI Hemat 5 detik", 7500),
-    "video_standar_10s": ("Video AI Standar 10 detik", 15000),
-    "gambar_ai": ("Gambar AI", 2000),
-}
 MENU = [[("🗂 GALERI KREATOR", "galeri")],
         [("🎞 BUAT VIDEO AI", "video"), ("🖼 BUAT GAMBAR AI", "gambar")],
         [("🧑 STUDIO KARAKTER", "karakter"), ("🗒 BUAT PROMPT AI", "prompt")],
@@ -114,7 +110,19 @@ def catat(chat, mid):
         lama = lst.pop(0)
         try: api("deleteMessage", {"chat_id": chat, "message_id": lama})
         except Exception: pass
+def _label_harga_terkini(teks_tombol, data):
+    # Label tombol boleh menulis harga lama; tampilkan harga katalog.
+    if data in MODELS:
+        harga = f"{MODELS[data][2]:,}".replace(",", ".")
+        baru, n = _re_harga.subn(r"[\d][\d.]*\s*(Kredit|kredit)?\s*$",
+                                lambda m: harga + (" Kredit" if m.group(1) else ""), teks_tombol)
+        if n:
+            return baru
+    return teks_tombol
+
 def kirim(chat, teks, tombol=None):
+    if tombol:
+        tombol = [[(_label_harga_terkini(t, d), d) for t, d in row] for row in tombol]
     p = {"chat_id": chat, "text": teks}
     if tombol:
         p["reply_markup"] = {"inline_keyboard": [[({"text": t, "url": AFFILIATE_URL} if d == "partner_url" else {"text": t, "url": d} if str(d).startswith("http") else {"text": t, "callback_data": d}) for t, d in row] for row in tombol]}
@@ -134,7 +142,7 @@ def menu_utama(chat, uid):
     if lama:
         try: api("deleteMessage", {"chat_id": chat, "message_id": lama})
         except Exception: pass
-    teks = ("✨ PIN MEDIA AI ✨\nBot pembuat konten AI: video, gambar, studio karakter, video faceless & motion grafis.\n\n🎬 Video AI mulai Rp400/generate\n💰 Saldo kamu: {:,} kredit (1 kredit = Rp1)\nPilih menu di bawah 👇").format(saldo(uid))
+    teks = ("✨ PIN MEDIA AI ✨\nBot pembuat konten AI: video, gambar, studio karakter, video faceless & motion grafis.\n\n🎬 Video AI mulai Rp{termurah}/generate\n💰 Saldo kamu: {saldo_kamu:,} kredit (1 kredit = Rp1)\nPilih menu di bawah 👇").format(termurah=katalog.harga_termurah("video"), saldo_kamu=saldo(uid))
     if BANNER_ID:
         kb = {"inline_keyboard": [[{"text": t, "callback_data": d} for t, d in baris] for baris in MENU]}
         try:
@@ -153,34 +161,21 @@ def daftar_harga(chat):
            [("⬅️ Menu Utama", "menu")]])
 
 def daftar_harga_jenis(chat, jenis):
-    berkas = "harga_gambar.txt" if jenis == "gambar" else "harga_video.txt"
-    teks = open(os.path.join(os.path.dirname(__file__), berkas)).read()
+    ikon = "🖼" if jenis == "gambar" else "🎬"
+    baris = [f"🏷 DAFTAR HARGA {jenis.upper()} AI", "━━━━━━━━━━━━━━",
+             "1 kredit = Rp1. Harga mengikuti katalog terbaru."]
+    for kunci, (model, j, harga, durasi) in sorted(MODELS.items(), key=lambda kv: kv[1][2]):
+        if j != jenis or kunci.startswith("f_"):
+            continue
+        dur = f" {durasi} detik" if durasi else ""
+        baris.append(f"{ikon} {model}{dur} — {harga:,} kredit".replace(",", "."))
+    teks = "\n".join(baris)
     lain = ("🎬 DAFTAR HARGA VIDEO", "harga_video") if jenis == "gambar" else ("🖼 DAFTAR HARGA GAMBAR", "harga_gambar")
     kirim(chat, teks, [[lain], [("⬅️ Menu Utama", "menu")]])
 
 
-MODELS = {
- "m_muse": ("muse","video",400,10), "m_omni": ("omni-flash","video",520,10), "m_omni15": ("omni-flash","video",640,15),
- "m_wan": ("wan-3-0","video",5050,10), "m_seedmini": ("seedance-2-0-mini","video",5390,10),
- "m_kling25": ("kling-2-5-turbo-pro","video",5620,10), "m_kling3": ("kling-3-0","video",9420,10),
- "m_kling3t": ("kling-3-0-turbo","video",12130,10), "m_seed25": ("seedance-2-5","video",14810,10),
- "m_kling4": ("kling-4-0","video",19190,10),
- "m_veolite": ("veo-3-1-lite-v7","video",1500,8), "m_groklite": ("grok-1-5-lite-v6","video",580,10),
- "m_grok15": ("grok-1-5-r1","video",1500,10), "m_seed2": ("seedance-2-15s-v5","video",5400,15),
- "m_kling25t": ("kling-2-5-turbo-10s-v5","video",5400,10), "m_kling21": ("kling-2-1-pro-10s-v5","video",5400,10),
- "m_kling4v5": ("kling-4-20s-v5","video",8780,20), "m_wanv1": ("wan-3-0-video-v1","video",5200,10),
- "m_mc26std": ("mc-kling-2-6-std-30s-v1","video",1500,30), "m_mc26pro": ("mc-kling-2-6-pro-30s-v1","video",2480,30),
- "m_mc30std": ("mc-kling-3-0-std-30s-v1","video",3440,30), "m_mc30pro": ("mc-kling-3-0-pro-30s-v1","video",3900,30),
- "m_mcv8": ("kling-mc-2-6-std-v8","video",2920,30), "m_wanmotion": ("wan-motion-15s-v11","video",1960,15),
- "g_nb3v17": ("nano-banana-3-v17","gambar",200,0), "g_nbpv17": ("nano-banana-pro-v17","gambar",200,0),
- "g_nb3v7": ("nano-banana-3-v7","gambar",260,0), "g_gpt26": ("gpt-image-2-6-flare","gambar",280,0),
- "g_nb21": ("nano-banana-2-1","gambar",430,0), "g_sd55": ("seedream-5-5","gambar",450,0),
- "g_nb3": ("nano-banana-3","gambar",640,0), "g_sd50p": ("seedream-5-pro","gambar",920,0),
- "g_nbp": ("nano-banana-pro","gambar",1130,0),
- "f_multi": ("muse","video",400,10), "f_ref": ("omni-flash","video",520,10),
- "f_transform": ("nano-banana-3-v17","gambar",200,0), "f_model": ("nano-banana-3-v7","gambar",200,0),
- "f_voice": ("lyria-clip-30s-r6","video",1240,30), "f_sharpen": ("video-upscaler-v13","video",1100,5),
-}
+# Satu sumber katalog+harga (auto update Muller + margin): katalog.py
+MODELS = katalog.MODELS
 def mcp(name, args):
     req = urllib.request.Request("https://mullerai.id/mcp",
         data=json.dumps({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":name,"arguments":args}}).encode(),
@@ -2915,7 +2910,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         from urllib.parse import urlparse, parse_qs
         u = urlparse(self.path)
-        if u.path in ("/", "/index.html"): self._send(200, LANDING)
+        if u.path in ("/", "/index.html"):
+                html = (LANDING.replace("380 kredit", f"{katalog.harga_termurah('video')} kredit")
+                        .replace("Rp380", f"Rp{katalog.harga_termurah('video')}")
+                        .replace("250 kredit", f"{katalog.harga_termurah('gambar')} kredit")
+                        .replace('data-cost="380"', f'data-cost="{katalog.harga_termurah('video')}"')
+                        .replace("from:'380'", f"from:'{katalog.harga_termurah('video')}'")
+                        .replace("from:'250'", f"from:'{katalog.harga_termurah('gambar')}'")
+                        .replace('value="380"', f'value="{katalog.harga_termurah('video')}"'))
+                self._send(200, html)
         elif u.path == "/api/web/auth-config":
             self._json(200, {"google": google_aktif()})
         elif u.path == "/auth/google":
