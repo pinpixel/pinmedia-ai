@@ -479,3 +479,33 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   sebagai dasar harga agar estimasi UI dan potongan server sama.
 - Deploy file: `main.py`, `dashboard.py`, `katalog.py`
   (+ README opsional). Jangan timpa `.env`/`bot.db`/`storage/`.
+
+## Gudang Prompt Pribadi (belum deploy)
+- Menu terpisah **Gudang Prompt Pribadi** (`#/gudang-prompt-pribadi`,
+  badge Akun) untuk simpan prompt milik akun sendiri di server,
+  terpisah dari **Prompt Tool** gratis/template 320 untuk semua
+  orang. Guest tidak bisa membuka; hanya pemilik akun yang bisa
+  membaca/mengubah barisnya (tabel `web_prompt_pribadi`).
+- CRUD lengkap: simpan baru, edit, hapus (konfirmasi), cari
+  judul/isi, filter jenis, favorit saja, urut favorit/terbaru/
+  judul, tandai favorit, salin, dan **Pakai di Studio** membawa
+  prompt + model tujuan + rasio. Field: judul, isi (maks 10.000
+  karakter), jenis gambar/video/musik/motion/naskah/lainnya,
+  model opsional dari katalog, rasio opsional, favorit.
+  Maks 500 prompt per akun; gratis tanpa kredit.
+- Tombol **Simpan** di Prompt Tool (Builder/Alur/Improve/
+  Karakter): bila login masuk ke Gudang Prompt Pribadi akun;
+  Guest tetap tersimpan di perangkat (tab Tersimpan) dengan
+  catatan login untuk simpan ke akun.
+- API: `GET /api/web/prompt-pribadi?q=&jenis=&favorit=1`,
+  `POST /api/web/prompt-pribadi` (+`/update`, `/delete`,
+  `/favorite`), login + CSRF, rate limit ubah 240/jam/akun.
+  Gabung akun memindah gudang prompt ke akun tujuan.
+- Uji lokal 18 Des: unit 16/16 PASS (buat/daftar isolasi antar
+  akun/cari/filter favorit/ubah-hapus orang lain 404/validasi/
+  gabung akun memindah), HTTP lokal PASS (Guest 401, tanpa CSRF
+  403, register lalu buat/cari/ubah/favorit/hapus), py_compile
+  OK, node --check script dashboard OK, semua ID pmGp terhubung.
+- Deploy file: `main.py`, `dashboard.py` (+ README opsional),
+  gabung satu restart antrean di atas. Jangan timpa
+  `.env`/`bot.db`/`storage/`. Belum deploy, jelaskan dulu.

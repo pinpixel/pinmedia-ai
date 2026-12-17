@@ -1089,6 +1089,7 @@ label>.pm-dd{margin-top:6px}
 <button class="pm-menu" data-view="remake"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></svg> Remake Video</button>
 <button class="pm-menu" data-view="motion"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9c3-5 6 5 9 0s6 5 9 0"/><path d="M3 16c3-5 6 5 9 0s6 5 9 0"/></svg> Motion Grafis</button>
 <button class="pm-menu" data-view="gudang"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 4a2 2 0 0 1 2-2h13v18H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 1 2-2h13"/></svg> Prompt Tool <span class="pm-badge">Gratis</span></button>
+<button class="pm-menu" data-view="gudangpribadi"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v8A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M3 8.5 12 13l9-4.5"/><rect x="9.5" y="14.5" width="5" height="4" rx="1"/></svg> Gudang Prompt Pribadi <span class="pm-badge">Akun</span></button>
 <button class="pm-menu" data-view="galeri"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg> Galeri Kreator</button>
 <h5>Akun</h5>
 <button class="pm-menu" data-view="profil"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg> Profil Saya</button>
@@ -1675,7 +1676,8 @@ label>.pm-dd{margin-top:6px}
 <div class="pm-tool">
 <div class="pm-card pm-mg-hero"><h3>Prompt Tool <span class="pm-badge">Gratis</span></h3>
 <p>Susun prompt gambar &amp; video plus naskah video dari satu ide, memakai daftar model katalog PIN MEDIA. <b>100% gratis dan lokal di browser</b> — tidak memotong kredit, tidak memakai stok supplier, Guest boleh memakai dan menyalin. Kredit hanya terpakai nanti bila kamu generate di Studio Kreasi.</p>
-<div class="pm-mg-steps"><span><b>1</b> Pilih model &amp; framework</span><span><b>2</b> Isi ide</span><span><b>3</b> Prompt + naskah jadi</span><span><b>4</b> Pakai di Studio</span></div></div>
+<div class="pm-mg-steps"><span><b>1</b> Pilih model &amp; framework</span><span><b>2</b> Isi ide</span><span><b>3</b> Prompt + naskah jadi</span><span><b>4</b> Pakai di Studio</span></div>
+<div class="pm-row" style="margin:12px 0 0"><button type="button" class="pm-btn2" data-goto="gudangpribadi">Buka Gudang Prompt Pribadi (simpanan akun)</button></div></div>
 <div class="pm-pt-tabs" role="tablist" aria-label="Bagian Prompt Tool">
 <button type="button" class="pm-pt-tab aktif" data-pt-tab="builder">Builder</button>
 <button type="button" class="pm-pt-tab" data-pt-tab="alur">Alur Lengkap</button>
@@ -1819,11 +1821,35 @@ label>.pm-dd{margin-top:6px}
 </div>
 
 <div data-pt-panel="tersimpan" style="display:none">
-<div class="pm-card"><p class="pm-sub" style="margin:0">Prompt yang kamu simpan dari Builder, Alur Lengkap, Improve, dan Karakter. Tersimpan di perangkat ini, gratis, tanpa kredit.</p>
+<div class="pm-card"><p class="pm-sub" style="margin:0">Simpanan perangkat ini (Guest). Bila kamu login, tombol Simpan masuk ke <b>Gudang Prompt Pribadi</b> akunmu dan bisa dibuka dari perangkat lain.</p>
+<div class="pm-row" style="margin:10px 0 0"><button type="button" class="pm-btn2" data-goto="gudangpribadi">Buka Gudang Prompt Pribadi</button></div>
 <p class="pm-tool-status" id="pmPtSimpanStatus" role="status"></p></div>
 <div id="pmPtSimpanList" class="pm-pt-simpan"></div>
 </div>
 
+</div>
+</div>
+
+<div data-panel="gudangpribadi" data-page="gudang-prompt-pribadi" role="region" aria-label="Halaman Gudang Prompt Pribadi" style="display:none">
+<div class="pm-tool">
+<div class="pm-card pm-mg-hero"><h3>Gudang Prompt Pribadi <span class="pm-badge">Akun</span></h3>
+<p>Simpanan prompt <b>milik akunmu sendiri</b> — hanya kamu yang bisa melihat dan mengubahnya, tersimpan di server PIN MEDIA dan bisa dibuka dari perangkat lain. Terpisah dari <b>Prompt Tool</b> (template 320 gratis untuk semua orang). Menyimpan, mencari, dan menandai favorit gratis tanpa kredit; kredit hanya terpakai bila kamu generate di Studio.</p></div>
+<div class="pm-card"><p class="pm-mg-label" id="pmGpFormJudul">Simpan prompt baru</p>
+<label>Judul<input id="pmGpJudul" class="pm-input" type="text" maxlength="120" placeholder="mis. Produk kopi sinematik"></label>
+<div class="pm-grid" style="margin-top:10px">
+<label>Jenis<select id="pmGpJenis" class="pm-input"><option value="gambar">Gambar</option><option value="video">Video</option><option value="musik">Musik</option><option value="motion">Motion</option><option value="naskah">Naskah</option><option value="lainnya">Lainnya</option></select></label>
+<label>Model tujuan (opsional)<select id="pmGpModel" class="pm-input"><option value="">Tanpa model khusus</option></select></label>
+<label>Rasio (opsional)<select id="pmGpRasio" class="pm-input"><option value="">Ikut Studio</option><option value="9:16">9:16</option><option value="16:9">16:9</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="3:4">3:4</option></select></label>
+</div>
+<label style="display:block;margin-top:10px">Isi prompt<textarea id="pmGpIsi" class="pm-input pm-tool-out" rows="6" maxlength="10000" placeholder="Tempel atau tulis prompt kamu di sini…"></textarea></label>
+<div class="pm-row" style="margin:12px 0 0"><label class="pm-btn2"><input id="pmGpFavorit" type="checkbox"> Favorit</label><button type="button" class="pm-btn" id="pmGpSimpan">Simpan ke Gudang</button><button type="button" class="pm-btn2" id="pmGpBaru">Form baru</button></div>
+<p class="pm-tool-status" id="pmGpStatus" role="status"></p></div>
+<div class="pm-toolbar"><input id="pmGpCari" class="pm-input" type="search" placeholder="Cari judul / isi prompt…">
+<select id="pmGpFilterJenis" class="pm-input"><option value="semua">Semua jenis</option><option value="gambar">Gambar</option><option value="video">Video</option><option value="musik">Musik</option><option value="motion">Motion</option><option value="naskah">Naskah</option><option value="lainnya">Lainnya</option></select>
+<select id="pmGpUrut" class="pm-input"><option value="favorit">Favorit dulu</option><option value="baru">Terbaru</option><option value="judul">Judul A–Z</option></select>
+<label class="pm-btn2"><input id="pmGpHanyaFavorit" type="checkbox"> Favorit saja</label></div>
+<p class="pm-tool-status" id="pmGpJumlah" role="status"></p>
+<div id="pmGpList" class="pm-pt-simpan"></div>
 </div>
 </div>
 
@@ -2044,7 +2070,7 @@ if(r.ok&&d&&(d.pesan||d.message))pesan(d.pesan||d.message,6);
 refKlaimBerjalan=false}
 function salinTeks(teks,statusEl,okPesan){function gagal(){if(statusEl)statusEl.textContent='Gagal menyalin otomatis — salin manual dari kolom hasil ya.'}
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(teks).then(function(){if(statusEl)statusEl.textContent=okPesan||'Tersalin.'},gagal)}else gagal()}
-var MENU_PRIBADI={riwayat:1,aset:1,posting:1,autopost:1,afiliasi:1,topup:1,devapi:1,support:1,profil:1};
+var MENU_PRIBADI={riwayat:1,aset:1,posting:1,autopost:1,afiliasi:1,topup:1,devapi:1,support:1,profil:1,gudangpribadi:1};
 function authTerbuka(){return el('studio-web').classList.contains('pm-login-buka')}
 function wajibMasuk(aksi){if(sudahMasuk)return false;
 if(!authTerbuka()){window.pmOpenAuth('masuk');
@@ -2147,7 +2173,7 @@ var cocok=modelsWeb.filter(function(m){return jenisModel(m)===jenis});
 cocok.sort(function(a,b){return ((a.tier==='premium')-(b.tier==='premium'))||hargaMulai(a)-hargaMulai(b)});
 if(cocok.length&&(jenisModel(modelAktif()||{})!==jenis))pilihModel(cocok[0].key,false);else renderModels();
 buka('studio');}
-var HALAMAN={dashboard:['dashboard','Dashboard'],studio:['studio-kreasi','Studio Kreasi'],karakter:['studio-karakter','Studio Karakter'],riwayat:['riwayat','Riwayat'],aset:['aset-saya','Aset Saya'],posting:['posting-karya','Posting Karya'],autopost:['auto-post','Auto Post'],editing:['ai-editing','AI Editing'],prompt:['buat-prompt-ai','Buat Prompt AI'],faceless:['video-faceless','Video Faceless'],remake:['remake-video','Remake Video'],motion:['motion-grafis','Motion Grafis'],gudang:['prompt-tool','Prompt Tool'],galeri:['galeri-kreator','Galeri Kreator'],afiliasi:['kreator-afiliasi','Kreator & Afiliasi'],topup:['top-up-langganan','Top up & Langganan'],harga:['daftar-harga-model','Daftar Harga Model'],downloader:['video-downloader','Video Downloader'],kalodata:['integrasi-kalodata','Kalodata'],devapi:['developer-api','Developer API'],support:['bantuan-tiket','Bantuan & Tiket'],profil:['profil','Profil Saya']};
+var HALAMAN={dashboard:['dashboard','Dashboard'],studio:['studio-kreasi','Studio Kreasi'],karakter:['studio-karakter','Studio Karakter'],riwayat:['riwayat','Riwayat'],aset:['aset-saya','Aset Saya'],posting:['posting-karya','Posting Karya'],autopost:['auto-post','Auto Post'],editing:['ai-editing','AI Editing'],prompt:['buat-prompt-ai','Buat Prompt AI'],faceless:['video-faceless','Video Faceless'],remake:['remake-video','Remake Video'],motion:['motion-grafis','Motion Grafis'],gudang:['prompt-tool','Prompt Tool'],gudangpribadi:['gudang-prompt-pribadi','Gudang Prompt Pribadi'],galeri:['galeri-kreator','Galeri Kreator'],afiliasi:['kreator-afiliasi','Kreator & Afiliasi'],topup:['top-up-langganan','Top up & Langganan'],harga:['daftar-harga-model','Daftar Harga Model'],downloader:['video-downloader','Video Downloader'],kalodata:['integrasi-kalodata','Kalodata'],devapi:['developer-api','Developer API'],support:['bantuan-tiket','Bantuan & Tiket'],profil:['profil','Profil Saya']};
 var HALAMAN_ADMIN={ringkasan:['ringkasan','Ringkasan Admin'],order:['order-pembayaran','Order & Pembayaran'],pencairan:['pencairan-poin','Pencairan Poin'],harga:['harga-margin','Harga & Margin'],stok:['stok-supplier','Stok Supplier'],tiket:['tiket-support','Tiket Support'],pengguna:['pengguna','Pengguna']};
 function slugKeView(slug,admin){if(!admin&&slug==='gudang-prompt')return 'gudang';var m=admin?HALAMAN_ADMIN:HALAMAN;for(var k in m)if(m[k][0]===slug)return k;return null}
 function setHash(hash){if(location.hash!==hash)history.pushState(null,'',hash)}
@@ -2186,6 +2212,7 @@ if(view==='motion')muatMotion();
 if(view==='faceless')muatFaceless();
 if(view==='remake')muatRemake();
 if(view==='gudang')muatPromptTool();
+if(view==='gudangpribadi')muatGudangPribadi();
 if(view==='support')muatTiketSupport();
 }
 document.querySelectorAll('.pm-menu[data-view]').forEach(function(b){b.onclick=function(){buka(b.dataset.view)}});
@@ -3369,11 +3396,13 @@ ptSimpan('Prompt '+(h.mode==='video'?'Video':'Gambar')+' · '+(h.modelNama||'tan
 h.promptId+'\\nNegative prompt: '+h.negative,h.mode,el('pmPtStatus'))};
 /* Tersimpan di perangkat */
 function ptSimpanan(){try{return JSON.parse(localStorage.getItem('pm-prompt-tool-simpanan')||'[]')}catch(e){return[]}}
-function ptSimpan(judul,isi,jenis,statusEl){var daftar=ptSimpanan();
+function ptSimpan(judul,isi,jenis,statusEl){
+if(sudahMasuk){gpSimpanKeAkun(judul,isi,jenis,statusEl);return}
+var daftar=ptSimpanan();
 daftar.unshift({judul:judul,isi:isi,jenis:jenis||'gambar',ts:Date.now()});
 daftar=daftar.slice(0,60);
 try{localStorage.setItem('pm-prompt-tool-simpanan',JSON.stringify(daftar))}catch(e){}
-if(statusEl)statusEl.textContent='Tersimpan di perangkat ini. Lihat tab Tersimpan.';
+if(statusEl)statusEl.textContent='Tersimpan di perangkat ini (tab Tersimpan). Login agar tersimpan di Gudang Prompt Pribadi akunmu.';
 renderPtSimpanan()}
 function renderPtSimpanan(){var daftar=ptSimpanan();var box=el('pmPtSimpanList');if(!box)return;
 el('pmPtSimpanStatus').textContent=daftar.length?daftar.length+' prompt tersimpan di perangkat ini.':'Belum ada simpanan. Buat prompt lalu tekan Simpan.';
@@ -3388,6 +3417,82 @@ box.querySelectorAll('[data-pt-simpan-hapus]').forEach(function(b){b.onclick=fun
 var daftar=ptSimpanan();daftar.splice(+b.dataset.ptSimpanHapus,1);
 try{localStorage.setItem('pm-prompt-tool-simpanan',JSON.stringify(daftar))}catch(e){}
 renderPtSimpanan()}})}
+/* ===== Gudang Prompt Pribadi (simpanan akun, terpisah Prompt Tool) ===== */
+var gpDaftar=[],gpEditId=null,gpTotal=0,gpCariTimer=null;
+async function gpSimpanKeAkun(judul,isi,jenis,statusEl){
+if(statusEl)statusEl.textContent='Menyimpan ke Gudang Prompt Pribadi…';
+try{var r=await fetch('/api/web/prompt-pribadi',{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify({judul:judul,isi:isi,jenis:jenis||'gambar'})});
+var d=await r.json().catch(function(){return{}});
+if(!r.ok)throw new Error(d.error||'Gagal menyimpan.');
+if(statusEl)statusEl.textContent='Tersimpan di Gudang Prompt Pribadi akunmu.';
+}catch(e){if(statusEl)statusEl.textContent=e.message||'Gagal menyimpan ke akun.'}}
+function gpIsiModel(){var sel=el('pmGpModel');if(!sel||!modelsWeb.length)return;
+var kini=sel.value;
+sel.innerHTML='<option value="">Tanpa model khusus</option>'+modelsWeb.map(function(m){
+return '<option value="'+esc(m.key)+'">'+esc(m.nama)+' · '+esc(jenisModel(m))+'</option>'}).join('');
+sel.value=kini}
+async function muatGudangPribadi(){gpIsiModel();
+var q=el('pmGpCari').value.trim(),jenis=el('pmGpFilterJenis').value;
+var fav=el('pmGpHanyaFavorit').checked?'1':'0';
+el('pmGpJumlah').textContent='Memuat gudang prompt kamu…';
+try{var r=await fetch('/api/web/prompt-pribadi?q='+encodeURIComponent(q)+'&jenis='+encodeURIComponent(jenis==='semua'?'':jenis)+'&favorit='+fav,{cache:'no-store',credentials:'same-origin'});
+var d=await r.json().catch(function(){return{}});
+if(!r.ok)throw new Error(d.error||'Gagal memuat gudang prompt.');
+gpDaftar=d.prompt||[];gpTotal=d.total||0;renderGp();
+}catch(e){el('pmGpJumlah').textContent=e.message||'Gagal memuat gudang prompt.'}}
+function renderGp(){var box=el('pmGpList');if(!box)return;
+var daftar=gpDaftar.slice(),urut=el('pmGpUrut').value;
+if(urut==='baru')daftar.sort(function(a,b){return (b.updated||0)-(a.updated||0)});
+else if(urut==='judul')daftar.sort(function(a,b){return String(a.judul).localeCompare(String(b.judul))});
+el('pmGpJumlah').textContent=daftar.length?('Menampilkan '+daftar.length+' dari '+gpTotal+' prompt pribadi kamu.'):(gpTotal?'Tidak ada prompt yang cocok dengan pencarian/filter.':'Gudang masih kosong. Simpan prompt pertamamu dari form di atas atau tombol Simpan di Prompt Tool.');
+box.innerHTML=daftar.map(function(x){var m=x.model_key?ptModel(x.model_key):null;
+return '<div class="pm-pt-simpan-kartu"><b>'+(x.favorit?'<span style="color:#c9a45c">★</span> ':'')+esc(x.judul)+'</b> <span class="pm-gudang-meta">'+esc(x.jenis)+(m?' · '+esc(m.nama):'')+(x.rasio?' · '+esc(x.rasio):'')+' · '+new Date((x.updated||0)*1000).toLocaleString('id-ID')+'</span><p>'+esc(x.isi)+'</p><div class="pm-row" style="margin:0"><button type="button" class="pm-btn" data-gp-pakai="'+esc(x.id)+'">Pakai di Studio</button><button type="button" class="pm-btn2" data-gp-favorit="'+esc(x.id)+'">'+(x.favorit?'★ Favorit':'☆ Favorit')+'</button><button type="button" class="pm-btn2" data-gp-salin="'+esc(x.id)+'">Salin</button><button type="button" class="pm-btn2" data-gp-edit="'+esc(x.id)+'">Edit</button><button type="button" class="pm-btn2" data-gp-hapus="'+esc(x.id)+'">Hapus</button></div></div>'}).join('');
+function cari(id){return gpDaftar.filter(function(x){return x.id===id})[0]||null}
+box.querySelectorAll('[data-gp-pakai]').forEach(function(b){b.onclick=function(){var x=cari(b.dataset.gpPakai);if(!x)return;
+if(x.jenis==='gambar'||x.jenis==='video')ptSetMode(x.jenis);
+if(x.model_key&&ptModel(x.model_key))ptKeStudio(x.isi,x.model_key,x.rasio);
+else keStudio(x.isi,x.jenis==='gambar'?'gambar':x.jenis==='musik'?'musik':x.jenis==='motion'?'motion':'video');
+if(x.rasio)ptSetSelect('pmRasio',x.rasio)}});
+box.querySelectorAll('[data-gp-salin]').forEach(function(b){b.onclick=function(){var x=cari(b.dataset.gpSalin);if(x)salinTeks(x.isi,el('pmGpStatus'),'Prompt tersalin.')}});
+box.querySelectorAll('[data-gp-favorit]').forEach(function(b){b.onclick=async function(){var x=cari(b.dataset.gpFavorit);if(!x)return;
+try{var r=await fetch('/api/web/prompt-pribadi/favorite',{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify({id:x.id,favorit:!x.favorit})});
+var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||'Gagal mengubah favorit.');
+muatGudangPribadi()}catch(e){el('pmGpStatus').textContent=e.message}}});
+box.querySelectorAll('[data-gp-edit]').forEach(function(b){b.onclick=function(){var x=cari(b.dataset.gpEdit);if(!x)return;
+gpEditId=x.id;el('pmGpJudul').value=x.judul;el('pmGpJenis').value=x.jenis;
+gpIsiModel();el('pmGpModel').value=x.model_key||'';el('pmGpRasio').value=x.rasio||'';
+el('pmGpIsi').value=x.isi;el('pmGpFavorit').checked=!!x.favorit;
+el('pmGpFormJudul').textContent='Edit prompt';el('pmGpSimpan').textContent='Simpan perubahan';
+el('pmGpStatus').textContent='Mengedit "'+x.judul+'".';
+el('pmGpJudul').scrollIntoView({behavior:'smooth',block:'center'})}});
+box.querySelectorAll('[data-gp-hapus]').forEach(function(b){b.onclick=async function(){var x=cari(b.dataset.gpHapus);if(!x)return;
+if(!confirm('Hapus prompt "'+x.judul+'" dari Gudang Prompt Pribadi?'))return;
+try{var r=await fetch('/api/web/prompt-pribadi/delete',{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify({id:x.id})});
+var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||'Gagal menghapus.');
+if(gpEditId===x.id)gpFormBaru();
+el('pmGpStatus').textContent='Prompt dihapus.';muatGudangPribadi()}catch(e){el('pmGpStatus').textContent=e.message}}})}
+function gpFormBaru(){gpEditId=null;el('pmGpJudul').value='';el('pmGpIsi').value='';
+el('pmGpJenis').value='gambar';el('pmGpModel').value='';el('pmGpRasio').value='';
+el('pmGpFavorit').checked=false;el('pmGpFormJudul').textContent='Simpan prompt baru';
+el('pmGpSimpan').textContent='Simpan ke Gudang'}
+el('pmGpBaru').onclick=function(){gpFormBaru();el('pmGpStatus').textContent='Form dikosongkan.'};
+el('pmGpSimpan').onclick=async function(){
+var isi=el('pmGpIsi').value.trim();
+if(!isi){el('pmGpStatus').textContent='Isi prompt wajib diisi.';el('pmGpIsi').focus();return}
+var data={judul:el('pmGpJudul').value.trim(),isi:isi,jenis:el('pmGpJenis').value,
+model_key:el('pmGpModel').value,rasio:el('pmGpRasio').value,favorit:el('pmGpFavorit').checked};
+el('pmGpSimpan').disabled=true;
+try{var url=gpEditId?'/api/web/prompt-pribadi/update':'/api/web/prompt-pribadi';
+if(gpEditId)data.id=gpEditId;
+var r=await fetch(url,{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify(data)});
+var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||'Gagal menyimpan.');
+el('pmGpStatus').textContent=gpEditId?'Perubahan tersimpan di Gudang Prompt Pribadi.':'Prompt tersimpan di Gudang Prompt Pribadi.';
+gpFormBaru();muatGudangPribadi()}catch(e){el('pmGpStatus').textContent=e.message}
+el('pmGpSimpan').disabled=false};
+el('pmGpCari').oninput=function(){clearTimeout(gpCariTimer);gpCariTimer=setTimeout(muatGudangPribadi,350)};
+el('pmGpFilterJenis').onchange=muatGudangPribadi;
+el('pmGpHanyaFavorit').onchange=muatGudangPribadi;
+el('pmGpUrut').onchange=renderGp;
 /* Katalog model Prompt Tool */
 function renderPtKatalog(){var box=el('pmPtKatGrid');if(!box)return;
 var q=(el('pmPtKatCari').value||'').toLowerCase().trim();

@@ -1667,6 +1667,16 @@ def _web_db(c):
     # yang dipakai generate memang diupload user itu sendiri.
     c.execute("CREATE TABLE IF NOT EXISTS web_media_uploads(media_id TEXT, uid INTEGER, kind TEXT, created INTEGER, PRIMARY KEY(media_id,uid))")
     c.execute("CREATE TABLE IF NOT EXISTS web_saved_assets(uid INTEGER, oid TEXT, created INTEGER, PRIMARY KEY(uid,oid))")
+    # Gudang Prompt Pribadi: simpanan prompt milik akun (terpisah dari
+    # Prompt Tool gratis/template 320 yang lokal & untuk semua orang).
+    # Hanya pemilik uid yang bisa membaca/mengubah barisnya.
+    c.execute("""CREATE TABLE IF NOT EXISTS web_prompt_pribadi(
+        id TEXT PRIMARY KEY, uid INTEGER NOT NULL, judul TEXT,
+        isi TEXT NOT NULL, jenis TEXT DEFAULT 'gambar',
+        model_key TEXT, rasio TEXT, favorit INTEGER DEFAULT 0,
+        created INTEGER, updated INTEGER)""")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_web_prompt_pribadi_uid "
+              "ON web_prompt_pribadi(uid, favorit, updated)")
     # Draft Motion Grafis: naskah gratis dulu, kredit baru dipotong
     # saat user menyetujui render. supplier_id tidak pernah dirender
     # ke browser; harga jual dikunci saat draft dibuat.
@@ -1761,6 +1771,118 @@ def _uid_kanonik(c, uid):
             return uid
         uid = int(row[0])
     return uid
+_PROMPT_PRIBADI_JENIS = ("gambar", "video", "musik", "motion", "naskah",
+                        "lainnya")
+_PROMPT_PRIBADI_MAKS = 500
+def _prompt_pribadi_baris(r):
+    return {"id": r[0], "judul": r[1] or "", "isi": r[2] or "",
+            "jenis": r[3] or "gambar", "model_key": r[4] or "",
+            "rasio": r[5] or "", "favorit": bool(r[6]),
+            "created": r[7], "updated": r[8]}
+def _prompt_pribadi_validasi(data):
+    """(dict bersih, None) atau (None, pesan error)."""
+    if not isinstance(data, dict):
+        return None, "Data prompt tidak valid."
+    isi = str(data.get("isi") or "").strip()
+    if not isi:
+        return None, "Isi prompt wajib diisi."
+    if len(isi) > 10000:
+        return None, "Isi prompt maksimal 10.000 karakter."
+    judul = str(data.get("judul") or "").strip()[:120]
+    if not judul:
+        judul = isi.splitlines()[0][:80]
+    jenis = str(data.get("jenis") or "gambar").strip().lower()
+    if jenis not in _PROMPT_PRIBADI_JENIS:
+        jenis = "lainnya"
+    return {"judul": judul, "isi": isi, "jenis": jenis,
+            "model_key": str(data.get("model_key") or "").strip()[:80],
+            "rasio": str(data.get("rasio") or "").strip()[:20],
+            "favorit": 1 if data.get("favorit") is True else 0}, None
+def prompt_pribadi_daftar(c, uid, q="", jenis="", favorit=False):
+    sql = ("SELECT id,judul,isi,jenis,model_key,rasio,favorit,created,"
+           "updated FROM web_prompt_pribadi WHERE uid=?")
+    args = [uid]
+    q = str(q or "").strip()[:100]
+    if q:
+        sql += " AND (judul LIKE ? ESCAPE '\\' OR isi LIKE ? ESCAPE '\\')"
+        pola = "%" + q.replace("\\", "\\\\").replace("%", "\\%") \
+                      .replace("_", "\\_") + "%"
+        args += [pola, pola]
+    if jenis in _PROMPT_PRIBADI_JENIS:
+        sql += " AND jenis=?"; args.append(jenis)
+    if favorit:
+        sql += " AND favorit=1"
+    sql += " ORDER BY favorit DESC, updated DESC LIMIT 500"
+    rows = c.execute(sql, args).fetchall()
+    total = c.execute("SELECT COUNT(*) FROM web_prompt_pribadi WHERE uid=?",
+                      (uid,)).fetchone()[0]
+    return {"prompt": [_prompt_pribadi_baris(r) for r in rows],
+            "total": total, "maks": _PROMPT_PRIBADI_MAKS}
+def prompt_pribadi_buat(c, uid, data):
+    bersih, salah = _prompt_pribadi_validasi(data)
+    if salah:
+        return 400, {"error": salah}
+    kini = int(time.time()); pid = _uuid.uuid4().hex
+    try:
+        # Savepoint: koneksi _web_db bisa sedang dalam transaksi migrasi.
+        c.execute("SAVEPOINT gp_buat")
+        jumlah = c.execute(
+            "SELECT COUNT(*) FROM web_prompt_pribadi WHERE uid=?",
+            (uid,)).fetchone()[0]
+        if jumlah >= _PROMPT_PRIBADI_MAKS:
+            c.execute("ROLLBACK TO gp_buat"); c.execute("RELEASE gp_buat")
+            return 409, {"error": "Gudang Prompt Pribadi penuh "
+                                  f"(maks {_PROMPT_PRIBADI_MAKS}). "
+                                  "Hapus prompt lama dulu."}
+        c.execute("INSERT INTO web_prompt_pribadi(id,uid,judul,isi,jenis,"
+                  "model_key,rasio,favorit,created,updated) "
+                  "VALUES(?,?,?,?,?,?,?,?,?,?)",
+                  (pid, uid, bersih["judul"], bersih["isi"],
+                   bersih["jenis"], bersih["model_key"], bersih["rasio"],
+                   bersih["favorit"], kini, kini))
+        c.execute("RELEASE gp_buat"); c.commit()
+    except Exception:
+        try:
+            c.execute("ROLLBACK TO gp_buat"); c.execute("RELEASE gp_buat")
+        except Exception: pass
+        try: c.rollback()
+        except Exception: pass
+        return 500, {"error": "Prompt gagal disimpan. Coba lagi."}
+    return 200, {"ok": True, "prompt": dict(bersih, id=pid,
+                 favorit=bool(bersih["favorit"]),
+                 created=kini, updated=kini)}
+def prompt_pribadi_ubah(c, uid, pid, data):
+    bersih, salah = _prompt_pribadi_validasi(data)
+    if salah:
+        return 400, {"error": salah}
+    kini = int(time.time())
+    cur = c.execute(
+        "UPDATE web_prompt_pribadi SET judul=?,isi=?,jenis=?,model_key=?,"
+        "rasio=?,favorit=?,updated=? WHERE id=? AND uid=?",
+        (bersih["judul"], bersih["isi"], bersih["jenis"],
+         bersih["model_key"], bersih["rasio"], bersih["favorit"], kini,
+         str(pid or ""), uid))
+    c.commit()
+    if not cur.rowcount:
+        return 404, {"error": "Prompt tidak ditemukan."}
+    return 200, {"ok": True, "prompt": dict(bersih, id=str(pid),
+                 favorit=bool(bersih["favorit"]), updated=kini)}
+def prompt_pribadi_favorit(c, uid, pid, favorit):
+    cur = c.execute(
+        "UPDATE web_prompt_pribadi SET favorit=?,updated=? "
+        "WHERE id=? AND uid=?",
+        (1 if favorit is True else 0, int(time.time()), str(pid or ""), uid))
+    c.commit()
+    if not cur.rowcount:
+        return 404, {"error": "Prompt tidak ditemukan."}
+    return 200, {"ok": True, "favorit": favorit is True}
+def prompt_pribadi_hapus(c, uid, pid):
+    cur = c.execute("DELETE FROM web_prompt_pribadi WHERE id=? AND uid=?",
+                    (str(pid or ""), uid))
+    c.commit()
+    if not cur.rowcount:
+        return 404, {"error": "Prompt tidak ditemukan."}
+    return 200, {"ok": True}
 def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
     """Gabung akun terbelah sumber -> tujuan di dalam transaksi pemanggil.
 
@@ -1805,6 +1927,7 @@ def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
                               ("web_accounts", "uid"),
                               ("web_sessions", "uid"), ("web_codes", "uid"),
                               ("web_characters", "uid"),
+                              ("web_prompt_pribadi", "uid"),
                               ("motion_scripts", "uid"),
                               ("faceless_scripts", "uid"),
                               ("web_api_keys", "uid"),
@@ -5750,6 +5873,15 @@ class Handler(BaseHTTPRequestHandler):
             kode_http, hasil = faceless_status(
                 uid, (parse_qs(u.query).get("id") or [""])[0])
             self._json(kode_http, hasil)
+        elif u.path == "/api/web/prompt-pribadi":
+            uid = _uid_dari_sesi(self._sesi_token())
+            if not uid: self._json(401, {"error": "Belum login."}); return
+            qs = parse_qs(u.query)
+            self._json(200, prompt_pribadi_daftar(
+                _web_db(db()), uid,
+                q=(qs.get("q") or [""])[0],
+                jenis=(qs.get("jenis") or [""])[0],
+                favorit=(qs.get("favorit") or [""])[0] == "1"))
         elif u.path == "/api/web/characters":
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."}); return
@@ -5847,7 +5979,7 @@ class Handler(BaseHTTPRequestHandler):
                 str(data_api.get("idempotency_key") or "")[:80], data_api,
                 source="developer-rest")
             self._json(kode_http, hasil); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/remake/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/referral/claim", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/support-tickets", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/faceless/scripts", "/api/web/faceless/revise", "/api/web/faceless/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust", "/api/web/admin/support-ticket-update") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/remake/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/referral/claim", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/support-tickets", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/prompt-pribadi", "/api/web/prompt-pribadi/update", "/api/web/prompt-pribadi/delete", "/api/web/prompt-pribadi/favorite", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/faceless/scripts", "/api/web/faceless/revise", "/api/web/faceless/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust", "/api/web/admin/support-ticket-update") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
@@ -6082,6 +6214,26 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     fitur.jadwalkan_salinan(lambda: _web_db(db()), oid_copy)
                     kode_http, hasil = 202, {"ok": True, "pesan": "Salinan storage sedang dibuat.", "storage": fitur.storage_usage(c, uid)}
+            self._json(kode_http, hasil); return
+        if self.path in ("/api/web/prompt-pribadi",
+                         "/api/web/prompt-pribadi/update",
+                         "/api/web/prompt-pribadi/delete",
+                         "/api/web/prompt-pribadi/favorite"):
+            if not _rate_ok(f"prompt-pribadi:{uid}", 240, 3600):
+                self._json(429, {"error": "Terlalu sering mengubah prompt. "
+                                          "Coba lagi nanti."}); return
+            c = _web_db(db())
+            if self.path == "/api/web/prompt-pribadi":
+                kode_http, hasil = prompt_pribadi_buat(c, uid, data)
+            elif self.path == "/api/web/prompt-pribadi/update":
+                kode_http, hasil = prompt_pribadi_ubah(
+                    c, uid, data.get("id"), data)
+            elif self.path == "/api/web/prompt-pribadi/favorite":
+                kode_http, hasil = prompt_pribadi_favorit(
+                    c, uid, data.get("id"), data.get("favorit"))
+            else:
+                kode_http, hasil = prompt_pribadi_hapus(
+                    c, uid, data.get("id"))
             self._json(kode_http, hasil); return
         if self.path in ("/api/web/characters", "/api/web/characters/update",
                          "/api/web/characters/delete", "/api/web/characters/cover",
