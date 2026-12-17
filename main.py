@@ -396,7 +396,9 @@ def kirim_hasil(chat, url, jenis):
         pass
     try:
         import tempfile, os as _os
-        data = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0"}), timeout=300).read()
+        # URL hasil supplier tetap divalidasi anti-SSRF + batas ukuran;
+        # jangan urlopen mentah (host internal / file raksasa).
+        data, _mime = fitur.unduh_media_publik(str(url or ""))
         ext = ".mp4" if jenis == "video" else ".mp3" if jenis in ("musik", "audio") else ".jpg"
         with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as f:
             f.write(data); path=f.name
@@ -703,24 +705,62 @@ def layar_karakter(chat, uid):
       [("🔄 Reset Setelan","kar_reset"),("⬅️ Menu Utama","menu")]]
     kirim(chat, f"🧑 PEMBUAT KARAKTER AI\n💰 {saldo(uid):,} Kredit\n\nResolusi: {st['res']}\nJumlah Output: {st['jumlah']} Foto Sekaligus\nRasio Gambar: {st['rasio']}\n\n💰 Estimasi Biaya: Est. 220 – 440 Kredit\n(Biaya final menyesuaikan hasil; kelebihan otomatis dikembalikan)".replace(",","."), rows)
 
+_DL_DOMAIN = ("tiktok.com", "youtube.com", "youtu.be", "facebook.com",
+              "fb.watch", "instagram.com")
+_DL_SEMAFOR = threading.BoundedSemaphore(2)
+def _url_download_bot_valid(url):
+    from urllib.parse import urlparse as _up
+    url = str(url or "").strip()
+    if len(url) > 2048 or any(ch.isspace() for ch in url):
+        return None
+    u = _up(url)
+    host = (u.hostname or "").lower()
+    if u.scheme != "https" or u.username or u.password:
+        return None
+    if not any(host == d or host.endswith("." + d) for d in _DL_DOMAIN):
+        return None
+    return url
 def unduh_video(chat, uid, url):
-    import subprocess, glob, os, threading
+    import subprocess, os, threading, tempfile
+    url = _url_download_bot_valid(url)
+    if not url:
+        kirim(chat, "❌ Link tidak didukung. Kirim link HTTPS publik dari TikTok, YouTube, Facebook, atau Instagram.",
+              [[("⬇️ Download Lagi", "download")], [("⬅️ Menu Utama", "menu")]])
+        return
+    if not _DL_SEMAFOR.acquire(blocking=False):
+        kirim(chat, "⏳ Downloader sedang sibuk. Coba lagi sebentar lagi.",
+              [[("⬅️ Menu Utama", "menu")]])
+        return
     def kerja():
         try:
             kirim(chat, "⏳ Mengunduh video, tunggu sebentar...")
-            out = f"/tmp/dl-{uid}-%(id)s.%(ext)s"
-            r = subprocess.run([os.environ.get("YT_DLP_BIN","yt-dlp"),"--no-playlist","-f","mp4/best[height<=1080]/best","--max-filesize","50M","-o",out,url], capture_output=True, text=True, timeout=300)
-            files = sorted(glob.glob(f"/tmp/dl-{uid}-*"), key=os.path.getmtime, reverse=True)
-            if not files:
-                kirim(chat, "❌ Gagal mengunduh. Pastikan link publik dan benar, lalu coba lagi.", [[("⬇️ Download Lagi","download")],[("⬅️ Menu Utama","menu")]])
-                return
-            f = files[0]
-            with open(f,"rb") as fh:
-                SESI.post(f"https://api.telegram.org/bot{TOKEN}/sendVideo", data={"chat_id":chat,"caption":"✅ Selesai! Diunduh via PIN MEDIA AI"}, files={"video":fh}, timeout=600)
-            os.remove(f)
+            with tempfile.TemporaryDirectory(prefix="pinmedia-dl-") as folder:
+                out = os.path.join(folder, "%(id)s.%(ext)s")
+                # "--" + allowlist: teks user tidak pernah bisa jadi opsi
+                # yt-dlp (mis. --exec = perintah shell). --no-config agar
+                # file config di server tidak mengubah perilaku.
+                r = subprocess.run(
+                    [os.environ.get("YT_DLP_BIN", "yt-dlp"), "--no-config",
+                     "--no-playlist", "--no-warnings",
+                     "-f", "mp4/best[height<=1080]/best",
+                     "--max-filesize", "50M", "-o", out, "--", url],
+                    capture_output=True, text=True, timeout=300)
+                files = [os.path.join(folder, f) for f in os.listdir(folder)
+                         if os.path.isfile(os.path.join(folder, f))]
+                if not files:
+                    kirim(chat, "❌ Gagal mengunduh. Pastikan link publik dan benar, lalu coba lagi.", [[("⬇️ Download Lagi","download")],[("⬅️ Menu Utama","menu")]])
+                    return
+                f = max(files, key=os.path.getsize)
+                if os.path.getsize(f) > 50 * 1024 * 1024:
+                    kirim(chat, "❌ File melewati batas 50 MB.", [[("⬅️ Menu Utama","menu")]])
+                    return
+                with open(f, "rb") as fh:
+                    SESI.post(f"https://api.telegram.org/bot{TOKEN}/sendVideo", data={"chat_id":chat,"caption":"✅ Selesai! Diunduh via PIN MEDIA AI"}, files={"video":fh}, timeout=600)
             kirim(chat, "Mau unduh video lain?", [[("⬇️ Download Lagi","download")],[("⬅️ Menu Utama","menu")]])
-        except Exception as e:
+        except Exception:
             kirim(chat, "❌ Gagal mengunduh. Coba link lain ya.", [[("⬇️ Download Lagi","download")],[("⬅️ Menu Utama","menu")]])
+        finally:
+            _DL_SEMAFOR.release()
     threading.Thread(target=kerja, daemon=True).start()
 
 def main():
@@ -757,6 +797,13 @@ def main():
                 continue
             teks = (msg.get("text") or "").strip()
             data = cb.get("data", "")
+            tipe_chat = ((msg.get("chat") or cb.get("message", {}).get("chat") or {}).get("type") or "private")
+            if tipe_chat != "private" and (
+                    teks.startswith(("/web", "/admin", "/tambah", "/saldo", "/poin"))
+                    or data.startswith(("admin", "poin_cair", "poin_tukar"))):
+                # Kode login web/saldo/admin tidak boleh bocor ke grup.
+                kirim(chat, "🔒 Perintah itu hanya bisa dipakai di chat pribadi dengan bot.")
+                continue
             if data and cb.get("message", {}).get("message_id"):
                 PESAN_AKTIF[chat] = cb["message"]["message_id"]
             try: api("answerCallbackQuery", {"callback_query_id": cb["id"]})
@@ -1301,6 +1348,10 @@ def _web_db(c):
     c.execute("CREATE TABLE IF NOT EXISTS user_aliases(alias_uid INTEGER PRIMARY KEY, canonical_uid INTEGER NOT NULL, created INTEGER, alasan TEXT)")
     c.execute("CREATE TABLE IF NOT EXISTS user_merges(id INTEGER PRIMARY KEY AUTOINCREMENT, source_uid INTEGER, target_uid INTEGER, kredit INTEGER, poin INTEGER, orders INTEGER, alasan TEXT, created INTEGER)")
     c.execute("CREATE TABLE IF NOT EXISTS web_profiles(uid INTEGER PRIMARY KEY, bio TEXT, paket TEXT DEFAULT 'Basic', updated INTEGER)")
+    # Kepemilikan media referensi supplier: media_id berada di namespace
+    # bersama akun supplier kita, jadi server wajib memastikan media
+    # yang dipakai generate memang diupload user itu sendiri.
+    c.execute("CREATE TABLE IF NOT EXISTS web_media_uploads(media_id TEXT, uid INTEGER, kind TEXT, created INTEGER, PRIMARY KEY(media_id,uid))")
     c.execute("CREATE TABLE IF NOT EXISTS web_saved_assets(uid INTEGER, oid TEXT, created INTEGER, PRIMARY KEY(uid,oid))")
     # Draft Motion Grafis: naskah gratis dulu, kredit baru dipotong
     # saat user menyetujui render. supplier_id tidak pernah dirender
@@ -1348,6 +1399,24 @@ def _web_db(c):
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(uid, idem) WHERE idem IS NOT NULL")
     fitur.migrasi(c)
     return c
+def _catat_media_upload(uid, media_id, kind=""):
+    if not media_id:
+        return
+    c = _web_db(db())
+    c.execute("INSERT OR IGNORE INTO web_media_uploads(media_id,uid,kind,created) VALUES(?,?,?,?)",
+              (str(media_id)[:200], uid, str(kind or "")[:20], int(time.time())))
+    c.commit()
+def _media_milik_user(c, uid, media_id):
+    media_id = str(media_id or "")
+    if c.execute("SELECT 1 FROM web_media_uploads WHERE media_id=? AND uid=?",
+                 (media_id, uid)).fetchone():
+        return True
+    try:
+        return bool(c.execute(
+            "SELECT 1 FROM web_characters WHERE reference_media_id=? AND uid=?",
+            (media_id, uid)).fetchone())
+    except Exception:
+        return False
 def _uid_kanonik(c, uid):
     """Ikuti alias penggabungan sampai uid pemilik saldo/order saat ini."""
     try:
@@ -1409,12 +1478,40 @@ def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
                               ("web_sessions", "uid"), ("web_codes", "uid"),
                               ("web_characters", "uid"),
                               ("motion_scripts", "uid"),
+                              ("web_api_keys", "uid"),
+                              ("web_posts", "uid"),
+                              ("web_likes", "uid"),
+                              ("web_comments", "uid"),
+                              ("web_reports", "uid"),
                               ("stored_assets", "uid")):
         if nama_tabel in tabel:
             c.execute(f"UPDATE {nama_tabel} SET {kolom}=? WHERE {kolom}=?",
                       (tujuan, sumber))
     if "topup" in tabel:
         c.execute("UPDATE topup SET pengajak=? WHERE pengajak=?", (tujuan, sumber))
+    # Tabel ber-PK gabungan: hindari bentrok saat memindah.
+    if "web_saved_assets" in tabel:
+        c.execute("INSERT OR IGNORE INTO web_saved_assets(uid,oid,created) "
+                  "SELECT ?,oid,created FROM web_saved_assets WHERE uid=?",
+                  (tujuan, sumber))
+        c.execute("DELETE FROM web_saved_assets WHERE uid=?", (sumber,))
+    if "web_follows" in tabel:
+        c.execute("INSERT OR IGNORE INTO web_follows(follower,followee,created) "
+                  "SELECT ?,followee,created FROM web_follows WHERE follower=? AND followee<>?",
+                  (tujuan, sumber, tujuan))
+        c.execute("INSERT OR IGNORE INTO web_follows(follower,followee,created) "
+                  "SELECT follower,?,created FROM web_follows WHERE followee=? AND follower<>?",
+                  (tujuan, sumber, tujuan))
+        c.execute("DELETE FROM web_follows WHERE follower=? OR followee=?",
+                  (sumber, sumber))
+    if "web_media_uploads" in tabel:
+        c.execute("INSERT OR IGNORE INTO web_media_uploads(media_id,uid,kind,created) "
+                  "SELECT media_id,?,kind,created FROM web_media_uploads WHERE uid=?",
+                  (tujuan, sumber))
+        c.execute("DELETE FROM web_media_uploads WHERE uid=?", (sumber,))
+    if "web_profiles" in tabel and not c.execute(
+            "SELECT 1 FROM web_profiles WHERE uid=?", (tujuan,)).fetchone():
+        c.execute("UPDATE web_profiles SET uid=? WHERE uid=?", (tujuan, sumber))
     c.execute("UPDATE users SET pengajak=? WHERE pengajak=? AND id<>?",
               (tujuan, sumber, tujuan))
     # Sesi bot sementara: pindah hanya bila tujuan belum punya, agar
@@ -1453,14 +1550,15 @@ def buat_kode_web(uid):
     # Bersihkan kode kedaluwarsa; kode lama yang masih berlaku TIDAK dimatikan
     # (dulu tiap minta kode baru, kode sebelumnya langsung tidak bisa dipakai).
     c.execute("DELETE FROM web_codes WHERE expires<?", (kini,))
-    # Maksimal 3 kode aktif per user agar tidak menumpuk.
+    # Hanya 1 kode aktif per user: kode baru mematikan kode lama,
+    # mempersempit peluang tebak kode 6 angka.
     aktif = [r[0] for r in c.execute("SELECT code_hash FROM web_codes WHERE uid=? AND used=0 ORDER BY expires DESC", (uid,)).fetchall()]
-    for h in aktif[2:]:
+    for h in aktif:
         c.execute("DELETE FROM web_codes WHERE code_hash=?", (h,))
     for _ in range(20):  # ulangi bila kode bentrok dengan user lain
         kode = "".join(_secrets.choice("0123456789") for _ in range(6))
         try:
-            c.execute("INSERT INTO web_codes VALUES(?,?,?,0)", (_hash_rahasia(kode), uid, kini + 1800))
+            c.execute("INSERT INTO web_codes VALUES(?,?,?,0)", (_hash_rahasia(kode), uid, kini + 600))
             break
         except Exception:
             continue
@@ -1468,7 +1566,7 @@ def buat_kode_web(uid):
     return kode
 def kirim_kode_web(chat, uid):
     kode = buat_kode_web(uid)
-    kirim(chat, "🌐 SAMBUNGKAN KE WEB\n\n1. Buka pinmedia.biz.id\n2. Scroll ke panel Studio Web\n3. Masukkan kode ini di kolom \"Kode 6 angka\", lalu tap \"Masuk dengan Kode Bot\":\n\n🔑 " + kode + "\n\nKode berlaku 30 menit, sekali pakai. Jangan berikan ke siapa pun — kode ini membuka saldo kreditmu di web. Saldo web = saldo bot ini, sama persis.", [[("🌐 Buka pinmedia.biz.id", "https://pinmedia.biz.id/#studio-web")], [("⬅️ Menu Utama", "menu")]])
+    kirim(chat, "🌐 SAMBUNGKAN KE WEB\n\n1. Buka pinmedia.biz.id\n2. Scroll ke panel Studio Web\n3. Masukkan kode ini di kolom \"Kode 6 angka\", lalu tap \"Masuk dengan Kode Bot\":\n\n🔑 " + kode + "\n\nKode berlaku 10 menit, sekali pakai. Jangan berikan ke siapa pun — kode ini membuka saldo kreditmu di web. Saldo web = saldo bot ini, sama persis.", [[("🌐 Buka pinmedia.biz.id", "https://pinmedia.biz.id/#studio-web")], [("⬅️ Menu Utama", "menu")]])
 def _klaim_kode_web(c, kode):
     """Klaim kode bot sekali pakai di transaksi pemanggil.
     Return (uid_bot, None) atau (None, pesan_error)."""
@@ -1483,7 +1581,7 @@ def _klaim_kode_web(c, kode):
     if row[2]:
         return None, "Kode sudah pernah dipakai. Minta kode baru di bot: ketik /web."
     if row[1] < kini:
-        return None, "Kode sudah kedaluwarsa (30 menit). Minta kode baru di bot: ketik /web."
+        return None, "Kode sudah kedaluwarsa (10 menit). Minta kode baru di bot: ketik /web."
     cur = c.execute("UPDATE web_codes SET used=1 WHERE code_hash=? AND used=0",
                     (_hash_rahasia(kode),))
     if cur.rowcount != 1:
@@ -1749,8 +1847,14 @@ def verifikasi_otp_email(email, kode):
         c.execute("DELETE FROM web_email_otps WHERE email=?", (email,)); c.commit()
         return 429, {"error": "Terlalu banyak kode salah. Minta kode baru."}, None
     if not _hmac.compare_digest(code_hash, _hash_rahasia(email + ":" + kode)):
-        c.execute("UPDATE web_email_otps SET attempts=attempts+1 WHERE email=?", (email,))
+        # Klaim percobaan secara atomik: tebakan paralel tidak bisa
+        # semuanya lolos membaca attempts lama.
+        cur = c.execute("UPDATE web_email_otps SET attempts=attempts+1 "
+                        "WHERE email=? AND code_hash=? AND attempts<5",
+                        (email, code_hash))
         c.commit()
+        if cur.rowcount != 1:
+            return 429, {"error": "Terlalu banyak kode salah. Minta kode baru."}, None
         sisa = 5 - (attempts + 1)
         return 401, {"error": f"Kode OTP salah. Sisa percobaan {max(sisa,0)}."}, None
     try:
@@ -1761,9 +1865,15 @@ def verifikasi_otp_email(email, kode):
         if cur.rowcount != 1:
             c.rollback()
             return 401, {"error": "Kode OTP sudah dipakai. Minta kode baru."}, None
-        akun = c.execute("SELECT uid FROM web_accounts WHERE email=?", (email,)).fetchone()
+        akun = c.execute("SELECT uid,pw_hash FROM web_accounts WHERE email=?", (email,)).fetchone()
         if akun:
             uid = akun[0]
+            if not str(akun[1] or "").startswith("!"):
+                # OTP membuktikan kepemilikan inbox. Password lama
+                # dimatikan: akun bisa saja dibuat orang lain memakai
+                # email ini sebelum pemiliknya daftar (pre-hijack).
+                c.execute("UPDATE web_accounts SET pw_hash='!otp' WHERE email=?",
+                          (email,))
             if nama:
                 c.execute("UPDATE web_accounts SET last_login=?, nama=COALESCE(NULLIF(nama,''),?) WHERE email=?",
                           (kini, nama, email))
@@ -2057,6 +2167,8 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
     if not varian.get("tersedia", True):
         return 503, {"error": "Model/varian sedang tidak tersedia. Kredit tidak dipotong."}
     harga = int(varian["harga"])
+    if harga <= 0:
+        return 503, {"error": "Harga model belum tersedia. Kredit tidak dipotong."}
     biaya_supplier = int(varian.get("biaya_supplier") or 0)
     total = harga * jumlah
     images = opsi.get("images") or []
@@ -2076,6 +2188,10 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
         return 400, {"error": "Mode ini wajib memakai video referensi."}
     if (aturan.get("audio") or {}).get("required") and not audio:
         return 400, {"error": "Mode ini wajib memakai audio referensi."}
+    c_media = _web_db(db())
+    for _mid in list(images) + [x for x in (video, audio) if x]:
+        if not _media_milik_user(c_media, uid, _mid):
+            return 400, {"error": "Media referensi bukan milik akunmu. Upload ulang media itu."}
     kirim_telegram = bool(opsi.get("send_to_telegram"))
     if kirim_telegram and (not uid or uid <= 0):
         return 400, {"error": "Akun Telegram belum terhubung. Sambungkan akun bot di Profil Saya dulu, atau matikan toggle kirim ke Telegram."}
@@ -2475,6 +2591,10 @@ def motion_buat_naskah(uid, data):
         media.append(mid_media)
         if kind == "video":
             jumlah_video += 1
+    c_media = _web_db(db())
+    for _mid in media:
+        if not _media_milik_user(c_media, uid, _mid):
+            return 400, {"error": "Media bukan milik akunmu. Upload ulang media itu."}
     paket = _motion_paket(_motion_ambil_opsi_supplier())[durasi]
     if len(media) > paket["media_total"] or jumlah_video > paket["media_video"]:
         return 400, {"error": (f"Durasi {durasi} detik memakai maks "
@@ -2972,8 +3092,14 @@ def _email_web(uid):
 def _is_admin_web(uid):
     if uid in ADMIN_IDS:
         return True
-    email = _email_web(uid)
-    return bool(email and email.lower() in ADMIN_EMAILS)
+    # Email admin hanya diakui dari akun yang kepemilikannya terbukti
+    # (Google terverifikasi / OTP inbox; pw_hash sentinel "!...").
+    # Daftar password tanpa verifikasi email TIDAK boleh jadi admin
+    # hanya dengan memakai alamat email admin.
+    row = _web_db(db()).execute(
+        "SELECT email,pw_hash FROM web_accounts WHERE uid=?", (uid,)).fetchone()
+    return bool(row and row[0] and row[0].lower() in ADMIN_EMAILS
+                and str(row[1] or "").startswith("!"))
 def _data_poin_web(uid):
     c = db()
     return {"saldo": saldo(uid), "poin": saldo_poin(uid),
@@ -3684,21 +3810,41 @@ OG_IMAGE_SVG = """<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="6
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    timeout = 60  # anti slowloris: koneksi menggantung diputus
     def _send(self, code, body, ctype="text/html; charset=utf-8", extra=None):
         b = body.encode() if isinstance(body, str) else body
         self.send_response(code); self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(b)))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "same-origin")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; "
+                         "style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; "
+                         "media-src 'self' https: blob:; connect-src 'self' https://challenges.cloudflare.com; "
+                         "frame-src https://challenges.cloudflare.com; font-src 'self' data:; "
+                         "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        if self._https():
+            self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         for k, v in (extra or {}).items():
             for nilai in (v if isinstance(v, (list, tuple)) else [v]):
                 self.send_header(k, nilai)
         self.end_headers()
         if not getattr(self, "_head_only", False): self.wfile.write(b)
     def _json(self, code, obj, extra=None):
+        extra = {"Cache-Control": "no-store", **(extra or {})}
         self._send(code, json.dumps(obj), "application/json", extra)
     def _ip(self):
-        return self.headers.get("CF-Connecting-IP") or self.client_address[0]
+        # CF-Connecting-IP hanya dipercaya bila bentuknya IP valid.
+        # Catatan: header ini tetap bisa dipalsukan bila origin Altare
+        # diakses langsung melewati Cloudflare (lihat laporan audit).
+        import ipaddress as _ipa
+        cf = (self.headers.get("CF-Connecting-IP") or "").strip()
+        try:
+            return str(_ipa.ip_address(cf)) if cf else self.client_address[0]
+        except Exception:
+            return self.client_address[0]
     def _sesi_token(self):
         for bagian in (self.headers.get("Cookie") or "").split(";"):
             bagian = bagian.strip()
@@ -3728,7 +3874,9 @@ class Handler(BaseHTTPRequestHandler):
         auth = self.headers.get("Authorization") or ""
         if not auth.lower().startswith("bearer "):
             return None
-        return fitur.uid_dari_api_key(_web_db(db()), auth[7:].strip())
+        c = _web_db(db())
+        uid = fitur.uid_dari_api_key(c, auth[7:].strip())
+        return _uid_kanonik(c, uid) if uid else None
     def _send_file(self, info, unduh=False):
         path = info["path"]; ukuran = os.path.getsize(path)
         mulai, akhir = 0, ukuran - 1
@@ -3752,6 +3900,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(panjang))
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'none'; sandbox")
         self.send_header("Cache-Control", "public, max-age=86400" if info.get("publik") else "private, max-age=3600")
         if status == 206:
             self.send_header("Content-Range", f"bytes {mulai}-{akhir}/{ukuran}")
@@ -3933,7 +4082,7 @@ class Handler(BaseHTTPRequestHandler):
             c = _web_db(db()); qs = parse_qs(u.query)
             if u.path == "/api/web/gallery":
                 creator = (qs.get("creator") or [None])[0]
-                self._json(200, {"karya": fitur.galeri(c, uid, q=(qs.get("q") or [""])[0], jenis=(qs.get("jenis") or ["semua"])[0], urut=(qs.get("urut") or ["baru"])[0], creator_uid=int(creator) if creator else None, mengikuti_saja=(qs.get("mengikuti") or [""])[0] == "1")})
+                self._json(200, {"karya": fitur.galeri(c, uid, q=(qs.get("q") or [""])[0], jenis=(qs.get("jenis") or ["semua"])[0], urut=(qs.get("urut") or ["baru"])[0], creator_uid=int(creator) if creator and str(creator).lstrip("-").isdigit() else None, mengikuti_saja=(qs.get("mengikuti") or [""])[0] == "1")})
             elif u.path == "/api/web/creator":
                 try: creator_uid = int((qs.get("uid") or [""])[0])
                 except Exception: self._json(400, {"error": "uid kreator wajib angka."}); return
@@ -3995,11 +4144,29 @@ class Handler(BaseHTTPRequestHandler):
             else: self._json(200, hasil)
         else: self._send(404, "Not found", "text/plain")
     def do_POST(self):
-        n = int(self.headers.get("Content-Length") or 0)
+        from urllib.parse import urlparse as _up_post
+        self.path = _up_post(self.path).path
+        if (self.headers.get("Transfer-Encoding") or "").lower() not in ("", "identity"):
+            self._json(411, {"error": "Content-Length wajib ada."}); return
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except Exception:
+            self._json(400, {"error": "Content-Length tidak valid."}); return
         batas = 100 * 1024 * 1024 if self.path == "/api/web/upload" else 20 * 1024 * 1024 if self.path in ("/api/web/characters/upload", "/api/web/characters/photo") else 5 * 1024 * 1024 if self.path in ("/api/web/profile/avatar", "/api/web/profile/cover") else 65536
-        if n > batas:
+        if n < 0 or n > batas:
             self._json(413, {"error": "Permintaan terlalu besar."}); return
+        # Upload besar: auth + CSRF dicek SEBELUM body dibaca ke memori,
+        # agar request tanpa login tidak bisa membanjiri RAM server.
+        if self.path in ("/api/web/upload", "/api/web/characters/upload",
+                         "/api/web/characters/photo",
+                         "/api/web/profile/avatar", "/api/web/profile/cover"):
+            if not self._cek_csrf_origin():
+                self._json(403, {"error": "Permintaan ditolak."}); return
+            if not _uid_dari_sesi(self._sesi_token()):
+                self._json(401, {"error": "Belum login."}); return
         raw = self.rfile.read(n) if n else b""
+        if len(raw) != n:
+            self._json(400, {"error": "Body permintaan tidak lengkap."}); return
         if self.path == "/webhook/duitku":
             from urllib.parse import parse_qs as _parse_qs
             try:
@@ -4018,6 +4185,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(429, {"error": "Batas Developer API per jam tercapai."}); return
             try: data_api = json.loads(raw or b"{}")
             except Exception: self._json(400, {"error": "JSON tidak valid."}); return
+            if not isinstance(data_api, dict):
+                self._json(400, {"error": "JSON harus berupa object."}); return
             kode_http, hasil = web_generate(
                 uid_api, str(data_api.get("model") or ""), data_api.get("prompt"),
                 str(data_api.get("aspect_ratio") or "9:16"),
@@ -4056,6 +4225,7 @@ class Handler(BaseHTTPRequestHandler):
                         self.headers.get("X-File-Name") or "karakter.jpg")[:120]
                     hasil_up_kar = unggah_muller_info(raw, nama_file_kar)
                     media_id_kar = hasil_up_kar.get("id")
+                    _catat_media_upload(uid_kar, media_id_kar, "image")
                 except Exception:
                     media_id_kar = None  # foto lokal tetap tersimpan; generate unggah ulang
             if self.path == "/api/web/characters/photo":
@@ -4109,6 +4279,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(502, {"error": "Upload referensi gagal. Coba lagi."}); return
             if not hasil_upload.get("id"):
                 self._json(502, {"error": "Upload referensi gagal. Coba lagi."}); return
+            _catat_media_upload(uid_upload, hasil_upload["id"], jenis_file)
             self._json(201, {"id": hasil_upload["id"],
                              "kind": hasil_upload.get("kind") or jenis_file,
                              "nama": nama, "size_bytes": len(raw)}); return
@@ -4116,6 +4287,8 @@ class Handler(BaseHTTPRequestHandler):
             uid_media = _uid_dari_sesi(self._sesi_token())
             if not uid_media:
                 self._json(401, {"error": "Belum login."}); return
+            if not _rate_ok(f"profil-media:{uid_media}", 20, 3600):
+                self._json(429, {"error": "Batas upload foto profil per jam tercapai."}); return
             mime_media = fitur._sniff_media(raw[:32])
             if not mime_media or not mime_media.startswith("image/"):
                 self._json(400, {"error": "Isi berkas bukan gambar yang didukung."}); return
@@ -4124,8 +4297,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json(kode_http, hasil); return
         try: data = json.loads(raw or b"{}")
         except Exception: self._json(400, {"error": "JSON tidak valid."}); return
+        if not isinstance(data, dict):
+            self._json(400, {"error": "JSON harus berupa object."}); return
         if self.path == "/api/web/login":
-            if not _rate_ok("login:" + self._ip(), 10, 600):
+            if not _rate_ok("login:" + self._ip(), 10, 600) or not _rate_ok("login-global", 300, 600):
                 self._json(429, {"error": "Terlalu banyak percobaan. Tunggu 10 menit."}); return
             token, uid_atau_pesan = _tukar_kode_web(data.get("code"))
             if not token:
@@ -4201,25 +4376,37 @@ class Handler(BaseHTTPRequestHandler):
             elif self.path == "/api/web/posts/delete":
                 kode_http, hasil = fitur.batal_posting(c, uid, str(data.get("order_id") or ""))
             elif self.path == "/api/web/like":
+                if not _rate_ok(f"suka:{uid}", 120, 3600):
+                    self._json(429, {"error": "Batas suka per jam tercapai."}); return
                 kode_http, hasil = fitur.toggle_like(c, uid, str(data.get("order_id") or ""))
             elif self.path == "/api/web/follow":
+                if not _rate_ok(f"ikuti:{uid}", 60, 3600):
+                    self._json(429, {"error": "Batas mengikuti per jam tercapai."}); return
                 kode_http, hasil = fitur.toggle_follow(c, uid, data.get("uid"))
             elif self.path == "/api/web/comments":
                 if not _rate_ok(f"komentar:{uid}", 60, 3600):
                     self._json(429, {"error": "Batas komentar per jam tercapai."}); return
                 kode_http, hasil = fitur.tambah_komentar(c, uid, str(data.get("order_id") or ""), data.get("body"))
             elif self.path == "/api/web/comments/delete":
-                kode_http, hasil = fitur.hapus_komentar(c, uid, int(data.get("id") or 0), _is_admin_web(uid))
+                try: _cid = int(data.get("id") or 0)
+                except Exception: _cid = 0
+                kode_http, hasil = fitur.hapus_komentar(c, uid, _cid, _is_admin_web(uid))
             elif self.path == "/api/web/report":
+                if not _rate_ok(f"lapor:{uid}", 20, 3600):
+                    self._json(429, {"error": "Batas laporan per jam tercapai."}); return
                 kode_http, hasil = fitur.laporkan(c, uid, str(data.get("order_id") or ""), data.get("comment_id"), data.get("alasan"))
             elif self.path == "/api/web/downloader":
                 if not _rate_ok(f"downloader:{uid}", 20, 3600):
                     self._json(429, {"error": "Batas downloader per jam tercapai."}); return
                 kode_http, hasil = fitur.unduh_ke_aset(c, uid, data.get("url"), data.get("judul"), bool(data.get("hak")))
             elif self.path == "/api/web/api-keys":
+                if not _rate_ok(f"api-key:{uid}", 10, 3600):
+                    self._json(429, {"error": "Batas buat API key per jam tercapai."}); return
                 kode_http, hasil = fitur.buat_api_key(c, uid, data.get("nama"))
             elif self.path == "/api/web/api-keys/revoke":
-                kode_http, hasil = fitur.cabut_api_key(c, uid, int(data.get("id") or 0))
+                try: _kid = int(data.get("id") or 0)
+                except Exception: _kid = 0
+                kode_http, hasil = fitur.cabut_api_key(c, uid, _kid)
             else:
                 oid_copy = str(data.get("order_id") or "")
                 ada = c.execute("SELECT 1 FROM orders WHERE oid=? AND uid=? AND status='succeeded'", (oid_copy, uid)).fetchone()
@@ -4380,7 +4567,7 @@ class Handler(BaseHTTPRequestHandler):
                                  "saldo": saldo(tujuan),
                                  "poin": saldo_poin(tujuan)}); return
             if self.path == "/api/web/admin/invoice-decision":
-                kode_http, hasil = fitur.putuskan_invoice(_web_db(db()), data.get("ref"), bool(data.get("disetujui")))
+                kode_http, hasil = fitur.putuskan_invoice(_web_db(db()), data.get("ref"), data.get("disetujui") is True)
                 self._json(kode_http, hasil); return
             if self.path == "/api/web/admin/moderation":
                 kode_http, hasil = fitur.moderasi(_web_db(db()), str(data.get("aksi") or ""), str(data.get("order_id") or ""), data.get("comment_id"), data.get("report_id"))
@@ -4391,10 +4578,10 @@ class Handler(BaseHTTPRequestHandler):
             try: cair_id = int(data.get("id") or 0)
             except Exception: cair_id = 0
             info = dompet.ambil_pencairan(db(), cair_id)
-            if not info or not dompet.putuskan_cair(db(), cair_id, bool(data.get("dibayar"))):
+            if not info or not dompet.putuskan_cair(db(), cair_id, data.get("dibayar") is True):
                 self._json(409, {"error": "Pencairan sudah diputuskan / tidak ditemukan."}); return
             if info["user"] and info["user"] > 0:
-                try: api("sendMessage", {"chat_id": info["user"], "text": f"💸 Pencairan #{cair_id} Rp{info['jumlah']:,} {'sudah dibayar ✅' if data.get('dibayar') else 'ditolak, poin kembali utuh.'}".replace(",", ".")})
+                try: api("sendMessage", {"chat_id": info["user"], "text": f"💸 Pencairan #{cair_id} Rp{info['jumlah']:,} {'sudah dibayar ✅' if data.get('dibayar') is True else 'ditolak, poin kembali utuh.'}".replace(",", ".")})
                 except Exception: pass
             self._json(200, {"ok": True}); return
         kode_http, hasil = web_generate(uid, str(data.get("model") or ""), data.get("prompt"),
@@ -4405,7 +4592,9 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 def jalankan_http():
     port = int(os.environ.get("PORT", "26097"))
-    ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
+    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    server.daemon_threads = True
+    server.serve_forever()
 
 if __name__ == "__main__":
     threading.Thread(target=jalankan_http, daemon=True).start()

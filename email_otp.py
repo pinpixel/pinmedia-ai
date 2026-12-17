@@ -65,6 +65,9 @@ def masalah_konfigurasi(cfg=None):
         masalah.append("SMTP_ENVELOPE_FROM bukan alamat email valid")
     if cfg["username"] and not cfg["password"]:
         masalah.append("SMTP_PASSWORD belum diisi")
+    if cfg["username"] and not cfg["ssl"] and not cfg["tls"]:
+        # Kredensial SMTP tidak boleh dikirim tanpa TLS.
+        masalah.append("SMTP TLS/SSL wajib aktif bila memakai username")
     return masalah
 
 

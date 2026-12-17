@@ -106,6 +106,8 @@ def saldo_poin(c, uid):
 
 def tambah_kredit(c, uid, jumlah, ket, ref=None):
     """Kredit masuk, idempotent per ref. Return True bila mutasi baru."""
+    if not isinstance(jumlah, int) or isinstance(jumlah, bool) or jumlah <= 0:
+        return False
     ref = ref or ("kredit:" + uuid.uuid4().hex)
     c.execute("BEGIN IMMEDIATE")
     try:
@@ -165,6 +167,8 @@ def buat_order(c, uid, chat, cbkey, jenis, harga, prompt="", source="bot", idem=
     mulai Muller), 'sudah_ada' (idem sama, jangan generate ulang),
     atau (None, 'saldo_kurang').
     """
+    if not isinstance(harga, int) or isinstance(harga, bool) or harga <= 0:
+        return None, "harga_tidak_valid"
     idem = idem or ("auto:" + uuid.uuid4().hex)
     oid = "pm-" + uuid.uuid4().hex[:20]
     kini = int(time.time())
@@ -289,6 +293,8 @@ def order_kedaluwarsa(order, kini=None):
 def catat_topup(c, uid, jumlah_rp, ref, ket="topup"):
     """Top up terbayar: kredit masuk 1:1, pengajak dapat poin 10%.
     Idempotent per ref. Return dict ringkasan atau None bila ref lama."""
+    if not isinstance(jumlah_rp, int) or isinstance(jumlah_rp, bool) or jumlah_rp <= 0:
+        return None
     poin_ref = jumlah_rp * POIN_REFERRAL_PERSEN // 100
     c.execute("BEGIN IMMEDIATE")
     try:

@@ -143,8 +143,11 @@ def proses_callback(c, params):
     kode_merchant = str(params.get("merchantCode") or "")
     ref = str(params.get("merchantOrderId") or "")
     try:
-        jumlah = int(float(str(params.get("amount") or "0")))
-    except ValueError:
+        jumlah_float = float(str(params.get("amount") or "0"))
+        if jumlah_float != int(jumlah_float):
+            return 400, "amount tidak valid"
+        jumlah = int(jumlah_float)
+    except (ValueError, OverflowError):
         return 400, "amount tidak valid"
     tanda = str(params.get("signature") or "").lower()
     harapan = _tanda_tangan(f"{merchant}{jumlah}{ref}")
@@ -173,9 +176,11 @@ def proses_callback(c, params):
         c.execute("COMMIT")
     except Exception:
         c.execute("ROLLBACK"); raise
-    if cur.rowcount != 1:
-        return 200, "OK"  # sudah lunas sebelumnya, jangan gandakan
     # Kredit masuk 1:1 + poin referral pengajak, idempotent per ref.
+    # Dipanggil juga pada callback ulang invoice yang sudah lunas:
+    # bila proses sempat mati setelah klaim lunas tetapi sebelum
+    # kredit masuk, callback ulang memulihkannya tanpa menggandakan
+    # (ref topup unik di dompet).
     dompet.catat_topup(c, uid, jumlah_invoice, f"qris:{ref}",
                        "topup QRIS")
     return 200, "OK"

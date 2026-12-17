@@ -1,7 +1,11 @@
 .env
+.env.*
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
 __pycache__/
 *.pyc
 katalog_cache.json
+storage/

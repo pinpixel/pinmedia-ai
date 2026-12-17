@@ -164,7 +164,14 @@ def _promosikan_terjadwal(c):
 def _url_media(c, oid, url_asli):
     row = c.execute("SELECT filename FROM stored_assets WHERE oid=?",
                     (oid,)).fetchone()
-    return ("/media/" + urllib.parse.quote(oid, safe="")) if row else url_asli
+    if row:
+        return "/media/" + urllib.parse.quote(oid, safe="")
+    url = str(url_asli or "")
+    # Hanya HTTPS publik / path media sendiri yang boleh dirender
+    # sebagai href/src (anti javascript:/data: dari data lama/supplier).
+    if url.startswith("/media/") or url.startswith("https://"):
+        return url
+    return ""
 
 
 def _serial_post(c, row, viewer_uid):
@@ -352,6 +359,9 @@ def toggle_follow(c, uid, followee):
 
 def daftar_komentar(c, oid):
     migrasi(c)
+    if not c.execute("SELECT 1 FROM web_posts WHERE oid=? AND status='published'",
+                     (oid,)).fetchone():
+        return []
     rows = c.execute(
         "SELECT id,uid,body,created FROM web_comments WHERE oid=? "
         "AND status='published' ORDER BY created ASC LIMIT 200", (oid,)).fetchall()
@@ -733,8 +743,24 @@ def _sniff_media(data):
     return None
 
 
+_UNDUH_SEMAFOR = threading.BoundedSemaphore(3)
+
+
 def unduh_media_publik(url, blokir_platform=False):
-    """Unduh media publik dengan batas ukuran dan sniffing isi."""
+    """Unduh media publik dengan batas ukuran dan sniffing isi.
+
+    Maksimal 3 unduhan bersamaan: tiap unduhan bisa 100 MB di memori,
+    tanpa batas ini request paralel bisa menghabiskan RAM server.
+    """
+    if not _UNDUH_SEMAFOR.acquire(timeout=30):
+        raise ValueError("Server unduhan sedang sibuk. Coba lagi sebentar.")
+    try:
+        return _unduh_media_publik(url, blokir_platform)
+    finally:
+        _UNDUH_SEMAFOR.release()
+
+
+def _unduh_media_publik(url, blokir_platform=False):
     url = _validasi_url_publik(url, blokir_platform)
     req = urllib.request.Request(
         url, headers={"User-Agent": "PINMEDIA-AI/1.0",
@@ -776,7 +802,17 @@ def storage_usage(c, uid):
             "paket_expires": paket["expires"]}
 
 
+_SIMPAN_LOCK = threading.Lock()
+
+
 def _simpan_bytes(c, uid, oid, data, mime, source_url=""):
+    # Serial: cek kuota/disk + tulis file harus satu kesatuan agar
+    # simpan paralel tidak bersama-sama melewati kuota storage.
+    with _SIMPAN_LOCK:
+        return _simpan_bytes_terkunci(c, uid, oid, data, mime, source_url)
+
+
+def _simpan_bytes_terkunci(c, uid, oid, data, mime, source_url=""):
     migrasi(c)
     lama = c.execute(
         "SELECT filename,size_bytes FROM stored_assets WHERE oid=?", (oid,)).fetchone()
