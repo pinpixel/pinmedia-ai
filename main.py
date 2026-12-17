@@ -2600,7 +2600,7 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
     <nav class="nav-desktop" aria-label="Navigasi landing">
       <a href="#cara-kerja">Cara kerja</a><a href="#katalog">Katalog</a><a href="#harga">Harga</a><a href="#poin-landing">Poin &amp; referral</a><a href="#faq">FAQ</a>
     </nav>
-    <a class="btn-studio" href="#studio-web" data-open-auth="masuk">Buka Studio</a>
+    <a class="btn-studio" href="#/dashboard">Buka Studio</a>
     <button class="burger" id="burgerBtn" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="navSheet">
       <span></span><span></span><span></span>
     </button>
@@ -2683,7 +2683,7 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
           <button type="button" class="chip" data-placeholder="Jelaskan musik yang mau dibuat… misalnya: jingle pop ceria tentang kopi pagi">Musik</button>
         </div>
         <textarea id="contohPrompt" rows="2" aria-label="Tulis prompt untuk dicoba di studio" placeholder="Jelaskan video yang mau dibuat… misalnya: drone melintasi Jakarta saat golden hour"></textarea>
-        <a class="btn-mulai" id="mulaiBuat" href="#studio-web" data-open-auth="daftar">Mulai Buat</a>
+        <a class="btn-mulai" id="mulaiBuat" href="#/studio-kreasi">Mulai Buat</a>
       </div>
 
       <ul class="hero-unggul">
@@ -3223,7 +3223,10 @@ class Handler(BaseHTTPRequestHandler):
             else: self._json(200, _data_admin_web())
         elif u.path in ("/api/web/gallery", "/api/web/creator", "/api/web/comments", "/api/web/my-posts", "/api/web/invoices", "/api/web/api-keys", "/api/web/storage"):
             uid = _uid_dari_sesi(self._sesi_token())
-            if not uid: self._json(401, {"error": "Belum login."}); return
+            # Mode Guest: galeri/profil kreator/komentar publik boleh
+            # dibaca tanpa login. Data pribadi tetap wajib sesi.
+            if not uid and u.path not in ("/api/web/gallery", "/api/web/creator", "/api/web/comments"):
+                self._json(401, {"error": "Belum login."}); return
             c = _web_db(db()); qs = parse_qs(u.query)
             if u.path == "/api/web/gallery":
                 creator = (qs.get("creator") or [None])[0]
