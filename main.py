@@ -68,7 +68,46 @@ TURNSTILE_SECRET_KEY = "".join(
     (os.environ.get("TURNSTILE_SECRET_KEY")
      or os.environ.get("CF_TURNSTILE_SECRET_KEY") or "").split())
 AFFILIATE_URL = os.environ.get("AFFILIATE_URL", "")
-ADMIN_IDS = {int(x) for x in os.environ.get("ADMIN_IDS", "").split(",") if x.strip()}
+
+def _parse_admin_ids(nilai=None):
+    """Parse ADMIN_IDS toleran spasi/koma/titik-koma; abaikan yang rusak
+    agar satu typo di .env tidak membuat seluruh web gagal start."""
+    if nilai is None:
+        nilai = os.environ.get("ADMIN_IDS", "")
+    hasil = set()
+    for bagian in _re_harga.split(r"[,;\s]+", str(nilai or "")):
+        bagian = bagian.strip().strip("\"'`[]()")
+        if not bagian:
+            continue
+        try:
+            hasil.add(int(bagian))
+        except ValueError:
+            continue
+    return hasil
+
+def _parse_admin_emails(*nilai_list):
+    """Parse ADMIN_EMAILS (alias ADMIN_EMAIL) dari .env pemilik.
+
+    Format aman yang diterima, misalnya:
+      ADMIN_EMAILS=ali.rifin@gmail.com
+      ADMIN_EMAILS=ali.rifin@gmail.com,admin@pinmedia.biz.id
+    Spasi, titik-koma, dan kutip di sekeliling daftar juga ditoleransi.
+    Nilai ini hanya dibaca server; daftar email admin tidak pernah
+    dikirim ke browser.
+    """
+    if not nilai_list:
+        nilai_list = (os.environ.get("ADMIN_EMAILS", ""),
+                      os.environ.get("ADMIN_EMAIL", ""))
+    hasil = set()
+    for nilai in nilai_list:
+        for bagian in _re_harga.split(r"[,;\s]+", str(nilai or "")):
+            email = bagian.strip().strip("\"'`[]()<>").lower()
+            if _re_harga.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+                hasil.add(email)
+    return hasil
+
+ADMIN_IDS = _parse_admin_ids()
+ADMIN_EMAILS = _parse_admin_emails()
 DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bot.db")
 
 MENU = [[("🗂 GALERI KREATOR", "galeri")],
@@ -3443,24 +3482,77 @@ def _pakai_karakter(uid, data):
                  "media": media}
 
 
-ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
+def _identitas_web(uid):
+    """Semua identitas login yang menempel ke uid kanonik yang sama."""
+    return _web_db(db()).execute(
+        "SELECT email,pw_hash,google_sub,nama FROM web_accounts "
+        "WHERE uid=? ORDER BY last_login DESC,id DESC", (uid,)).fetchall()
+
 def _email_web(uid):
-    row = _web_db(db()).execute("SELECT email FROM web_accounts WHERE uid=?", (uid,)).fetchone()
-    return row[0] if row else None
+    rows = _identitas_web(uid)
+    # Utamakan email terverifikasi (Google/OTP), bukan baris pertama
+    # yang kebetulan terbaca bila akun hasil gabungan punya >1 identitas.
+    for email, pw_hash, google_sub, _nama in rows:
+        if email and (str(pw_hash or "").startswith("!") or google_sub):
+            return email
+    return rows[0][0] if rows else None
+
 def _nama_web(uid):
-    row = _web_db(db()).execute("SELECT nama FROM web_accounts WHERE uid=?", (uid,)).fetchone()
-    return row[0] if row else None
-def _is_admin_web(uid):
+    for _email, _pw, _sub, nama in _identitas_web(uid):
+        if nama:
+            return nama
+    return None
+
+def _status_admin_web(uid):
+    """Status admin untuk akun yang sedang login, tanpa membocorkan
+    daftar ADMIN_EMAILS/ADMIN_IDS ke browser.
+
+    Email admin hanya diakui dari identitas yang kepemilikannya terbukti
+    (Google terverifikasi / OTP inbox; pw_hash sentinel "!..." atau
+    google_sub terisi). Daftar password tanpa verifikasi email TIDAK
+    boleh jadi admin hanya dengan memakai alamat email admin.
+    Semua identitas pada uid yang sama diperiksa, bukan satu baris saja.
+    """
+    rows = _identitas_web(uid)
+    identitas = []
+    for email, pw_hash, google_sub, _nama in rows:
+        email_norm = str(email or "").strip().lower()
+        if not email_norm:
+            continue
+        terverifikasi = bool(str(pw_hash or "").startswith("!")
+                             or google_sub)
+        identitas.append({"email": email_norm,
+                          "terverifikasi": terverifikasi,
+                          "terdaftar_admin": email_norm in ADMIN_EMAILS})
+    email_utama = _email_web(uid)
+    terverifikasi = any(x["terverifikasi"] for x in identitas)
+    cocok = [x for x in identitas
+             if x["terdaftar_admin"] and x["terverifikasi"]]
+    belum_verifikasi = [x for x in identitas
+                        if x["terdaftar_admin"] and not x["terverifikasi"]]
+    terkonfigurasi = bool(ADMIN_EMAILS or ADMIN_IDS)
     if uid in ADMIN_IDS:
-        return True
-    # Email admin hanya diakui dari akun yang kepemilikannya terbukti
-    # (Google terverifikasi / OTP inbox; pw_hash sentinel "!...").
-    # Daftar password tanpa verifikasi email TIDAK boleh jadi admin
-    # hanya dengan memakai alamat email admin.
-    row = _web_db(db()).execute(
-        "SELECT email,pw_hash FROM web_accounts WHERE uid=?", (uid,)).fetchone()
-    return bool(row and row[0] and row[0].lower() in ADMIN_EMAILS
-                and str(row[1] or "").startswith("!"))
+        alasan, is_admin = "admin_id", True
+    elif cocok:
+        alasan, is_admin = "admin_email", True
+        email_utama = cocok[0]["email"]
+    elif belum_verifikasi:
+        alasan, is_admin = "email_unverified", False
+        email_utama = belum_verifikasi[0]["email"]
+    elif not terkonfigurasi:
+        alasan, is_admin = "not_configured", False
+    elif not identitas:
+        alasan, is_admin = "no_email", False
+    else:
+        alasan, is_admin = "email_not_listed", False
+    return {"is_admin": is_admin,
+            "configured": terkonfigurasi,
+            "reason": alasan,
+            "email": email_utama,
+            "email_verified": terverifikasi}
+
+def _is_admin_web(uid):
+    return bool(_status_admin_web(uid)["is_admin"])
 def _data_poin_web(uid):
     c = db()
     saldo_kredit = saldo(uid)
@@ -3639,6 +3731,9 @@ def _data_admin_web():
         for x in c.execute(
             "SELECT id,uid,oid,comment_id,alasan,created FROM web_reports "
             "WHERE status='menunggu' ORDER BY id DESC LIMIT 30").fetchall()]
+    r["admin_config"] = {"configured": bool(ADMIN_EMAILS or ADMIN_IDS),
+                         "email_count": len(ADMIN_EMAILS),
+                         "id_count": len(ADMIN_IDS)}
     r["jira"] = jira_support.status_admin()
     r["tiket_support_ringkasan"] = jira_support.ringkasan(c)
     r["tiket_support"] = jira_support.daftar_tiket_admin(c, batas=50)
@@ -4903,7 +4998,7 @@ class Handler(BaseHTTPRequestHandler):
             if not uid: self._json(401, {"error": "Belum login."})
             else:
                 c = _web_db(db())
-                row = c.execute("SELECT email,nama FROM web_accounts WHERE uid=?", (uid,)).fetchone()
+                status_admin = _status_admin_web(uid)
                 prof = fitur._profil_row(c, uid)
                 karya = c.execute("SELECT COUNT(*) FROM orders WHERE uid=? AND status='succeeded'", (uid,)).fetchone()[0]
                 try:
@@ -4911,8 +5006,8 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:
                     rk = []
                 paket = fitur.paket_aktif(c, uid)
-                self._json(200, {"uid": uid, "email": row[0] if row else None,
-                                 "nama": row[1] if row else None,
+                self._json(200, {"uid": uid, "email": status_admin["email"],
+                                 "nama": _nama_web(uid),
                                  "bio": prof[0] if prof else None,
                                  "paket": paket["nama"], "paket_expires": paket["expires"],
                                  "avatar_url": ("/media/avatar/" + str(uid)) if prof and prof[4] else None,
@@ -4924,7 +5019,8 @@ class Handler(BaseHTTPRequestHandler):
                                  "saldo": saldo(uid), "poin": saldo_poin(uid),
                                  "telegram_terhubung": bool(uid and uid > 0 and TOKEN),
                                  "telegram_bot": "@pinmediaai_bot",
-                                 "is_admin": _is_admin_web(uid),
+                                 "is_admin": status_admin["is_admin"],
+                                 "admin_status": status_admin,
                                  "qris_aktif": pembayaran.aktif()})
         elif u.path == "/api/web/points":
             uid = _uid_dari_sesi(self._sesi_token())

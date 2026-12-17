@@ -47,7 +47,14 @@ Semua rahasia lewat environment variable / file `.env` (tidak ikut repo):
   `JIRA_LABELS`, `JIRA_INCLUDE_EMAIL=0`. Token hanya diisi pemilik di
   `.env` server, tidak pernah lewat chat/browser. Panduan:
   `PANDUAN-JIRA-SUPPORT.md`.
-- `ADMIN_IDS`, `AFFILIATE_URL`, `PORT`
+- Admin web: `ADMIN_EMAILS` (email Google/OTP terverifikasi, pisah
+  koma bila lebih dari satu; alias `ADMIN_EMAIL`) dan/atau `ADMIN_IDS`
+  (uid Telegram). Login email yang sama dengan layanan lain tidak
+  otomatis admin sampai didaftarkan pemilik di `.env` server lalu
+  restart. Indikator **Profil Saya > Status Admin** menjelaskan aktif /
+  belum dikonfigurasi / email belum terdaftar / belum terverifikasi
+  tanpa mengirim daftar admin ke browser. Panduan: `PANDUAN-ADMIN.md`.
+- `AFFILIATE_URL`, `PORT`
 
 Database SQLite lokal (`*.db`) juga tidak ikut repo.
 
@@ -112,7 +119,8 @@ belum disamakan dengan web.
   tanpa `web_accounts` ditolak, self/siklus ditolak, klaim ulang
   idempotent tanpa ubah.
 - Admin panel dasar: bot `/admin` dan tab **Admin** di web (khusus
-  `ADMIN_IDS` Telegram atau email di env `ADMIN_EMAILS`) — ringkasan
+  `ADMIN_IDS` Telegram atau email terverifikasi di env `ADMIN_EMAILS`;
+  semua identitas pada uid gabungan diperiksa) — ringkasan
   saldo beredar, saldo teratas, order terbaru, pencairan menunggu
   (putuskan dibayar/ditolak, user dikabari), harga katalog tertahan
   >20% (setujui semua).
