@@ -1655,9 +1655,8 @@ section{padding:52px 0 8px;scroll-margin-top:84px}
 .model-card h3{font-size:1.08rem;margin-bottom:6px}
 .model-card .brand-name{font-size:.72rem;font-weight:800;letter-spacing:.18em;color:var(--faint);margin-bottom:8px}
 .model-card p{color:var(--muted);font-size:.92rem;flex:1}
-.model-price{margin-top:16px;padding-top:14px;border-top:1px solid rgba(216,179,106,.14);display:flex;align-items:baseline;gap:8px;color:var(--faint);font-size:.85rem}
-.model-price b{color:var(--gold);font-size:1.12rem}
-.model-price .per{margin-left:auto}
+.model-note{margin-top:16px;padding-top:14px;border-top:1px solid rgba(216,179,106,.14);color:var(--faint);font-size:.85rem}
+.model-note b{color:var(--gold)}
 /* Cara mulai */
 .steps{display:grid;gap:16px}
 @media(min-width:760px){.steps{grid-template-columns:repeat(3,1fr)}}
@@ -1717,13 +1716,13 @@ footer{border-top:1px solid rgba(216,179,106,.14);margin-top:56px;padding:34px 0
         <label for="contohPrompt">COBA TULIS IDEMU</label>
         <textarea id="contohPrompt" rows="3">Video sinematik: barista menuang latte art di kafe hangat pagi hari, cahaya jendela lembut, kamera bergerak pelan mendekat.</textarea>
         <div class="chips" role="group" aria-label="Contoh jenis konten">
-          <button type="button" class="chip aktif" data-contoh="Video sinematik: barista menuang latte art di kafe hangat pagi hari, cahaya jendela lembut, kamera bergerak pelan mendekat." data-est="380 kredit">🎬 Video sinematik</button>
-          <button type="button" class="chip" data-contoh="Konten jualan: sepatu sneakers melayang berputar di studio gelap elegan, sorotan cahaya emas, teks promo muncul di akhir." data-est="380 kredit">🛍 Konten jualan</button>
-          <button type="button" class="chip" data-contoh="Motion karakter: karakter perempuan berhijab menari mengikuti gerakan referensi, outfit dan wajah tetap konsisten." data-est="380 kredit">🕺 Motion karakter</button>
-          <button type="button" class="chip" data-contoh="Poster elegan: kopi susu dalam gelas tinggi dengan uap tipis, latar hitam hangat aksen emas, ruang kosong untuk teks judul." data-est="250 kredit">🖼 Gambar poster</button>
+          <button type="button" class="chip aktif" data-contoh="Video sinematik: barista menuang latte art di kafe hangat pagi hari, cahaya jendela lembut, kamera bergerak pelan mendekat.">🎬 Video sinematik</button>
+          <button type="button" class="chip" data-contoh="Konten jualan: sepatu sneakers melayang berputar di studio gelap elegan, sorotan cahaya emas, teks promo muncul di akhir.">🛍 Konten jualan</button>
+          <button type="button" class="chip" data-contoh="Motion karakter: karakter perempuan berhijab menari mengikuti gerakan referensi, outfit dan wajah tetap konsisten.">🕺 Motion karakter</button>
+          <button type="button" class="chip" data-contoh="Poster elegan: kopi susu dalam gelas tinggi dengan uap tipis, latar hitam hangat aksen emas, ruang kosong untuk teks judul.">🖼 Gambar poster</button>
         </div>
         <div class="prompt-row">
-          <span class="est">Estimasi mulai <b id="contohEst">380 kredit</b> · 1 kredit = Rp1</span>
+          <span class="est">Harga setiap model terlihat di <b>Studio</b> sebelum kamu generate · 1 kredit = Rp1</span>
           <a class="btn btn-gold" href="#studio-web" data-open-auth="daftar">Generate di Web</a>
         </div>
       </div>
@@ -1731,7 +1730,7 @@ footer{border-top:1px solid rgba(216,179,106,.14);margin-top:56px;padding:34px 0
       <p class="note">Daftar gratis · tanpa kartu kredit · kredit kembali jika generate gagal</p>
       <div class="stats">
         <span><b>33+</b>model AI</span>
-        <span><b>Rp5.000</b>top up mulai</span>
+        <span><b>Rp10.000</b>top up mulai</span>
         <span><b>180 hari</b>masa aktif kredit</span>
         <span><b>10%</b>poin referral</span>
       </div>
@@ -1741,7 +1740,7 @@ footer{border-top:1px solid rgba(216,179,106,.14);margin-top:56px;padding:34px 0
       <div class="sec-head">
         <p class="kicker">MODEL AI</p>
         <h2>Satu akun, banyak model ternama</h2>
-        <p>Harga kredit tampil sebelum generate dan diperbarui mengikuti katalog model terbaru. 1 kredit = Rp1.</p>
+        <p>Harga setiap model terlihat di Studio sebelum kamu generate. 1 kredit = Rp1, kredit aktif 180 hari.</p>
       </div>
       <div class="grid" id="katalogModel"></div>
       <p style="text-align:center;color:var(--faint);margin-top:22px;font-size:.92rem">Model lain tersedia di dalam studio setelah masuk — video, gambar, motion, musik, dan alat bantu konten.</p>
@@ -1768,39 +1767,93 @@ footer{border-top:1px solid rgba(216,179,106,.14);margin-top:56px;padding:34px 0
       </div>
       <div class="steps">
         <article class="card"><div class="step-num">1</div><h3>Daftar gratis</h3><p>Buat akun dengan email, Google, atau kode dari bot Telegram. Langsung masuk studio.</p></article>
-        <article class="card"><div class="step-num">2</div><h3>Isi kredit</h3><p>Top up mulai Rp5.000. QRIS segera hadir — untuk sekarang isi kredit lewat admin PIN MEDIA.</p></article>
-        <article class="card"><div class="step-num">3</div><h3>Generate &amp; unduh</h3><p>Pilih model, tulis prompt, lihat harga kreditnya, lalu generate. Gagal dari sistem? Kredit kembali utuh.</p></article>
+        <article class="card"><div class="step-num">2</div><h3>Isi kredit</h3><p>Top up mulai Rp10.000. QRIS segera hadir — untuk sekarang isi kredit lewat admin PIN MEDIA.</p></article>
+        <article class="card"><div class="step-num">3</div><h3>Generate &amp; unduh</h3><p>Pilih model, tulis prompt, lihat harga kreditnya di Studio, lalu generate. Gagal dari sistem? Kredit kembali utuh.</p></article>
       </div>
     </section>
 
-    <section id="harga" aria-label="Harga dan paket kredit">
+    <section id="harga" aria-label="Harga dan top up kredit">
       <div class="sec-head">
         <p class="kicker">HARGA</p>
-        <h2>Jujur dan sederhana</h2>
-        <p>Tidak ada konversi membingungkan: 1 kredit = Rp1. Video ekonomis mulai 380 kredit, gambar AI mulai 250 kredit.</p>
+        <h2>Bayar sesuai pemakaian</h2>
+        <p>1 kredit = Rp1. Kredit top up aktif 180 hari dan bisa dipakai untuk semua model. Harga setiap model terlihat di Studio sebelum kamu generate.</p>
       </div>
       <div class="grid c3">
         <article class="card pack">
-          <p class="nominal">Rp5.000</p>
-          <p class="dapat">5.000 kredit</p>
-          <ul><li>Untuk coba-coba pertama</li><li>±13 video ekonomis atau ±20 gambar</li><li>Kredit aktif 180 hari</li></ul>
-          <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Mulai dari sini</a>
+          <p class="nominal">Rp10.000</p>
+          <p class="dapat">10.000 kredit</p>
+          <ul><li>Kredit aktif 180 hari</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
+        </article>
+        <article class="card pack">
+          <p class="nominal">Rp20.000</p>
+          <p class="dapat">20.000 kredit</p>
+          <ul><li>Kredit aktif 180 hari</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
         <article class="card pack pop">
-          <span class="tag">PALING DIPILIH</span>
+          <span class="tag">POPULER</span>
           <p class="nominal">Rp50.000</p>
           <p class="dapat">50.000 kredit</p>
-          <ul><li>Untuk kreator aktif</li><li>Campuran video, gambar, dan motion</li><li>Kredit aktif 180 hari</li><li>Poin referral untuk pengajakmu</li></ul>
-          <a class="btn btn-gold" href="#studio-web" data-open-auth="daftar">Ambil paket ini</a>
+          <ul><li>Kredit aktif 180 hari</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <a class="btn btn-gold" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
+        </article>
+        <article class="card pack">
+          <p class="nominal">Rp100.000</p>
+          <p class="dapat">100.000 kredit</p>
+          <ul><li>Kredit aktif 180 hari</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
         <article class="card pack">
           <p class="nominal">Rp200.000</p>
           <p class="dapat">200.000 kredit</p>
-          <ul><li>Untuk produksi rutin &amp; tim</li><li>Akses model premium lebih leluasa</li><li>Kredit aktif 180 hari</li></ul>
-          <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Untuk produksi</a>
+          <ul><li>Kredit aktif 180 hari</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
+        </article>
+        <article class="card pack">
+          <p class="nominal">Rp500.000</p>
+          <p class="dapat">500.000 kredit</p>
+          <ul><li>Kredit aktif 180 hari</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
       </div>
-      <p style="text-align:center;color:var(--faint);margin-top:22px;font-size:.92rem">Nominal lain tersedia Rp10.000–Rp100.000 di dalam studio. Top up QRIS segera hadir; sementara lewat admin. Tanpa langganan wajib.</p>
+      <p style="text-align:center;color:var(--faint);margin-top:22px;font-size:.92rem">Top up QRIS segera hadir — untuk sekarang pengisian kredit dibantu admin PIN MEDIA setelah kamu masuk studio. Tanpa langganan wajib. Keunggulan kami: poin referral 10% dari nilai top up teman, bisa ditukar kredit atau dicairkan.</p>
+    </section>
+
+    <section id="paket-bulanan" aria-label="Paket bulanan">
+      <div class="sec-head">
+        <p class="kicker">PAKET BULANAN</p>
+        <h2>Lebih sering bikin? Ambil paket</h2>
+        <p>Kredit paket aktif 30 hari dan dipakai lebih dulu sebelum kredit top up. Paket bulanan segera hadir — sementara aktivasi dibantu admin PIN MEDIA, pembayaran QRIS menyusul.</p>
+      </div>
+      <div class="grid">
+        <article class="card pack">
+          <p class="nominal">Gratis</p>
+          <p class="dapat">Basic</p>
+          <ul><li>Kredit sesuai top up kamu</li><li>Storage hasil 1 GB</li><li>Akses semua model</li><li>Kredit top up aktif 180 hari</li></ul>
+          <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Mulai gratis</a>
+        </article>
+        <article class="card pack">
+          <p class="nominal">Rp75.000</p>
+          <p class="dapat">Standar · 75.750 kredit/bulan</p>
+          <ul><li>Termasuk bonus 750 kredit</li><li>Storage hasil 5 GB</li><li>Badge profil kreator</li><li>Akses semua model</li></ul>
+          <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Ambil Standar</a>
+        </article>
+        <article class="card pack pop">
+          <span class="tag">PALING DIPILIH</span>
+          <p class="nominal">Rp299.000</p>
+          <p class="dapat">Pro · 308.000 kredit/bulan</p>
+          <ul><li>Termasuk bonus 9.000 kredit</li><li>Storage hasil 20 GB</li><li>Badge profil kreator</li><li>Akses semua model</li></ul>
+          <a class="btn btn-gold" href="#studio-web" data-open-auth="daftar">Ambil Pro</a>
+        </article>
+        <article class="card pack">
+          <p class="nominal">Rp500.000</p>
+          <p class="dapat">Ultra · 530.000 kredit/bulan</p>
+          <ul><li>Termasuk bonus 30.000 kredit</li><li>Storage hasil 50 GB</li><li>Badge profil kreator</li><li>Akses semua model</li></ul>
+          <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Ambil Ultra</a>
+        </article>
+      </div>
+      <p style="text-align:center;color:var(--faint);margin-top:22px;font-size:.92rem">Poin referral dan poin kreator tetap berlaku di semua paket — 1 poin = Rp1, cair mulai Rp50.000.</p>
     </section>
 
     <section id="info" aria-label="Info dan pertanyaan umum">
@@ -1815,7 +1868,7 @@ footer{border-top:1px solid rgba(216,179,106,.14);margin-top:56px;padding:34px 0
         </details>
         <details>
           <summary>Berapa biaya satu kali generate?</summary>
-          <p>Tergantung modelnya. Video ekonomis mulai 380 kredit (Rp380) dan gambar AI mulai 250 kredit (Rp250). Harga persisnya selalu tampil sebelum kamu menekan tombol generate.</p>
+          <p>Tergantung modelnya. Harga setiap model terlihat di Studio sebelum kamu generate, jadi tidak ada potongan kredit yang mengejutkan.</p>
         </details>
         <details>
           <summary>Kalau generate gagal, kredit saya bagaimana?</summary>
@@ -1831,7 +1884,7 @@ footer{border-top:1px solid rgba(216,179,106,.14);margin-top:56px;padding:34px 0
         </details>
         <details>
           <summary>Bagaimana cara top up?</summary>
-          <p>Top up mulai Rp5.000. Pembayaran QRIS sedang disiapkan dan segera hadir; untuk sekarang pengisian kredit dibantu admin PIN MEDIA setelah kamu masuk studio.</p>
+          <p>Top up mulai Rp10.000. Pembayaran QRIS sedang disiapkan dan segera hadir; untuk sekarang pengisian kredit dibantu admin PIN MEDIA setelah kamu masuk studio.</p>
         </details>
       </div>
     </section>
@@ -1859,45 +1912,37 @@ footer{border-top:1px solid rgba(216,179,106,.14);margin-top:56px;padding:34px 0
 
 <script>
 (function(){
-  // Prompt box contoh: chip mengganti contoh prompt + estimasi.
-  var ta=document.getElementById('contohPrompt'),est=document.getElementById('contohEst');
+  // Prompt box contoh: chip mengganti contoh prompt.
+  var ta=document.getElementById('contohPrompt');
   document.querySelectorAll('.chip[data-contoh]').forEach(function(c){
     c.addEventListener('click',function(){
       document.querySelectorAll('.chip[data-contoh]').forEach(function(x){x.classList.remove('aktif')});
-      c.classList.add('aktif');ta.value=c.dataset.contoh;est.textContent=c.dataset.est;ta.focus();
+      c.classList.add('aktif');ta.value=c.dataset.contoh;ta.focus();
     });
   });
-  // Katalog kartu model: harga live dari /api/web/catalog (Muller + margin),
-  // dengan harga cadangan bila API belum terjangkau.
+  // Katalog kartu model: harga per model tidak ditampilkan di landing,
+  // harga terlihat di Studio sebelum generate (pola studio AI).
   var KURASI=[
-    {key:'m_kling4',brand:'KLING',mono:'K',nama:'Kling 4.0',kat:'VIDEO',desc:'Video premium paling sinematik untuk iklan dan film pendek.',cadangan:24360,per:'per video'},
-    {key:'m_kling3',brand:'KLING',mono:'K',nama:'Kling 3.0',kat:'VIDEO',desc:'Gerakan halus dan detail tajam untuk konten berkualitas tinggi.',cadangan:11960,per:'per video'},
-    {key:'m_omni',brand:'OMNI FLASH',mono:'O',nama:'Omni Flash',kat:'VIDEO',desc:'Video cepat dan hemat untuk konten harian media sosial.',cadangan:660,per:'per video'},
-    {key:'m_seed25',brand:'SEEDANCE',mono:'S',nama:'Seedance 2.5',kat:'VIDEO',desc:'Video ekspresif dengan konsistensi karakter yang kuat.',cadangan:18800,per:'per video'},
-    {key:'m_wan',brand:'WAN',mono:'W',nama:'Wan 3.0',kat:'VIDEO',desc:'Video kreatif serbaguna untuk eksperimen gaya visual.',cadangan:6420,per:'per video'},
-    {key:'m_veolite',brand:'VEO',mono:'V',nama:'Veo 3.1 Lite',kat:'VIDEO',desc:'Video ringan dari Google untuk ide cepat yang tetap rapi.',cadangan:1910,per:'per video'},
-    {key:'m_grok15',brand:'GROK',mono:'G',nama:'Grok Video',kat:'VIDEO',desc:'Video berani dan dinamis untuk konten yang mencuri perhatian.',cadangan:1910,per:'per video'},
-    {key:'m_mc30pro',brand:'MOTION CONTROL',mono:'M',nama:'MC Kling 3.0 Pro',kat:'MOTION',desc:'Gerakkan karakter mengikuti referensi, wajah tetap konsisten.',cadangan:4950,per:'per proses'},
-    {key:'g_nbp',brand:'NANO BANANA',mono:'N',nama:'Nano Banana Pro',kat:'GAMBAR',desc:'Gambar premium detail tinggi untuk poster dan thumbnail.',cadangan:1450,per:'per gambar'},
-    {key:'g_gpt26',brand:'GPT IMAGE',mono:'G',nama:'GPT Image',kat:'GAMBAR',desc:'Gambar akurat mengikuti instruksi, enak untuk desain dan feed.',cadangan:360,per:'per gambar'},
-    {key:'g_sd55',brand:'SEEDREAM',mono:'S',nama:'Seedream 5.5',kat:'GAMBAR',desc:'Gambar artistik dengan warna kaya untuk karya visual.',cadangan:580,per:'per gambar'},
-    {key:'g_nb3v17',brand:'NANO BANANA',mono:'N',nama:'Gambar AI Ekonomis',kat:'GAMBAR',desc:'Pilihan paling hemat untuk mulai berkarya setiap hari.',cadangan:260,per:'per gambar'}
+    {brand:'KLING',mono:'K',nama:'Kling 4.0',kat:'VIDEO',desc:'Video premium paling sinematik untuk iklan dan film pendek.'},
+    {brand:'KLING',mono:'K',nama:'Kling 3.0',kat:'VIDEO',desc:'Gerakan halus dan detail tajam untuk konten berkualitas tinggi.'},
+    {brand:'OMNI FLASH',mono:'O',nama:'Omni Flash',kat:'VIDEO',desc:'Video cepat dan hemat untuk konten harian media sosial.'},
+    {brand:'SEEDANCE',mono:'S',nama:'Seedance 2.5',kat:'VIDEO',desc:'Video ekspresif dengan konsistensi karakter yang kuat.'},
+    {brand:'WAN',mono:'W',nama:'Wan 3.0',kat:'VIDEO',desc:'Video kreatif serbaguna untuk eksperimen gaya visual.'},
+    {brand:'VEO',mono:'V',nama:'Veo 3.1 Lite',kat:'VIDEO',desc:'Video ringan dari Google untuk ide cepat yang tetap rapi.'},
+    {brand:'GROK',mono:'G',nama:'Grok Video',kat:'VIDEO',desc:'Video berani dan dinamis untuk konten yang mencuri perhatian.'},
+    {brand:'MOTION CONTROL',mono:'M',nama:'MC Kling 3.0 Pro',kat:'MOTION',desc:'Gerakkan karakter mengikuti referensi, wajah tetap konsisten.'},
+    {brand:'NANO BANANA',mono:'N',nama:'Nano Banana Pro',kat:'GAMBAR',desc:'Gambar premium detail tinggi untuk poster dan thumbnail.'},
+    {brand:'GPT IMAGE',mono:'G',nama:'GPT Image',kat:'GAMBAR',desc:'Gambar akurat mengikuti instruksi, enak untuk desain dan feed.'},
+    {brand:'SEEDREAM',mono:'S',nama:'Seedream 5.5',kat:'GAMBAR',desc:'Gambar artistik dengan warna kaya untuk karya visual.'},
+    {brand:'NANO BANANA',mono:'N',nama:'Gambar AI Ekonomis',kat:'GAMBAR',desc:'Pilihan paling hemat untuk mulai berkarya setiap hari.'}
   ];
-  function fmt(n){return Number(n).toLocaleString('id-ID')}
-  function render(harga){
-    document.getElementById('katalogModel').innerHTML=KURASI.map(function(m,i){
-      var h=harga[m.key]||m.cadangan;
-      return '<article class="model-card"><div class="model-top">'
-        +'<span class="badge-brand'+(i%2?' alt':'')+'" aria-hidden="true">'+m.mono+'</span>'
-        +'<span class="kat">'+m.kat+'</span></div>'
-        +'<p class="brand-name">'+m.brand+'</p><h3>'+m.nama+'</h3><p>'+m.desc+'</p>'
-        +'<p class="model-price">mulai <b>'+fmt(h)+' kredit</b><span class="per">'+m.per+'</span></p></article>';
-    }).join('');
-  }
-  render({});
-  fetch('/api/web/catalog').then(function(r){return r.json()}).then(function(d){
-    var harga={};(d.models||[]).forEach(function(m){harga[m.key]=m.harga});render(harga);
-  }).catch(function(){});
+  document.getElementById('katalogModel').innerHTML=KURASI.map(function(m,i){
+    return '<article class="model-card"><div class="model-top">'
+      +'<span class="badge-brand'+(i%2?' alt':'')+'" aria-hidden="true">'+m.mono+'</span>'
+      +'<span class="kat">'+m.kat+'</span></div>'
+      +'<p class="brand-name">'+m.brand+'</p><h3>'+m.nama+'</h3><p>'+m.desc+'</p>'
+      +'<p class="model-note">Harga terlihat di <b>Studio</b> sebelum generate</p></article>';
+  }).join('');
 })();
 </script>
 </body>

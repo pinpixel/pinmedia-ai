@@ -96,17 +96,25 @@ Cek tabel harga: `python3 katalog.py --cek`.
   logo + menu **Model AI / Fitur / Harga / Info** + tombol
   **Masuk** dan **Mulai Gratis** (menu disembunyikan di HP).
 - Hero besar + prompt box contoh (chip Video sinematik / Konten
-  jualan / Motion karakter / Gambar poster mengganti contoh prompt
-  dan estimasi kredit; tombol Generate di Web membuka daftar).
+  jualan / Motion karakter / Gambar poster mengganti contoh prompt;
+  tombol Generate di Web membuka daftar). Harga per model TIDAK
+  ditampilkan di landing — tertulis harga terlihat di Studio
+  sebelum generate.
 - Katalog kartu model dengan badge brand (Kling, Omni Flash,
   Seedance, Wan, Veo, Grok, Motion Control, Nano Banana, GPT
-  Image, Seedream) — harga kredit live dari `/api/web/catalog`
-  (katalog Muller + margin, auto-update) dengan harga cadangan
-  bila API belum terjangkau. Teks/logo Muller tidak ditiru; tema
+  Image, Seedream) — tanpa harga per model di kartu; harga persis
+  tampil di Studio/Daftar Harga Model setelah masuk. Teks/logo
+  Muller tidak ditiru; tema
   tetap hitam hangat + gading + emas champagne.
-- Seksi Fitur, Cara mulai 3 langkah, Harga/paket kredit
-  (Rp5.000 / Rp50.000 / Rp200.000, QRIS segera hadir), FAQ
-  ringkas, footer dengan menu.
+- Seksi Fitur, Cara mulai 3 langkah, Harga top up
+  Rp10.000/20.000/50.000 (Populer)/100.000/200.000/500.000
+  (1 kredit = Rp1, aktif 180 hari), Paket bulanan Basic Gratis /
+  Standar Rp75.000 (75.750 kredit, bonus 750, 5 GB) / Pro
+  Rp299.000 Paling Dipilih (308.000 kredit, bonus 9.000, 20 GB) /
+  Ultra Rp500.000 (530.000 kredit, bonus 30.000, 50 GB), kredit
+  paket aktif 30 hari. QRIS belum aktif: ditandai segera hadir,
+  top up & aktivasi paket sementara lewat admin. Poin referral
+  10% tetap keunggulan. FAQ ringkas, footer dengan menu.
 - Dashboard sidebar hanya tampil setelah masuk.
 
 ## SEO & indeks Google
