@@ -394,6 +394,87 @@ h4 .pm-ic{width:18px;height:18px;margin-right:2px}
 .pm-model-row.pilih .pm-row-cek{background:#c9a45c;color:#221a08;border-color:#c9a45c}
 @media(min-width:761px){.pm-model-popup{align-items:center;padding:24px}.pm-model-sheet{border-radius:26px;max-height:86dvh}}
 @media(max-width:760px){.pm-generate-bar{bottom:92px}.pm-studio-head{align-items:flex-start}.pm-studio-saldo{padding:8px 11px;font-size:.82rem}.pm-slot-grid{gap:8px}.pm-slot{border-radius:15px;padding:7px}.pm-slot b{font-size:.78rem}}
+
+/* ===== Audit bug tampilan HP + desktop =====
+   Studio hanya tampil sebagai aplikasi layar penuh, tidak ikut
+   menempel di bawah landing. Semua panel berada di .pm-main yang
+   sama: satu area scroll, tidak bergeser/kepotong ke kanan. */
+html,body{overflow-x:clip}
+#studio-web{display:none}
+body.pm-app #studio-web{display:flex}
+.pm-wrap,.pm-wrap *,.pm-wrap *::before,.pm-wrap *::after{box-sizing:border-box}
+.pm-wrap img,.pm-wrap video{max-width:100%}
+.pm-layout{min-width:0}
+.pm-side{box-sizing:border-box}
+.pm-main{flex:1 1 auto;min-width:0;width:auto}
+[data-panel],[data-admin-panel]{width:100%;max-width:1040px;margin-inline:auto;min-width:0}
+[data-panel="studio"]{max-width:780px}
+[data-panel="topup"]{max-width:920px}
+.pm-grid>*,.pm-quick>*,.pm-paket>*,.pm-katalog-grid>*,.pm-social-grid>*,
+.pm-order-grid>*,.pm-kar-grid>*,.pm-kar-aset>*,.pm-toolbar>*{min-width:0}
+.pm-toolbar .pm-input{width:100%;min-width:0}
+.pm-top{gap:10px}
+.pm-page-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pm-logo,.pm-guest-masuk,.pm-mode,.pm-credit-pill,.pm-top-avatar{flex:none}
+.pm-wrap.pm-login-buka .pm-guest-masuk,.pm-wrap.pm-login-buka .pm-app-burger{display:none!important}
+.pm-auth .pm-input{max-width:100%}
+#pmPesan{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:140;
+ width:max-content;max-width:min(560px,calc(100vw - 32px));padding:12px 18px!important;
+ border:1px solid #453722;border-radius:16px;background:rgba(20,17,12,.96);color:#f3ecdd;
+ box-shadow:0 18px 50px rgba(0,0,0,.55);text-align:center;pointer-events:none}
+#pmPesan:empty{display:none}
+.pm-bottom button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.pm-bottom span{line-height:1}
+.pm-model-picker>span,.pm-model-row>span,.pm-prof-row>span{min-width:0}
+.pm-model-row b,.pm-model-row small,.pm-model-picker b,.pm-model-picker small{overflow-wrap:anywhere}
+.pm-model-sheet{min-height:0}
+.pm-model-sheet-head,.pm-tier-tabs,.pm-model-sheet>.pm-input{flex:none}
+.pm-model-list{flex:1 1 auto;min-height:0}
+.pm-studio-tabs button,.pm-slot{min-width:0}
+#pmGen{min-width:min(210px,100%)!important}
+.pm-prof-tabs{scrollbar-width:none}.pm-prof-tabs::-webkit-scrollbar{display:none}
+.pm-upgrade{flex:none;white-space:nowrap}
+.pm-invoice,.pm-code{overflow-wrap:anywhere}
+.pm-code{overflow-x:auto}
+#pmTopupBtns button{flex:1 1 118px}
+@media(max-width:1180px){.pm-kar-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+ .pm-top{padding:10px 12px;gap:8px}
+ .pm-logo{display:none}
+ .pm-guest-masuk{padding:8px 12px;font-size:.84rem}
+ .pm-mode button{padding:7px 10px}
+ #pmPesan{bottom:calc(92px + env(safe-area-inset-bottom))}
+ .pm-side{visibility:hidden;transition:transform .28s cubic-bezier(.32,.72,.24,1),visibility 0s linear .28s}
+ .pm-side.buka{visibility:visible;transition:transform .28s cubic-bezier(.32,.72,.24,1)}
+ .pm-side-scrim{visibility:hidden;transition:opacity .25s,visibility 0s linear .25s}
+ .pm-side-scrim.buka{visibility:visible;transition:opacity .25s}
+ .pm-profil{display:flex}
+ .pm-prof-cover b,.pm-prof-cover span{padding-inline:14px;box-sizing:border-box}
+ [data-panel="topup"] .pm-paket{grid-template-columns:1fr}
+ [data-panel="topup"] .pm-paket button{display:flex;align-items:center;justify-content:space-between;gap:12px}
+ .pm-studio-head{flex-wrap:wrap}
+}
+@media(max-width:430px){
+ .pm-main{padding-inline:12px}
+ .pm-card,.pm-studio-card{padding:16px 14px}
+ .pm-quick b{font-size:.72rem}
+ .pm-opsi-grid{grid-template-columns:1fr 1fr;gap:9px}
+ .pm-prof-stats{gap:6px}.pm-prof-stats div{padding:12px 2px}
+ .pm-prof-stats small{font-size:.56rem;letter-spacing:.07em}
+ .pm-model-row{gap:10px;padding:12px}
+ .pm-model-row .pm-ikon-brand{width:36px;height:36px}
+ .pm-model-row .pm-row-cek{display:none}
+ .pm-generate-bar{padding:14px}
+}
+@media(max-width:360px){
+ .pm-grid{grid-template-columns:1fr}
+ .pm-dash-stats{grid-template-columns:1fr 1fr!important}
+ #pmDashPopuler{grid-template-columns:1fr 1fr}
+ .pm-order-grid,.pm-kar-grid,.pm-kar-aset{grid-template-columns:1fr}
+ .pm-slot-grid{gap:6px}.pm-slot small{display:none}
+ .pm-credit-pill{padding:7px 8px;font-size:.78rem}
+}
+@media(prefers-reduced-motion:reduce){.pm-side,.pm-side-scrim{transition:none}}
 </style>
 <div class="pm-top">
 <button type="button" class="pm-app-burger" id="pmAppBurger" aria-label="Buka menu" aria-expanded="false"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -744,7 +825,6 @@ h4 .pm-ic{width:18px;height:18px;margin-right:2px}
 </div>
 <div id="pmAset">Memuat...</div>
 </div>
-</div>
 
 <div data-panel="posting" data-page="posting-karya" role="region" aria-label="Halaman Posting Karya" style="display:none">
 <h3>Posting Karya</h3><p class="pm-sub">Publikasikan karya berhasil ke Galeri Kreator. Kamu bisa menjadwalkan posting galeri sampai 30 hari.</p>
@@ -1056,7 +1136,7 @@ function slugKeView(slug,admin){var m=admin?HALAMAN_ADMIN:HALAMAN;for(var k in m
 function setHash(hash){if(location.hash!==hash)history.pushState(null,'',hash)}
 var scrollHalaman={},halamanAktif=null;
 function masukApp(){document.body.classList.add('pm-app')}
-function keluarApp(){document.body.classList.remove('pm-app');tutupDrawer()}
+function keluarApp(){document.body.classList.remove('pm-app');tutupDrawer();tutupPopupModel()}
 function mainAktif(){return document.querySelector(el('studio-web').classList.contains('pm-admin')?'#pmAdminConsole .pm-main':'#pmStudio .pm-main')}
 function simpanScroll(){var mn=mainAktif();if(mn&&halamanAktif)scrollHalaman[halamanAktif]=mn.scrollTop}
 function pulihkanScroll(kunci){var mn=mainAktif();if(mn)mn.scrollTop=scrollHalaman[kunci]||0}
@@ -1072,7 +1152,7 @@ document.title=HALAMAN[view][1]+' — PIN MEDIA AI';
 document.querySelectorAll('.pm-menu[data-view]').forEach(function(b){var a=b.dataset.view===view;b.classList.toggle('aktif',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 document.querySelectorAll('[data-panel]').forEach(function(p){var a=p.dataset.panel===view;p.style.display=a?'block':'none';p.setAttribute('aria-hidden',a?'false':'true')});
 document.querySelectorAll('[data-bottom]').forEach(function(b){var a=b.dataset.bottom===view;b.classList.toggle('aktif',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-tutupDrawer();pulihkanScroll(halamanAktif);
+tutupDrawer();tutupPopupModel();pulihkanScroll(halamanAktif);
 if(view==='dashboard')muatDashboard();
 if(view==='riwayat')riwayat();
 if(view==='aset')muatAset();
@@ -1327,7 +1407,7 @@ if(!lewatiHash)setHash('#/admin/'+HALAMAN_ADMIN[view][0]);
 document.title=HALAMAN_ADMIN[view][1]+' — Admin PIN MEDIA AI';
 document.querySelectorAll('.pm-menu[data-admin-view]').forEach(function(b){var a=b.dataset.adminView===view;b.classList.toggle('aktif',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 document.querySelectorAll('[data-admin-panel]').forEach(function(p){var a=p.dataset.adminPanel===view;p.style.display=a?'block':'none';p.setAttribute('aria-hidden',a?'false':'true')});
-tutupDrawer();pulihkanScroll(halamanAktif);muatAdmin();
+tutupDrawer();tutupPopupModel();pulihkanScroll(halamanAktif);muatAdmin();
 }
 document.querySelectorAll('.pm-menu[data-admin-view]').forEach(function(b){b.onclick=function(){bukaAdmin(b.dataset.adminView)}});
 function setMode(mode){

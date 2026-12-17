@@ -2587,6 +2587,27 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
 .chip.aktif .pm-ic{color:#8a6d33}
 .pm-ic.gelap{color:#221a08}
 .hero-pause .pm-ic{width:16px;height:16px;color:#f3ecdd;vertical-align:middle}
+/* Audit bug tampilan: hero/drawer 100vw tidak membuat scroll samping,
+   drawer tertutup tidak mengintip, header HP tidak tumpang tindih. */
+html,body{overflow-x:clip}
+img,video{max-width:100%}
+.nav-clean .brand{min-width:0}
+.nav-clean .brand>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-studio{flex:none}
+.nav-sheet{visibility:hidden;transition:transform .3s cubic-bezier(.32,.72,.24,1),visibility 0s linear .3s}
+.nav-sheet.buka{visibility:visible;transition:transform .3s cubic-bezier(.32,.72,.24,1)}
+.nav-scrim{visibility:hidden;transition:opacity .25s,visibility 0s linear .25s}
+.nav-scrim.buka{visibility:visible;transition:opacity .25s}
+.grid>*,.steps>*,.foot>*{min-width:0}
+.model-card h3,.model-card p,.card p{overflow-wrap:anywhere}
+@media(max-width:430px){
+ .nav-clean{gap:8px}
+ .btn-studio{padding:9px 11px;font-size:.84rem}
+ .burger{width:42px;height:42px}
+ .hero-clean{padding-inline:16px}
+ .hero-prompt{padding:8px}
+}
+@media(prefers-reduced-motion:reduce){.nav-sheet,.nav-scrim{transition:none}}
 </style>
 </head>
 <body class="__PM_AUTH_CLASS__">
