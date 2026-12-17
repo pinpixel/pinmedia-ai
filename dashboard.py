@@ -164,7 +164,7 @@ WEB_PANEL = """
 </nav>
 
 <div class="pm-main">
-<div data-panel="dashboard">
+<div data-panel="dashboard" data-page="dashboard" role="region" aria-label="Halaman Dashboard">
 <h3>Dashboard</h3>
 <div class="pm-card pm-profil-card"><span class="pm-avatar" id="pmDashAvatar">P</span><span><b id="pmDashNama">Kreator PIN MEDIA</b><small id="pmDashEmail">Profil akun kamu</small></span><button class="pm-btn2" data-goto="afiliasi" style="margin-left:auto">Profil &amp; Poin</button></div>
 <p class="pm-sub">Selamat datang. Kredit khusus untuk generate, poin untuk referral &amp; kreator.</p>
@@ -180,7 +180,7 @@ WEB_PANEL = """
 <h4>Aktivitas terakhir</h4><div id="pmDashAktivitas">Memuat...</div>
 </div>
 
-<div data-panel="studio" style="display:none">
+<div data-panel="studio" data-page="studio-kreasi" role="region" aria-label="Halaman Studio Kreasi" style="display:none">
 <h3>Studio Kreasi</h3>
 <p class="pm-sub">1 Pilih model, 2 tulis prompt, 3 generate. Kredit terpotong saat mulai dan kembali otomatis bila gagal.</p>
 <div id="pmModels" class="pm-grid"></div>
@@ -193,7 +193,7 @@ WEB_PANEL = """
 <div id="pmHasil" class="pm-hasil">Hasil generate tampil di sini.</div>
 </div>
 
-<div data-panel="karakter" style="display:none">
+<div data-panel="karakter" data-page="studio-karakter" role="region" aria-label="Halaman Studio Karakter" style="display:none">
 <h3>Studio Karakter</h3>
 <p class="pm-sub">Susun karaktermu, lalu generate sebagai gambar di Studio Kreasi.</p>
 <div style="display:flex;flex-direction:column;gap:10px;max-width:520px">
@@ -203,21 +203,21 @@ WEB_PANEL = """
 <button class="pm-btn" id="pmKarBuat">Buat Karakter di Studio</button></div>
 </div>
 
-<div data-panel="riwayat" style="display:none">
+<div data-panel="riwayat" data-page="riwayat" role="region" aria-label="Halaman Riwayat" style="display:none">
 <h3>Riwayat</h3><p class="pm-sub">Semua generate web kamu, terbaru di atas.</p>
 <div id="pmRiwayat">Memuat...</div>
 </div>
 
-<div data-panel="aset" style="display:none">
+<div data-panel="aset" data-page="aset-saya" role="region" aria-label="Halaman Aset Saya" style="display:none">
 <h3>Aset Saya</h3><p class="pm-sub">Hasil generate yang berhasil, siap dibuka dan diunduh.</p>
 <div id="pmAset">Memuat...</div>
 </div>
 
-<div data-panel="posting" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">📤</div><h3>Posting Karya</h3><p class="pm-sub">Segera hadir. Publikasi karya ke Galeri Kreator belum aktif di web; hasilmu tetap aman di Aset Saya.</p></div></div>
-<div data-panel="autopost" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🔁</div><h3>Auto Post</h3><p class="pm-sub">Segera hadir. Penjadwalan posting otomatis belum aktif.</p></div></div>
-<div data-panel="editing" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">✂️</div><h3>AI Editing</h3><p class="pm-sub">Segera hadir. Editing video berbasis AI belum aktif di web.</p></div></div>
+<div data-panel="posting" data-page="posting-karya" role="region" aria-label="Halaman Posting Karya" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">📤</div><h3>Posting Karya</h3><p class="pm-sub">Segera hadir. Publikasi karya ke Galeri Kreator belum aktif di web; hasilmu tetap aman di Aset Saya.</p></div></div>
+<div data-panel="autopost" data-page="auto-post" role="region" aria-label="Halaman Auto Post" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🔁</div><h3>Auto Post</h3><p class="pm-sub">Segera hadir. Penjadwalan posting otomatis belum aktif.</p></div></div>
+<div data-panel="editing" data-page="ai-editing" role="region" aria-label="Halaman Ai Editing" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">✂️</div><h3>AI Editing</h3><p class="pm-sub">Segera hadir. Editing video berbasis AI belum aktif di web.</p></div></div>
 
-<div data-panel="prompt" style="display:none">
+<div data-panel="prompt" data-page="buat-prompt-ai" role="region" aria-label="Halaman Buat Prompt Ai" style="display:none">
 <h3>Buat Prompt AI</h3>
 <p class="pm-sub">Alat bantu lokal: isi subjek, gaya, dan suasana — prompt rapi disusun untukmu, lalu dipakai di Studio.</p>
 <div style="display:flex;flex-direction:column;gap:10px;max-width:520px">
@@ -227,7 +227,7 @@ WEB_PANEL = """
 <button class="pm-btn" id="pmPrBuat">Susun &amp; Pakai di Studio</button></div>
 </div>
 
-<div data-panel="faceless" style="display:none">
+<div data-panel="faceless" data-page="video-faceless" role="region" aria-label="Halaman Video Faceless" style="display:none">
 <h3>Video Faceless</h3>
 <p class="pm-sub">Tulis topik/naskah pendek, kami susun prompt video tanpa wajah untuk Studio Kreasi.</p>
 <div style="display:flex;flex-direction:column;gap:10px;max-width:520px">
@@ -235,17 +235,17 @@ WEB_PANEL = """
 <button class="pm-btn" id="pmFlBuat">Buat Prompt Video di Studio</button></div>
 </div>
 
-<div data-panel="remake" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">♻️</div><h3>Remake Video</h3><p class="pm-sub">Segera hadir. Upload video referensi untuk dibuat ulang belum aktif di web.</p></div></div>
-<div data-panel="motion" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🕺</div><h3>Motion Grafis</h3><p class="pm-sub">Segera hadir di web. Motion control foto + video referensi saat ini lewat bot Telegram.</p></div></div>
+<div data-panel="remake" data-page="remake-video" role="region" aria-label="Halaman Remake Video" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">♻️</div><h3>Remake Video</h3><p class="pm-sub">Segera hadir. Upload video referensi untuk dibuat ulang belum aktif di web.</p></div></div>
+<div data-panel="motion" data-page="motion-grafis" role="region" aria-label="Halaman Motion Grafis" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🕺</div><h3>Motion Grafis</h3><p class="pm-sub">Segera hadir di web. Motion control foto + video referensi saat ini lewat bot Telegram.</p></div></div>
 
-<div data-panel="gudang" style="display:none">
+<div data-panel="gudang" data-page="gudang-prompt" role="region" aria-label="Halaman Gudang Prompt" style="display:none">
 <h3>Gudang Prompt</h3><p class="pm-sub">Prompt siap pakai. Klik untuk mengisi Studio Kreasi.</p>
 <div id="pmGudang" class="pm-grid"></div>
 </div>
 
-<div data-panel="galeri" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🌟</div><h3>Galeri Kreator</h3><p class="pm-sub">Segera hadir. Galeri publik karya kreator belum aktif.</p></div></div>
+<div data-panel="galeri" data-page="galeri-kreator" role="region" aria-label="Halaman Galeri Kreator" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🌟</div><h3>Galeri Kreator</h3><p class="pm-sub">Segera hadir. Galeri publik karya kreator belum aktif.</p></div></div>
 
-<div data-panel="afiliasi" style="display:none">
+<div data-panel="afiliasi" data-page="kreator-afiliasi" role="region" aria-label="Halaman Kreator Afiliasi" style="display:none">
 <h3>Kreator &amp; Afiliasi</h3>
 <p class="pm-sub">🪙 Saldo poin <b id="pmPoinSaldo">-</b> (1 poin = Rp1) • 💰 Kredit <b id="pmPoinKredit">-</b><br>
 Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1:1, atau cairkan ke rupiah mulai Rp50.000. Link afiliasi pribadi saat ini lewat bot Telegram.</p>
@@ -261,7 +261,7 @@ Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1
 <h4>💸 Pencairan</h4><div id="pmPencairan">-</div>
 </div>
 
-<div data-panel="topup" style="display:none">
+<div data-panel="topup" data-page="top-up-langganan" role="region" aria-label="Halaman Top Up Langganan" style="display:none">
 <h3>Top up &amp; Langganan</h3>
 <p class="pm-sub">1 kredit = Rp1, tanpa langganan wajib. Paket langganan bulanan segera hadir.</p>
 <p id="pmQrisInfo" style="line-height:1.65">Top up QRIS <b>segera hadir</b> — pembayaran otomatis sedang disiapkan. Untuk sekarang isi kredit lewat admin PIN MEDIA.</p>
@@ -269,15 +269,15 @@ Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1
 <p id="pmTopupStatus" style="line-height:1.6"></p>
 </div>
 
-<div data-panel="harga" style="display:none">
+<div data-panel="harga" data-page="daftar-harga-model" role="region" aria-label="Halaman Daftar Harga Model" style="display:none">
 <h3>Daftar Harga Model</h3>
 <p class="pm-sub">Harga mengikuti katalog model terbaru dan diperbarui otomatis. 1 kredit = Rp1. Model yang bisa digenerate langsung di web ditandai di Studio Kreasi; model lain lewat bot.</p>
 <div id="pmHarga">Memuat...</div>
 </div>
 
-<div data-panel="downloader" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">⬇️</div><h3>Video Downloader</h3><p class="pm-sub">Segera hadir di web. Unduh video saat ini lewat bot Telegram.</p></div></div>
-<div data-panel="kalodata" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🛒</div><h3>Integrasi Kalodata</h3><p class="pm-sub">Segera hadir. Integrasi data produk Kalodata belum aktif.</p></div></div>
-<div data-panel="devapi" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🔌</div><h3>Developer API</h3><p class="pm-sub">Segera hadir. Kunci API untuk developer belum dibuka; generate saat ini lewat web dan bot.</p></div></div>
+<div data-panel="downloader" data-page="video-downloader" role="region" aria-label="Halaman Video Downloader" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">⬇️</div><h3>Video Downloader</h3><p class="pm-sub">Segera hadir di web. Unduh video saat ini lewat bot Telegram.</p></div></div>
+<div data-panel="kalodata" data-page="integrasi-kalodata" role="region" aria-label="Halaman Integrasi Kalodata" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🛒</div><h3>Integrasi Kalodata</h3><p class="pm-sub">Segera hadir. Integrasi data produk Kalodata belum aktif.</p></div></div>
+<div data-panel="devapi" data-page="developer-api" role="region" aria-label="Halaman Developer Api" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🔌</div><h3>Developer API</h3><p class="pm-sub">Segera hadir. Kunci API untuk developer belum dibuka; generate saat ini lewat web dan bot.</p></div></div>
 
 </div></div></div>
 <nav class="pm-bottom" id="pmBottom" aria-label="Menu bawah dashboard">
@@ -298,11 +298,11 @@ Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1
 <div class="pm-profil"><b>Konsol admin</b><br>PIN MEDIA AI</div>
 </nav>
 <div class="pm-main">
-<div data-admin-panel="ringkasan"><h3>Ringkasan</h3><p class="pm-sub">Angka dari data asli web + bot.</p><div id="pmAdminRingkasan">Memuat...</div></div>
-<div data-admin-panel="order" style="display:none"><h3>Order &amp; Pembayaran</h3><p class="pm-sub">Order generate terbaru dan invoice top up.</p><div id="pmAdminOrder">Memuat...</div></div>
-<div data-admin-panel="pencairan" style="display:none"><h3>Pencairan Poin</h3><p class="pm-sub">Putuskan pengajuan cair: dibayar atau ditolak (poin kembali).</p><div id="pmAdminPencairan">Memuat...</div></div>
-<div data-admin-panel="harga" style="display:none"><h3>Harga &amp; Margin</h3><p class="pm-sub">Biaya supplier internal + margin layanan, diperbarui otomatis. Hanya tampil di konsol admin.</p><div id="pmAdminHarga">Memuat...</div></div>
-<div data-admin-panel="pengguna" style="display:none"><h3>Pengguna</h3><p class="pm-sub">Akun web terdaftar dan saldo teratas.</p><div id="pmAdminPengguna">Memuat...</div></div>
+<div data-admin-panel="ringkasan" data-page="admin/ringkasan" role="region" aria-label="Halaman Admin Ringkasan"><h3>Ringkasan</h3><p class="pm-sub">Angka dari data asli web + bot.</p><div id="pmAdminRingkasan">Memuat...</div></div>
+<div data-admin-panel="order" data-page="admin/order-pembayaran" role="region" aria-label="Halaman Admin Order Pembayaran" style="display:none"><h3>Order &amp; Pembayaran</h3><p class="pm-sub">Order generate terbaru dan invoice top up.</p><div id="pmAdminOrder">Memuat...</div></div>
+<div data-admin-panel="pencairan" data-page="admin/pencairan-poin" role="region" aria-label="Halaman Admin Pencairan Poin" style="display:none"><h3>Pencairan Poin</h3><p class="pm-sub">Putuskan pengajuan cair: dibayar atau ditolak (poin kembali).</p><div id="pmAdminPencairan">Memuat...</div></div>
+<div data-admin-panel="harga" data-page="admin/harga-margin" role="region" aria-label="Halaman Admin Harga Margin" style="display:none"><h3>Harga &amp; Margin</h3><p class="pm-sub">Biaya supplier internal + margin layanan, diperbarui otomatis. Hanya tampil di konsol admin.</p><div id="pmAdminHarga">Memuat...</div></div>
+<div data-admin-panel="pengguna" data-page="admin/pengguna" role="region" aria-label="Halaman Admin Pengguna" style="display:none"><h3>Pengguna</h3><p class="pm-sub">Akun web terdaftar dan saldo teratas.</p><div id="pmAdminPengguna">Memuat...</div></div>
 </div></div></div>
 <p id="pmPesan" style="padding:0 20px 16px;line-height:1.6;margin:0"></p></section>
 <script>
@@ -322,10 +322,17 @@ else if(n.indexOf('grok')>=0)d='grok.com';
 else if(n.indexOf('gpt')>=0)d='openai.com';
 else if(n.indexOf('qwen')>=0)d='qwen.ai';
 return '<img class="pm-ikon-brand" alt="" loading="lazy" src="https://www.google.com/s2/favicons?domain='+d+'&sz=128" onerror="this.remove()">'}
-function buka(view){
-document.querySelectorAll('.pm-menu[data-view]').forEach(function(b){b.classList.toggle('aktif',b.dataset.view===view)});
-document.querySelectorAll('[data-panel]').forEach(function(p){p.style.display=p.dataset.panel===view?'block':'none'});
-document.querySelectorAll('[data-bottom]').forEach(function(b){b.classList.toggle('aktif',b.dataset.bottom===view)});
+var HALAMAN={dashboard:['dashboard','Dashboard'],studio:['studio-kreasi','Studio Kreasi'],karakter:['studio-karakter','Studio Karakter'],riwayat:['riwayat','Riwayat'],aset:['aset-saya','Aset Saya'],posting:['posting-karya','Posting Karya'],autopost:['auto-post','Auto Post'],editing:['ai-editing','AI Editing'],prompt:['buat-prompt-ai','Buat Prompt AI'],faceless:['video-faceless','Video Faceless'],remake:['remake-video','Remake Video'],motion:['motion-grafis','Motion Grafis'],gudang:['gudang-prompt','Gudang Prompt'],galeri:['galeri-kreator','Galeri Kreator'],afiliasi:['kreator-afiliasi','Kreator & Afiliasi'],topup:['top-up-langganan','Top up & Langganan'],harga:['daftar-harga-model','Daftar Harga Model'],downloader:['video-downloader','Video Downloader'],kalodata:['integrasi-kalodata','Integrasi Kalodata'],devapi:['developer-api','Developer API']};
+var HALAMAN_ADMIN={ringkasan:['ringkasan','Ringkasan Admin'],order:['order-pembayaran','Order & Pembayaran'],pencairan:['pencairan-poin','Pencairan Poin'],harga:['harga-margin','Harga & Margin'],pengguna:['pengguna','Pengguna']};
+function slugKeView(slug,admin){var m=admin?HALAMAN_ADMIN:HALAMAN;for(var k in m)if(m[k][0]===slug)return k;return null}
+function setHash(hash){if(location.hash!==hash)history.pushState(null,'',hash)}
+function buka(view,lewatiHash){
+if(!HALAMAN[view])view='dashboard';
+if(!lewatiHash)setHash('#/'+HALAMAN[view][0]);
+document.title=HALAMAN[view][1]+' — PIN MEDIA AI';
+document.querySelectorAll('.pm-menu[data-view]').forEach(function(b){var a=b.dataset.view===view;b.classList.toggle('aktif',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+document.querySelectorAll('[data-panel]').forEach(function(p){var a=p.dataset.panel===view;p.style.display=a?'block':'none';p.setAttribute('aria-hidden',a?'false':'true')});
+document.querySelectorAll('[data-bottom]').forEach(function(b){var a=b.dataset.bottom===view;b.classList.toggle('aktif',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 document.querySelectorAll('#pmStudio .pm-side').forEach(function(x){x.classList.remove('buka')});
 if(view==='dashboard')muatDashboard();
 if(view==='riwayat')riwayat();
@@ -362,7 +369,7 @@ if(m.models.length){modelPilih=m.models[0].key;hargaPilih=m.models[0].harga;el('
 document.querySelectorAll('.pmModel').forEach(function(b){b.onclick=function(){modelPilih=b.dataset.k;hargaPilih=+b.dataset.h;
 document.querySelectorAll('.pmModel').forEach(function(x){x.classList.remove('pilih')});b.classList.add('pilih');
 el('pmBiaya').textContent='Biaya '+fmt(hargaPilih)+' kredit';};});
-muatDashboard();
+ruteDariHash(true);
 }catch(e){}}
 async function ambilOrders(){var d=await (await fetch('/api/web/orders')).json();return d.orders||[]}
 function barisOrder(o){return '<p class="pm-baris">'+(o.status==='succeeded'?'✅':o.status==='failed'?'❌':'⏳')+' '+esc(o.model)+' · '+fmt(o.harga)+' kredit · '+esc(o.status)+(o.url?' · <a class="pm-link" href="'+esc(o.url)+'" target="_blank" rel="noopener">hasil</a>':'')+'</p>'}
@@ -395,9 +402,12 @@ el('pmTukar').onclick=function(){aksiPoin('/api/web/points/exchange',+el('pmTuka
 el('pmTukarSemua').onclick=function(){aksiPoin('/api/web/points/exchange',+el('pmPoinSaldo').textContent.replace(/[^0-9]/g,''))};
 el('pmCair').onclick=function(){aksiPoin('/api/web/points/payout',+el('pmCairJumlah').value)};
 var adminData=null;
-function bukaAdmin(view){
-document.querySelectorAll('.pm-menu[data-admin-view]').forEach(function(b){b.classList.toggle('aktif',b.dataset.adminView===view)});
-document.querySelectorAll('[data-admin-panel]').forEach(function(p){p.style.display=p.dataset.adminPanel===view?'block':'none'});
+function bukaAdmin(view,lewatiHash){
+if(!HALAMAN_ADMIN[view])view='ringkasan';
+if(!lewatiHash)setHash('#/admin/'+HALAMAN_ADMIN[view][0]);
+document.title=HALAMAN_ADMIN[view][1]+' — Admin PIN MEDIA AI';
+document.querySelectorAll('.pm-menu[data-admin-view]').forEach(function(b){var a=b.dataset.adminView===view;b.classList.toggle('aktif',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+document.querySelectorAll('[data-admin-panel]').forEach(function(p){var a=p.dataset.adminPanel===view;p.style.display=a?'block':'none';p.setAttribute('aria-hidden',a?'false':'true')});
 muatAdmin();
 }
 document.querySelectorAll('.pm-menu[data-admin-view]').forEach(function(b){b.onclick=function(){bukaAdmin(b.dataset.adminView)}});
@@ -406,7 +416,7 @@ var admin=mode==='admin';
 el('pmModeUser').classList.toggle('aktif',!admin);
 el('pmModeAdmin').classList.toggle('aktif',admin);
 el('studio-web').classList.toggle('pm-admin',admin);
-if(admin)muatAdmin();
+if(admin){var av=slugKeView((location.hash.match(/^#\\/admin\\/([a-z-]+)/)||[])[1],true)||'ringkasan';bukaAdmin(av)}else{buka(slugKeView((location.hash.match(/^#\\/([a-z-]+)$/)||[])[1])||'dashboard')}
 }
 el('pmModeUser').onclick=function(){setMode('user')};
 el('pmModeAdmin').onclick=function(){setMode('admin')};
@@ -526,6 +536,15 @@ fetch('/api/web/auth-config',{cache:'no-store',credentials:'same-origin'}).then(
 if(d.google){el('pmGoogle').style.display='flex';el('pmGoogleOff').style.display='none'}else{el('pmGoogle').style.display='none';el('pmGoogleOff').style.display='block'}
 if(!d.otp_email)el('pmOtpToggle').textContent='Pakai email / OTP (segera hadir)';
 }).catch(function(){/* tombol Google sudah diatur server-side */});
+function ruteDariHash(awal){
+var h=location.hash||'';
+if(h.indexOf('#/admin/')===0){if(el('pmModeSwitch').style.display==='flex'){setMode('admin');bukaAdmin(slugKeView(h.slice(8),true)||'ringkasan',true)}return}
+var view=slugKeView(h.replace(/^#\\//,''));
+if(view){if(el('studio-web').classList.contains('pm-admin'))setMode('user');buka(view,true)}
+else if(awal&&el('studio-web').classList.contains('pm-masuk'))buka('dashboard');
+}
+window.addEventListener('hashchange',function(){ruteDariHash(false)});
+window.addEventListener('popstate',function(){ruteDariHash(false)});
 var q=new URLSearchParams(location.search);if(q.get('pm_auth_error')){pesan(q.get('pm_auth_error'));var ae=el('pmAuthError');ae.textContent=q.get('pm_auth_error');ae.style.display='block'}
 muat();})();
 </script>
