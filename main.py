@@ -527,14 +527,19 @@ def unduh_tg(file_id):
     url = f"https://api.telegram.org/file/bot{TOKEN}/" + info["file_path"]
     return urllib.request.urlopen(url, timeout=120).read(), info["file_path"].split("/")[-1]
 
-def unggah_muller(data, nama):
+def unggah_muller_info(data, nama):
     import uuid
     b = uuid.uuid4().hex
-    body = (f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{nama}\"\r\nContent-Type: application/octet-stream\r\n\r\n").encode() + data + f"\r\n--{b}--\r\n".encode()
+    nama_aman = "".join(ch if ch.isalnum() or ch in "._-" else "_"
+                        for ch in str(nama or "media"))[-100:] or "media"
+    body = (f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{nama_aman}\"\r\nContent-Type: application/octet-stream\r\n\r\n").encode() + data + f"\r\n--{b}--\r\n".encode()
     req = urllib.request.Request("https://mullerai.id/api/open/v1/uploads", data=body, method="POST",
         headers={"Authorization":"Bearer "+MULLER_KEY, "Content-Type": f"multipart/form-data; boundary={b}",
                  "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"})
-    return json.loads(urllib.request.urlopen(req, timeout=180).read())["id"]
+    return json.loads(urllib.request.urlopen(req, timeout=180).read())
+
+def unggah_muller(data, nama):
+    return unggah_muller_info(data, nama)["id"]
 
 def generate_mc(chat, uid, cbkey, foto_id, video_id):
     model, jenis, harga, durasi = MODELS[cbkey]
@@ -1208,13 +1213,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # berlaku 10 menit, disimpan sebagai hash. Sesi web: token acak, hash di DB,
 # cookie HttpOnly. Kunci Muller hanya di server (.env), tidak pernah ke browser.
 import hashlib as _hashlib, secrets as _secrets, base64 as _b64, hmac as _hmac, re as _re
-WEB_MODELS = {  # whitelist tahap 1: model murah teks->gambar/video saja
-    "g_nb3v17": "Gambar AI Ekonomis",
-    "g_nb3v7": "Gambar AI Standar",
-    "m_muse": "Video AI Hemat 10 detik",
-    "m_omni": "Video AI Omni Flash 10 detik",
-}
-WEB_ASPECTS = {"9:16", "16:9", "1:1"}
+# Semua penawaran katalog (selain fitur internal f_*) bisa digenerate
+# di web. Nama tampil PIN MEDIA; slug supplier tidak dirender.
+WEB_MODELS = {k: katalog.nama_tampil(k) for k in katalog.PENAWARAN
+              if not k.startswith("f_")}
+WEB_ASPECTS = {"auto", "original", "9:16", "16:9", "1:1", "3:4", "4:3",
+               "2:3", "3:2", "4:5", "5:4", "21:9"}
 _RATE = {}
 _RATE_LOCK = threading.Lock()
 def _hash_rahasia(s):
@@ -1240,6 +1244,7 @@ def _web_db(c):
     c.execute("CREATE TABLE IF NOT EXISTS user_aliases(alias_uid INTEGER PRIMARY KEY, canonical_uid INTEGER NOT NULL, created INTEGER, alasan TEXT)")
     c.execute("CREATE TABLE IF NOT EXISTS user_merges(id INTEGER PRIMARY KEY AUTOINCREMENT, source_uid INTEGER, target_uid INTEGER, kredit INTEGER, poin INTEGER, orders INTEGER, alasan TEXT, created INTEGER)")
     c.execute("CREATE TABLE IF NOT EXISTS web_profiles(uid INTEGER PRIMARY KEY, bio TEXT, paket TEXT DEFAULT 'Basic', updated INTEGER)")
+    c.execute("CREATE TABLE IF NOT EXISTS web_saved_assets(uid INTEGER, oid TEXT, created INTEGER, PRIMARY KEY(uid,oid))")
     for kol, tipe in (("google_sub", "TEXT"), ("nama", "TEXT")):
         try: c.execute(f"ALTER TABLE web_accounts ADD COLUMN {kol} {tipe}")
         except Exception: pass
@@ -1786,81 +1791,189 @@ def _cek_order_web(uid, oid):
     status, url = o["status"], o.get("url")
     if status in ("dibuat", "processing") and o.get("muller_oid"):
         try:
-            st = mcp("cek_order", {"id": str(o["muller_oid"])})
-            sm = str(st.get("status", "")).lower()
+            if o.get("source") in ("web-rest", "bot-rest") or str(o.get("cbkey", "")).startswith(("m_mc", "f_")):
+                st = rest("GET", "/tasks/" + str(o["muller_oid"]))
+                sm = str(st.get("status", "")).lower()
+                url_baru = (st.get("output") or {}).get("url", "")
+            else:
+                st = mcp("cek_order", {"id": str(o["muller_oid"])})
+                sm = str(st.get("status", "")).lower()
+                url_baru = st.get("url") or st.get("result_url") or st.get("hasil") or st.get("file_url") or (st.get("output") or {}).get("url", "")
             if sm in ("selesai", "done", "completed", "success", "berhasil", "succeeded"):
-                url = st.get("url") or st.get("result_url") or st.get("hasil") or st.get("file_url") or (st.get("output") or {}).get("url", "")
-                if url and str(url).startswith("https://"):
-                    _selesai_order_web(oid, url); status = "succeeded"
+                if url_baru and str(url_baru).startswith("https://"):
+                    _selesai_order_web(oid, url_baru); status = "succeeded"; url = url_baru
             elif sm in ("gagal", "failed", "error"):
                 if dompet.refund_order(db(), oid, "gagal"): status = "failed"
         except Exception:
             pass
     if status in ("dibuat", "processing") and dompet.order_kedaluwarsa(o):
         if dompet.refund_order(db(), oid, "timeout"): status = "failed"
-    return {"order_id": oid, "model": o["cbkey"], "harga": o["harga"], "status": status,
+    return {"order_id": oid, "model": WEB_MODELS.get(o["cbkey"], katalog.nama_tampil(o["cbkey"])),
+            "model_key": o["cbkey"], "jenis": o.get("jenis"),
+            "harga": o["harga"], "status": status,
             "url": url if status == "succeeded" else None,
             "saldo": saldo(uid), "poin": saldo_poin(uid)}
+
 def _pantau_order_web(uid, oid, cbkey, harga):
-    for _ in range(240):
+    for _ in range(480):
         time.sleep(15)
         hasil = _cek_order_web(uid, oid)
         if not hasil or hasil["status"] not in ("dibuat", "processing"):
             return
-    # Batas pantau habis: refund tepat sekali (timeout).
     dompet.refund_order(db(), oid, "timeout")
-def web_generate(uid, cbkey, prompt, aspect, idem):
-    """Return (http_code, dict). Harga & model ditentukan server."""
+
+def _media_id_valid(nilai):
+    return isinstance(nilai, str) and 4 <= len(nilai) <= 200 and all(
+        ch.isalnum() or ch in "_-." for ch in nilai)
+
+def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None):
+    """Generate web semua model katalog via REST task supplier.
+
+    Harga ditentukan server dari varian mode/durasi/resolusi yang
+    dipilih. Jumlah hasil dibuat sebagai order terpisah agar tiap
+    hasil punya riwayat, refund, dan poin kreator sendiri.
+    """
+    opsi = opsi or {}
     if cbkey not in WEB_MODELS:
-        return 400, {"error": "Model tidak tersedia di web tahap 1."}
+        return 400, {"error": "Model tidak tersedia di web."}
+    model, jenis, harga_awal, durasi_awal = MODELS[cbkey]
+    meta = katalog.metadata(cbkey)
+    modes = meta.get("modes") or []
+    mode = str(opsi.get("mode") or (modes[0]["mode"] if modes else "default"))
+    aturan = next((m for m in modes if m.get("mode") == mode), None)
+    if modes and aturan is None:
+        return 400, {"error": "Mode tidak tersedia untuk model ini."}
+    aturan = aturan or {"mode": mode, "prompt": "required",
+                        "images": {"min": 0, "max": 3}}
     prompt = " ".join(str(prompt or "").split())
-    if not (3 <= len(prompt) <= 1000):
-        return 400, {"error": "Prompt harus 3-1000 karakter."}
+    if aturan.get("prompt") == "required" and not (3 <= len(prompt) <= 5000):
+        return 400, {"error": "Prompt harus 3-5.000 karakter."}
+    if len(prompt) > 5000:
+        return 400, {"error": "Prompt maksimal 5.000 karakter."}
+    aspek_boleh = meta.get("aspek") or []
+    if aspek_boleh and aspect not in aspek_boleh:
+        aspect = "9:16" if "9:16" in aspek_boleh else aspek_boleh[0]
     if aspect not in WEB_ASPECTS:
         return 400, {"error": "Rasio tidak valid."}
+    try:
+        jumlah = int(opsi.get("count") or 1)
+        durasi = int(opsi["duration"]) if opsi.get("duration") not in (None, "") else None
+    except Exception:
+        return 400, {"error": "Durasi/jumlah tidak valid."}
+    if not 1 <= jumlah <= 4:
+        return 400, {"error": "Jumlah hasil harus 1-4."}
+    resolusi = str(opsi.get("resolution") or "") or None
+    varian = katalog.pilih_varian(cbkey, mode, durasi, resolusi)
+    if not varian:
+        return 400, {"error": "Kombinasi mode, durasi, dan resolusi tidak tersedia."}
+    if not varian.get("tersedia", True):
+        return 503, {"error": "Model/varian sedang tidak tersedia. Kredit tidak dipotong."}
+    harga = int(varian["harga"])
+    biaya_supplier = int(varian.get("biaya_supplier") or 0)
+    total = harga * jumlah
+    images = opsi.get("images") or []
+    if not isinstance(images, list) or len(images) > 5 or not all(
+            _media_id_valid(x) for x in images):
+        return 400, {"error": "Foto referensi tidak valid."}
+    video = opsi.get("video") or None
+    audio = opsi.get("audio") or None
+    if video and not _media_id_valid(video):
+        return 400, {"error": "Video referensi tidak valid."}
+    if audio and not _media_id_valid(audio):
+        return 400, {"error": "Audio referensi tidak valid."}
+    img_aturan = aturan.get("images") or {"min": 0, "max": 3}
+    if not int(img_aturan.get("min") or 0) <= len(images) <= int(img_aturan.get("max") or 0):
+        return 400, {"error": f"Mode ini butuh {img_aturan.get('min', 0)}-{img_aturan.get('max', 0)} foto referensi."}
+    if (aturan.get("video") or {}).get("required") and not video:
+        return 400, {"error": "Mode ini wajib memakai video referensi."}
+    if (aturan.get("audio") or {}).get("required") and not audio:
+        return 400, {"error": "Mode ini wajib memakai audio referensi."}
     if not MULLER_KEY:
         return 503, {"error": "Server generate belum tersambung. Kredit tidak dipotong."}
     c = _web_db(db())
-    if idem:
-        lama = c.execute("SELECT oid FROM orders WHERE uid=? AND idem=?", (uid, idem)).fetchone()
-        if lama:
-            return 200, _cek_order_web(uid, lama[0])
-    jalan = c.execute("SELECT COUNT(*) FROM orders WHERE uid=? AND status IN ('dibuat','processing') AND source='web'", (uid,)).fetchone()[0]
-    if jalan >= 2:
-        return 429, {"error": "Masih ada 2 generate berjalan. Tunggu selesai dulu."}
-    if not _rate_ok(f"gen:{uid}", 5, 3600):
-        return 429, {"error": "Batas 5 generate per jam di web tahap 1. Coba lagi nanti / lewat bot."}
-    model, jenis, harga, durasi = MODELS[cbkey]
+    idem = idem or ("web:" + _uuid.uuid4().hex)
+    lama = [r[0] for r in c.execute(
+        "SELECT oid FROM orders WHERE uid=? AND idem LIKE ? ORDER BY rowid",
+        (uid, idem + ":%")).fetchall()]
+    if lama:
+        hasil = [_cek_order_web(uid, oid) for oid in lama]
+        return 200, {"order_id": lama[0], "order_ids": lama,
+                     "orders": hasil, "status": hasil[0]["status"],
+                     "harga": sum(x["harga"] for x in hasil),
+                     "saldo": saldo(uid)}
+    jalan = c.execute("SELECT COUNT(*) FROM orders WHERE uid=? AND status IN ('dibuat','processing') AND source LIKE 'web%'", (uid,)).fetchone()[0]
+    if jalan + jumlah > 5:
+        return 429, {"error": "Maksimal 5 generate berjalan bersamaan. Tunggu sebagian selesai."}
+    if not _rate_ok(f"gen:{uid}", 20, 3600):
+        return 429, {"error": "Batas generate per jam tercapai. Coba lagi nanti."}
+    if saldo(uid) < total:
+        return 402, {"error": f"Saldo {saldo(uid):,} kredit; butuh {total:,} kredit. Top up dulu ya.".replace(",", "."),
+                     "saldo": saldo(uid), "harga": total}
     try:
         stok = mcp("cek_saldo", {}).get("balance", 0)
     except Exception:
         return 503, {"error": "Server generate tidak terjangkau. Kredit tidak dipotong."}
-    if stok < harga:
+    if biaya_supplier and stok < biaya_supplier * jumlah:
         for a in ADMIN_IDS:
             try: api("sendMessage", {"chat_id": a, "text": f"⚠️ Stok supplier internal menipis: {stok} kredit. Segera top-up stok."})
             except Exception: pass
         return 503, {"error": "Stok generate sedang menipis/antre. Kredit tidak dipotong, coba lagi nanti."}
-    # Order dibuat + kredit dipotong atomik SEBELUM Muller dimulai.
-    oid, status = dompet.buat_order(db(), uid, uid, cbkey, jenis, harga,
-                                    prompt, "web", idem or ("web:" + _uuid.uuid4().hex))
-    if status == "sudah_ada":
-        return 200, _cek_order_web(uid, oid)
-    if status != "baru":
-        return 402, {"error": f"Saldo {saldo(uid):,} kredit; butuh {harga:,} kredit. Top up lewat bot ya.".replace(",", "."), "saldo": saldo(uid)}
-    try:
-        if jenis == "video":
-            r = mcp("buat_video", {"model": model, "prompt": prompt, "duration": durasi, "aspect_ratio": aspect, "setuju_biaya": True})
-        else:
-            r = mcp("buat_gambar", {"model": model, "prompt": prompt, "aspect_ratio": aspect, "setuju_biaya": True})
-        moid = r.get("id") or r.get("order_id") or r.get("orderId")
-        if not moid:
-            raise RuntimeError("order tanpa id")
-    except Exception:
-        dompet.refund_order(db(), oid, "gagal mulai")
-        return 502, {"error": "Generate gagal dimulai, kredit sudah dikembalikan.", "saldo": saldo(uid)}
-    dompet.tandai_processing(db(), oid, moid)
-    threading.Thread(target=_pantau_order_web, args=(uid, oid, cbkey, harga), daemon=True).start()
-    return 202, {"order_id": oid, "status": "processing", "harga": harga, "saldo": saldo(uid)}
+    order_ids = []
+    for i in range(jumlah):
+        oid, status = dompet.buat_order(
+            db(), uid, uid, cbkey, jenis, harga, prompt, "web-rest",
+            f"{idem}:{i}")
+        if status == "sudah_ada":
+            order_ids.append(oid); continue
+        if status != "baru":
+            for oid_lama in order_ids:
+                dompet.refund_order(db(), oid_lama, "saldo kurang")
+            return 402, {"error": "Saldo tidak cukup. Kredit tidak dipotong.",
+                         "saldo": saldo(uid)}
+        order_ids.append(oid)
+        body = {"model": model, "send_to_telegram": False}
+        if mode != "default":
+            body["mode"] = mode
+        elif jenis == "gambar":
+            body["mode"] = "default"
+        if prompt:
+            body["prompt"] = prompt
+        if varian.get("durasi"):
+            body["duration"] = int(varian["durasi"])
+        if varian.get("resolusi"):
+            body["resolution"] = varian["resolusi"]
+        if aspek_boleh:
+            body["aspect_ratio"] = aspect
+        if images:
+            body["images"] = images
+        if video:
+            body["video"] = video
+        if audio:
+            body["audio"] = audio
+        try:
+            r = rest("POST", "/tasks", body,
+                     {"Idempotency-Key": "pin-" + oid})
+            moid = r.get("id") or r.get("order_id") or r.get("orderId")
+            if not moid:
+                raise RuntimeError("order tanpa id")
+        except Exception:
+            dompet.refund_order(db(), oid, "gagal mulai")
+            if jumlah == 1:
+                return 502, {"error": "Generate gagal dimulai, kredit sudah dikembalikan.",
+                             "saldo": saldo(uid)}
+            continue
+        dompet.tandai_processing(db(), oid, moid)
+        threading.Thread(target=_pantau_order_web,
+                         args=(uid, oid, cbkey, harga), daemon=True).start()
+    hasil = [_cek_order_web(uid, oid) for oid in order_ids]
+    if hasil and all(x["status"] == "failed" for x in hasil):
+        return 502, {"error": "Generate gagal dimulai, kredit sudah dikembalikan.",
+                     "order_ids": order_ids, "orders": hasil,
+                     "saldo": saldo(uid)}
+    return 202, {"order_id": order_ids[0], "order_ids": order_ids,
+                 "orders": hasil, "status": "processing",
+                 "harga": total, "harga_per_hasil": harga,
+                 "jumlah": jumlah, "saldo": saldo(uid)}
 
 ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
 def _email_web(uid):
@@ -1911,6 +2024,30 @@ def _data_admin_web():
     return r
 
 
+def _katalog_publik():
+    hasil = []
+    for k, v in sorted(MODELS.items(), key=lambda kv: (kv[1][1], kv[1][2])):
+        if k.startswith("f_"):
+            continue
+        meta = katalog.metadata(k)
+        varian = katalog.varian(k)
+        harga_mulai = min((x["harga"] for x in varian if x["tersedia"]),
+                          default=v[2])
+        hasil.append({
+            "key": k, "nama": WEB_MODELS.get(k, katalog.nama_tampil(k)),
+            "jenis": v[1], "harga": harga_mulai, "durasi": v[3],
+            "web": True, "tier": katalog.tier(k),
+            "deskripsi": meta.get("deskripsi") or "",
+            "aspek": meta.get("aspek") or [],
+            "resolusi": meta.get("resolusi") or [],
+            "resolusi_bawaan": meta.get("resolusi_bawaan"),
+            "modes": meta.get("modes") or [],
+            "status": meta.get("status") or "available",
+            "varian": varian,
+            "motion": k.startswith("m_mc") or k == "m_wanmotion",
+        })
+    return hasil
+
 from dashboard import WEB_PANEL  # tahap 4: sidebar semua menu + tema emas
 
 LANDING = """<!doctype html>
@@ -1922,14 +2059,14 @@ LANDING = """<!doctype html>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e6c887'/%3E%3Cstop offset='1' stop-color='%23b98a3e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 51V13h16.3a13.4 13.4 0 1 1 0 26.8H26V51z' fill='white'/%3E%3Cpath d='M26 21.3v10.2h8a5.1 5.1 0 0 0 0-10.2z' fill='%238a6428'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0c0a08">
 <title>PIN MEDIA AI — Studio Video &amp; Gambar AI</title>
-<meta name="description" content="Buat video, gambar, musik, dan motion karakter AI dalam satu akun PIN MEDIA AI. Bayar pakai kredit, tanpa langganan wajib.">
+<meta name="description" content="Buat video, gambar, dan motion karakter AI dalam satu akun PIN MEDIA AI. Bayar pakai kredit, tanpa langganan wajib.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <link rel="canonical" href="https://pinmedia.biz.id/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="PIN MEDIA AI">
 <meta property="og:locale" content="id_ID">
 <meta property="og:title" content="PIN MEDIA AI — Studio Video &amp; Gambar AI">
-<meta property="og:description" content="Buat video, gambar, musik, dan motion karakter AI dalam satu akun. Bayar pakai kredit, tanpa langganan wajib.">
+<meta property="og:description" content="Buat video, gambar, dan motion karakter AI dalam satu akun. Bayar pakai kredit, tanpa langganan wajib.">
 <meta property="og:url" content="https://pinmedia.biz.id/">
 <meta property="og:image" content="https://pinmedia.biz.id/og-image.svg">
 <meta property="og:image:type" content="image/svg+xml">
@@ -1938,7 +2075,7 @@ LANDING = """<!doctype html>
 <meta property="og:image:alt" content="PIN MEDIA AI — Studio Video dan Gambar AI">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="PIN MEDIA AI — Studio Video &amp; Gambar AI">
-<meta name="twitter:description" content="Buat video, gambar, musik, dan motion karakter AI dalam satu akun. Bayar pakai kredit, tanpa langganan wajib.">
+<meta name="twitter:description" content="Buat video, gambar, dan motion karakter AI dalam satu akun. Bayar pakai kredit, tanpa langganan wajib.">
 <meta name="twitter:image" content="https://pinmedia.biz.id/og-image.svg">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://pinmedia.biz.id/#organization","name":"PIN MEDIA AI","url":"https://pinmedia.biz.id/","logo":"https://pinmedia.biz.id/og-image.svg","sameAs":["https://t.me/pinmediaai_bot"]},{"@type":"WebSite","@id":"https://pinmedia.biz.id/#website","name":"PIN MEDIA AI","url":"https://pinmedia.biz.id/","inLanguage":"id-ID","publisher":{"@id":"https://pinmedia.biz.id/#organization"}}]}
@@ -2222,7 +2359,7 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
         <div class="chips" role="group" aria-label="Jenis konten">
           <button type="button" class="chip aktif" data-placeholder="Jelaskan video yang mau dibuat… misalnya: drone melintasi Jakarta saat golden hour"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-1.6 5H5.6z"/><path d="M8.5 5 10.4 10M13.5 5l1.9 5"/><rect x="3" y="10" width="18" height="10" rx="2"/></svg> Video</button>
           <button type="button" class="chip" data-placeholder="Jelaskan gambar yang mau dibuat… misalnya: poster promosi es kopi susu di meja kayu"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 3 3 4-4 4 4"/></svg> Gambar</button>
-          <button type="button" class="chip" data-placeholder="Jelaskan musik yang mau dibuat… misalnya: jingle pop ceria untuk brand kopi"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg> Musik</button>
+          <button type="button" class="chip" data-placeholder="Jelaskan gerakan yang mau dibuat… misalnya: karakter menari mengikuti video acuan"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg> Motion</button>
         </div>
         <textarea id="contohPrompt" rows="2" aria-label="Tulis prompt untuk dicoba di studio" placeholder="Jelaskan video yang mau dibuat… misalnya: drone melintasi Jakarta saat golden hour"></textarea>
         <a class="btn-mulai" id="mulaiBuat" href="#studio-web" data-open-auth="daftar">Mulai Buat</a>
@@ -2230,7 +2367,7 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
 
       <ul class="hero-unggul">
         <li>Bayar pakai kredit · QRIS segera hadir</li>
-        <li>Kredit aktif 180 hari</li>
+        <li>Kredit untuk semua model</li>
         <li>Kredit kembali jika gagal karena sistem</li>
       </ul>
       <button class="hero-pause" id="heroPause" type="button" aria-label="Jeda animasi latar" aria-pressed="false"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -2242,7 +2379,7 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
         <p>Baru pertama kali pakai studio AI? Tenang — alurnya dibuat sesederhana memesan kopi.</p>
       </div>
       <div class="steps">
-        <article class="card"><div class="big">1</div><h3>Pilih model</h3><p>Tentukan mau bikin video, gambar, atau musik, lalu pilih modelnya. Harga kredit tiap model terlihat jelas di Studio sebelum kamu generate.</p></article>
+        <article class="card"><div class="big">1</div><h3>Pilih model</h3><p>Tentukan mau bikin video, gambar, atau motion, lalu pilih modelnya. Harga kredit tiap model terlihat jelas di Studio sebelum kamu generate.</p></article>
         <article class="card"><div class="big">2</div><h3>Tulis prompt</h3><p>Ceritakan hasil yang kamu mau dengan bahasa sehari-hari. Ada contoh prompt siap pakai kalau bingung mulai dari mana.</p></article>
         <article class="card"><div class="big">3</div><h3>Generate &amp; unduh</h3><p>Tekan satu tombol, tunggu render selesai, lalu unduh hasilnya. Setiap karya yang berhasil memberimu poin kreator.</p></article>
       </div>
@@ -2252,54 +2389,54 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
       <div class="sec-head">
         <p class="kicker">MODEL AI</p>
         <h2>Satu akun, banyak model ternama</h2>
-        <p>Harga setiap model terlihat di Studio sebelum kamu generate. 1 kredit = Rp1, kredit aktif 180 hari.</p>
+        <p>Harga setiap model terlihat di Studio sebelum kamu generate. 1 kredit = Rp1.</p>
       </div>
       <div class="grid" id="katalogModel"></div>
-      <p style="text-align:center;color:var(--faint);margin-top:22px;font-size:.92rem">Model lain tersedia di dalam studio setelah masuk — video, gambar, motion, musik, dan alat bantu konten.</p>
+      <p style="text-align:center;color:var(--faint);margin-top:22px;font-size:.92rem">Model lain tersedia di dalam studio setelah masuk — video, gambar, motion, dan alat bantu konten.</p>
     </section>
 
     <section id="harga" aria-label="Harga dan top up kredit">
       <div class="sec-head">
         <p class="kicker">HARGA</p>
         <h2>Bayar sesuai pemakaian</h2>
-        <p>1 kredit = Rp1. Kredit top up aktif 180 hari dan bisa dipakai untuk semua model. Harga setiap model terlihat di Studio sebelum kamu generate.</p>
+        <p>1 kredit = Rp1. Kredit bisa dipakai untuk semua model. Harga setiap model terlihat di Studio sebelum kamu generate.</p>
       </div>
       <div class="grid c3">
         <article class="card pack">
           <p class="nominal">Rp10.000</p>
           <p class="dapat">10.000 kredit</p>
-          <ul><li>Kredit aktif 180 hari</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <ul><li>Kredit untuk semua model</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
         <article class="card pack">
           <p class="nominal">Rp20.000</p>
           <p class="dapat">20.000 kredit</p>
-          <ul><li>Kredit aktif 180 hari</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <ul><li>Kredit untuk semua model</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
         <article class="card pack pop">
           <span class="tag">POPULER</span>
           <p class="nominal">Rp50.000</p>
           <p class="dapat">50.000 kredit</p>
-          <ul><li>Kredit aktif 180 hari</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <ul><li>Kredit untuk semua model</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
           <a class="btn btn-gold" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
         <article class="card pack">
           <p class="nominal">Rp100.000</p>
           <p class="dapat">100.000 kredit</p>
-          <ul><li>Kredit aktif 180 hari</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <ul><li>Kredit untuk semua model</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
         <article class="card pack">
           <p class="nominal">Rp200.000</p>
           <p class="dapat">200.000 kredit</p>
-          <ul><li>Kredit aktif 180 hari</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <ul><li>Kredit untuk semua model</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
         <article class="card pack">
           <p class="nominal">Rp500.000</p>
           <p class="dapat">500.000 kredit</p>
-          <ul><li>Kredit aktif 180 hari</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <ul><li>Kredit untuk semua model</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
       </div>
@@ -2316,26 +2453,26 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
         <article class="card pack">
           <p class="nominal">Gratis</p>
           <p class="dapat">Basic</p>
-          <ul><li>Kredit sesuai top up kamu</li><li>Storage hasil 1 GB</li><li>Akses semua model</li><li>Kredit top up aktif 180 hari</li></ul>
+          <ul><li>Kredit sesuai top up kamu</li><li>Riwayat &amp; Aset Saya</li><li>Akses semua model</li><li>Kredit top up aktif 180 hari</li></ul>
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Mulai gratis</a>
         </article>
         <article class="card pack">
           <p class="nominal">Rp75.000</p>
           <p class="dapat">Standar · 75.750 kredit/bulan</p>
-          <ul><li>Termasuk bonus 750 kredit</li><li>Storage hasil 5 GB</li><li>Badge profil kreator</li><li>Akses semua model</li></ul>
+          <ul><li>Termasuk bonus 750 kredit</li><li>Riwayat &amp; Aset Saya</li><li>Badge profil kreator</li><li>Akses semua model</li></ul>
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Ambil Standar</a>
         </article>
         <article class="card pack pop">
           <span class="tag">PALING DIPILIH</span>
           <p class="nominal">Rp299.000</p>
           <p class="dapat">Pro · 308.000 kredit/bulan</p>
-          <ul><li>Termasuk bonus 9.000 kredit</li><li>Storage hasil 20 GB</li><li>Badge profil kreator</li><li>Akses semua model</li></ul>
+          <ul><li>Termasuk bonus 9.000 kredit</li><li>Riwayat &amp; Aset Saya</li><li>Badge profil kreator</li><li>Akses semua model</li></ul>
           <a class="btn btn-gold" href="#studio-web" data-open-auth="daftar">Ambil Pro</a>
         </article>
         <article class="card pack">
           <p class="nominal">Rp500.000</p>
           <p class="dapat">Ultra · 530.000 kredit/bulan</p>
-          <ul><li>Termasuk bonus 30.000 kredit</li><li>Storage hasil 50 GB</li><li>Badge profil kreator</li><li>Akses semua model</li></ul>
+          <ul><li>Termasuk bonus 30.000 kredit</li><li>Riwayat &amp; Aset Saya</li><li>Badge profil kreator</li><li>Akses semua model</li></ul>
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Ambil Ultra</a>
         </article>
       </div>
@@ -2360,7 +2497,7 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
       <div class="faq">
         <details>
           <summary>Apakah harus langganan?</summary>
-          <p>Tidak. Kamu cukup isi kredit seperlunya dan memakainya untuk generate. Kredit aktif 180 hari sejak top up.</p>
+          <p>Tidak. Kamu cukup isi kredit seperlunya dan memakainya untuk generate. Kredit dipakai sesuai kebutuhan generate kamu.</p>
         </details>
         <details>
           <summary>Berapa biaya satu kali generate?</summary>
@@ -2462,8 +2599,8 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
     {brand:'GPT IMAGE',icon:'openai.com',mono:'G',nama:'GPT Image',kat:'GAMBAR',desc:'Gambar akurat mengikuti instruksi, enak untuk desain dan feed.'},
     {brand:'SEEDREAM',icon:'bytedance.com',mono:'S',nama:'Seedream 5.5',kat:'GAMBAR',desc:'Gambar artistik dengan warna kaya untuk karya visual.'},
     {brand:'NANO BANANA',icon:'gemini.google.com',mono:'N',nama:'Gambar AI Ekonomis',kat:'GAMBAR',desc:'Pilihan paling hemat untuk mulai berkarya setiap hari.'},
-    {brand:'SUNO',icon:'suno.com',mono:'S',nama:'Suno AI Music',kat:'MUSIK',desc:'Lagu lengkap dari teks untuk konten, iklan, dan backsound.'},
-    {brand:'LYRIA',icon:'deepmind.google',mono:'L',nama:'Lyria Music',kat:'MUSIK',desc:'Musik AI dari Google untuk video dan konten kreator.'}
+    {brand:'MOTION',icon:'klingai.com',mono:'M',nama:'Motion Control',kat:'MOTION',desc:'Gerakkan foto karakter mengikuti video acuan.'},
+    {brand:'WAN',icon:'aliyun.com',mono:'W',nama:'Wan Motion',kat:'MOTION',desc:'Motion karakter dari foto dan video referensi.'}
   ];
   document.getElementById('katalogModel').innerHTML=KURASI.map(function(m,i){
     return '<article class="model-card"><div class="model-top">'
@@ -2682,26 +2819,22 @@ class Handler(BaseHTTPRequestHandler):
             if not uid: self._json(401, {"error": "Belum login."})
             elif not _is_admin_web(uid): self._json(403, {"error": "Khusus admin."})
             else: self._json(200, _data_admin_web())
-        elif u.path == "/api/web/catalog":
-            self._json(200, {"models": [
-                {"key": k, "nama": WEB_MODELS.get(k, katalog.nama_tampil(k, v[0])), "jenis": v[1],
-                 "harga": v[2], "durasi": v[3], "web": k in WEB_MODELS,
-                 "tier": katalog.tier(k)}
-                for k, v in sorted(MODELS.items(), key=lambda kv: (kv[1][1], kv[1][2]))
-                if not k.startswith("f_")]})
-        elif u.path == "/api/web/models":
-            self._json(200, {"models": [{"key": k, "nama": v, "jenis": MODELS[k][1], "harga": MODELS[k][2]} for k, v in WEB_MODELS.items()]})
+        elif u.path in ("/api/web/catalog", "/api/web/models"):
+            self._json(200, {"models": _katalog_publik()})
         elif u.path == "/api/web/orders":
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."}); return
             c = _web_db(db())
             # Semua sumber (web + bot): akun yang baru tersambung harus
             # langsung melihat karya/riwayat lamanya, bukan kosong.
-            rows = c.execute("SELECT oid,cbkey,harga,status,url,source,jenis FROM orders WHERE uid=? ORDER BY rowid DESC LIMIT 50", (uid,)).fetchall()
+            rows = c.execute("SELECT o.oid,o.cbkey,o.harga,o.status,o.url,o.source,o.jenis,o.prompt,o.dibuat,o.diperbarui,EXISTS(SELECT 1 FROM web_saved_assets s WHERE s.uid=o.uid AND s.oid=o.oid) FROM orders o WHERE o.uid=? ORDER BY o.rowid DESC LIMIT 100", (uid,)).fetchall()
             self._json(200, {"orders": [{"order_id": r[0],
-                "model": WEB_MODELS.get(r[1], katalog.nama_tampil(r[1], MODELS[r[1]][0]) if r[1] in MODELS else r[1]),
+                "model": WEB_MODELS.get(r[1], katalog.nama_tampil(r[1])),
+                "model_key": r[1],
                 "harga": r[2], "status": r[3], "url": r[4] if r[3] == "succeeded" else None,
-                "source": r[5], "jenis": r[6] or (MODELS[r[1]][1] if r[1] in MODELS else None)} for r in rows]})
+                "source": r[5], "jenis": r[6] or (MODELS[r[1]][1] if r[1] in MODELS else None),
+                "prompt": r[7] or "", "dibuat": r[8], "diperbarui": r[9],
+                "disimpan": bool(r[10])} for r in rows]})
         elif u.path == "/api/web/order":
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."}); return
@@ -2712,7 +2845,8 @@ class Handler(BaseHTTPRequestHandler):
         else: self._send(404, "Not found", "text/plain")
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
-        if n > 16384:
+        batas = 100 * 1024 * 1024 if self.path == "/api/web/upload" else 65536
+        if n > batas:
             self._json(413, {"error": "Permintaan terlalu besar."}); return
         raw = self.rfile.read(n) if n else b""
         if self.path == "/webhook/duitku":
@@ -2725,10 +2859,55 @@ class Handler(BaseHTTPRequestHandler):
                           _parse_qs(raw.decode("utf-8", "replace")).items()}
             kode, teks = pembayaran.proses_callback(db(), params)
             self._send(kode, teks, "text/plain"); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users"):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/upload", "/api/web/assets/save", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users"):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
+        if self.path == "/api/web/upload":
+            uid_upload = _uid_dari_sesi(self._sesi_token())
+            if not uid_upload:
+                self._json(401, {"error": "Belum login."}); return
+            if not _rate_ok(f"upload:{uid_upload}", 30, 3600):
+                self._json(429, {"error": "Batas upload per jam tercapai."}); return
+            nama = self.headers.get("X-File-Name") or "media"
+            from urllib.parse import unquote as _unquote
+            nama = _unquote(nama)[:120]
+            ext = nama.rsplit(".", 1)[-1].lower() if "." in nama else ""
+            jenis_file = None
+            if ext in ("jpg", "jpeg", "png", "webp"):
+                jenis_file, batas_file = "image", 20 * 1024 * 1024
+            elif ext in ("mp4", "mov", "webm"):
+                jenis_file, batas_file = "video", 100 * 1024 * 1024
+            elif ext in ("mp3", "wav", "m4a", "ogg"):
+                jenis_file, batas_file = "audio", 30 * 1024 * 1024
+            if not jenis_file:
+                self._json(400, {"error": "Format media tidak didukung."}); return
+            if not raw or len(raw) > batas_file:
+                self._json(413, {"error": "Ukuran media melewati batas."}); return
+            tanda = raw[:16]
+            cocok = (
+                (ext in ("jpg", "jpeg") and tanda[:3] == b"\xff\xd8\xff") or
+                (ext == "png" and tanda[:8] == b"\x89PNG\r\n\x1a\n") or
+                (ext == "webp" and tanda[:4] == b"RIFF" and tanda[8:12] == b"WEBP") or
+                (ext in ("mp4", "mov") and tanda[4:8] == b"ftyp") or
+                (ext == "webm" and tanda[:4] == b"\x1a\x45\xdf\xa3") or
+                (ext == "mp3" and (tanda[:3] == b"ID3" or tanda[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"))) or
+                (ext == "wav" and tanda[:4] == b"RIFF" and tanda[8:12] == b"WAVE") or
+                (ext == "m4a" and tanda[4:8] == b"ftyp") or
+                (ext == "ogg" and tanda[:4] == b"OggS"))
+            if not cocok:
+                self._json(400, {"error": "Isi berkas tidak sesuai formatnya."}); return
+            if not MULLER_KEY:
+                self._json(503, {"error": "Server upload belum tersambung."}); return
+            try:
+                hasil_upload = unggah_muller_info(raw, nama)
+            except Exception:
+                self._json(502, {"error": "Upload referensi gagal. Coba lagi."}); return
+            if not hasil_upload.get("id"):
+                self._json(502, {"error": "Upload referensi gagal. Coba lagi."}); return
+            self._json(201, {"id": hasil_upload["id"],
+                             "kind": hasil_upload.get("kind") or jenis_file,
+                             "nama": nama, "size_bytes": len(raw)}); return
         try: data = json.loads(raw or b"{}")
         except Exception: self._json(400, {"error": "JSON tidak valid."}); return
         if self.path == "/api/web/login":
@@ -2782,12 +2961,34 @@ class Handler(BaseHTTPRequestHandler):
         if not uid:
             self._json(401, {"error": "Belum login."}); return
         if self.path == "/api/web/profile":
-            bio = str(data.get("bio") or "").strip()[:160]
             c = _web_db(db())
-            c.execute("INSERT INTO web_profiles(uid,bio,paket,updated) VALUES(?,?,COALESCE((SELECT paket FROM web_profiles WHERE uid=?),'Basic'),?) "
-                      "ON CONFLICT(uid) DO UPDATE SET bio=excluded.bio, updated=excluded.updated",
-                      (uid, bio, uid, int(time.time())))
-            c.commit(); self._json(200, {"bio": bio}); return
+            hasil = {}
+            if "bio" in data:
+                bio = str(data.get("bio") or "").strip()[:160]
+                c.execute("INSERT INTO web_profiles(uid,bio,paket,updated) VALUES(?,?,COALESCE((SELECT paket FROM web_profiles WHERE uid=?),'Basic'),?) "
+                          "ON CONFLICT(uid) DO UPDATE SET bio=excluded.bio, updated=excluded.updated",
+                          (uid, bio, uid, int(time.time())))
+                hasil["bio"] = bio
+            if "nama" in data:
+                nama = " ".join(str(data.get("nama") or "").split())[:80]
+                if len(nama) < 2:
+                    self._json(400, {"error": "Nama minimal 2 karakter."}); return
+                c.execute("UPDATE web_accounts SET nama=? WHERE uid=?", (nama, uid))
+                hasil["nama"] = nama
+            c.commit(); self._json(200, hasil); return
+        if self.path == "/api/web/assets/save":
+            oid = str(data.get("order_id") or "")
+            simpan = bool(data.get("simpan", True))
+            c = _web_db(db())
+            ada = c.execute("SELECT 1 FROM orders WHERE oid=? AND uid=? AND status='succeeded'", (oid, uid)).fetchone()
+            if not ada:
+                self._json(404, {"error": "Aset tidak ditemukan."}); return
+            if simpan:
+                c.execute("INSERT OR IGNORE INTO web_saved_assets(uid,oid,created) VALUES(?,?,?)",
+                          (uid, oid, int(time.time())))
+            else:
+                c.execute("DELETE FROM web_saved_assets WHERE uid=? AND oid=?", (uid, oid))
+            c.commit(); self._json(200, {"order_id": oid, "disimpan": simpan}); return
         if self.path == "/api/web/logout":
             c = _web_db(db()); c.execute("DELETE FROM web_sessions WHERE token_hash=?", (_hash_rahasia(self._sesi_token()),)); c.commit()
             self._json(200, {"ok": True}, {"Set-Cookie": "pm_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"}); return
@@ -2889,7 +3090,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True}); return
         kode_http, hasil = web_generate(uid, str(data.get("model") or ""), data.get("prompt"),
                                          str(data.get("aspect_ratio") or "9:16"),
-                                         str(data.get("idempotency_key") or "")[:80])
+                                         str(data.get("idempotency_key") or "")[:80],
+                                         data)
         self._json(kode_http, hasil)
     def log_message(self, *a): pass
 def jalankan_http():
