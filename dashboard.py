@@ -1217,9 +1217,161 @@ var PROMPTS=[
 ['Pemandangan alam','gambar','Pemandangan pegunungan saat fajar, kabut tipis di lembah, cahaya emas pertama, fotografi alam profesional']];
 el('pmGudang').innerHTML=PROMPTS.map(function(p,i){return '<button class="pm-model" data-gudang="'+i+'"><b>'+esc(p[0])+'</b><br><small>'+esc(p[1])+' · klik untuk pakai</small></button>'}).join('');
 document.querySelectorAll('[data-gudang]').forEach(function(b){b.onclick=function(){var p=PROMPTS[+b.dataset.gudang];keStudio(p[2],p[1]);}});
-el('pmKarBuat').onclick=function(){
-var p='Karakter '+(el('pmKarNama').value||'original')+', '+(el('pmKarCiri').value||'ciri khas jelas')+', '+(el('pmKarSuasana').value||'latar studio elegan')+', detail tinggi, pencahayaan lembut, potret profesional';
-keStudio(p,'gambar');};
+
+/* ===== Studio Karakter ===== */
+var karakterCache=[],karakterAktifId=null,karakterAksi='sheet',karakterModelKey='g_nb3v17',karakterFotoKedua=null,karakterTools=null,karakterPoll=null;
+function karakterAktif(){return karakterCache.filter(function(k){return k.id===karakterAktifId})[0]||null}
+function modelKarakterList(){if(karakterTools&&karakterTools.model&&karakterTools.model.length)return karakterTools.model;
+return modelsWeb.filter(function(m){return ['g_nb3v17','g_gpt26','g_nb21','g_sd55','g_nb3v7','g_sd50p','g_nbp'].indexOf(m.key)>=0})}
+function modelKarakterAktif(){var list=modelKarakterList();return list.filter(function(m){return m.key===karakterModelKey})[0]||list[0]||null}
+function aksiKarakterAktif(){var list=(karakterTools&&karakterTools.aksi)||[];return list.filter(function(a){return a.key===karakterAksi})[0]||list[0]||{key:'sheet',label:'Character Sheet',rasio:'16:9'}}
+function varianKarakterAktif(){var m=modelKarakterAktif();if(!m)return null;var res=el('pmKarResolusi').value||null;
+var cocok=(m.varian||[]).filter(function(v){return !res||!v.resolusi||v.resolusi===res});
+cocok.sort(function(a,b){return (b.tersedia-a.tersedia)||((b.resolusi===res)-(a.resolusi===res))||a.harga-b.harga});
+return cocok[0]||{harga:m.harga,tersedia:true}}
+function estimasiKarakter(){var m=modelKarakterAktif(),v=varianKarakterAktif(),a=aksiKarakterAktif();if(!m||!v)return;
+var jumlah=+el('pmKarJumlah').value||1,total=v.harga*jumlah;
+el('pmKarBiaya').textContent=fmt(total);
+el('pmKarBiayaRinci').textContent=a.label+' · '+m.nama+' · '+fmt(v.harga)+' kredit/hasil × '+jumlah+' hasil'+(v.perkiraan?' · harga perkiraan, selisih akhir mengikuti pemakaian nyata':'')+(v.tersedia?'':' · varian sedang tidak tersedia');
+el('pmKarSaldo').textContent=fmt(saldoWeb);
+var k=karakterAktif(),butuhKedua=!!a.foto_kedua;
+el('pmKarGenerate').disabled=!k||!v.tersedia||total>saldoWeb||(butuhKedua&&!karakterFotoKedua);
+el('pmKarGenerate').textContent=!k?'Simpan / pilih karakter dulu':(!v.tersedia?'Model tidak tersedia':(butuhKedua&&!karakterFotoKedua?'Upload foto kedua dulu':(total>saldoWeb?'Saldo tidak cukup':'Generate '+a.label+' · '+fmt(total)+' kredit')));}
+function renderKarakterTools(){var aksi=(karakterTools&&karakterTools.aksi)||[];
+el('pmKarAksi').innerHTML=aksi.map(function(a){return '<button type="button" data-kar-aksi="'+esc(a.key)+'" class="'+(a.key===karakterAksi?'aktif':'')+'"><b>'+esc(a.label)+'</b><small>'+esc(a.deskripsi)+'<br>mulai '+fmt(a.harga_mulai)+' kredit/hasil</small></button>'}).join('');
+el('pmKarAksi').querySelectorAll('[data-kar-aksi]').forEach(function(b){b.onclick=function(){karakterAksi=b.dataset.karAksi;var a=aksiKarakterAktif();if(a.rasio)el('pmKarRasio').value=a.rasio;renderKarakterTools()}});
+var list=modelKarakterList();if(list.length&&!list.some(function(m){return m.key===karakterModelKey}))karakterModelKey=list[0].key;
+el('pmKarModel').innerHTML=list.map(function(m){return '<button type="button" data-kar-model="'+esc(m.key)+'" class="'+(m.key===karakterModelKey?'aktif':'')+'">'+ikonModel(m.nama)+'<b>'+esc(m.nama)+'</b><br><small>'+esc(m.tier||'standar')+' · mulai '+fmt(m.harga)+' kredit</small></button>'}).join('');
+el('pmKarModel').querySelectorAll('[data-kar-model]').forEach(function(b){b.onclick=function(){karakterModelKey=b.dataset.karModel;renderKarakterTools()}});
+var m=modelKarakterAktif(),res=m?[...new Set((m.varian||[]).map(function(v){return v.resolusi}).filter(Boolean))]:[];
+var resKini=el('pmKarResolusi').value;
+el('pmKarResolusi').innerHTML=res.length?res.map(function(x){return '<option value="'+esc(x)+'"'+(x===resKini?' selected':'')+'>'+esc(String(x).toUpperCase())+'</option>'}).join(''):'<option value="">Standar model</option>';
+el('pmKarResolusi').disabled=!res.length;
+var a=aksiKarakterAktif();el('pmKarDropKedua').style.display=a.foto_kedua?'block':'none';
+el('pmKarLabelKedua').textContent=a.label_foto_kedua||'Foto kedua';
+el('pmKarAturanKedua').textContent='Wajib untuk '+a.label+': JPG/PNG/WEBP maks 20 MB.';
+estimasiKarakter();}
+function renderKarakterList(){el('pmKarList').innerHTML=karakterCache.length?karakterCache.map(function(k){
+var visual=k.cover_url?'<img src="'+esc(k.cover_url)+'" alt="'+esc(k.nama)+'" loading="lazy">':'<span class="pm-kar-awal">'+esc((k.nama||'K').charAt(0).toUpperCase())+'</span>';
+return '<button type="button" class="pm-kar-card'+(k.id===karakterAktifId?' aktif':'')+'" data-kar-pilih="'+esc(k.id)+'">'+visual+'<div><b>'+esc(k.nama)+'</b><br><small>'+esc(k.peran||k.ciri||'Karakter tersimpan')+'<br>'+fmt(k.jumlah_aset||0)+' hasil · '+(k.punya_foto?'berfoto acuan':'prompt identitas')+'</small></div></button>'}).join('')
+:'<p class="pm-sub">Belum ada karakter. Upload foto atau isi identitas lalu Simpan Karakter.</p>';
+el('pmKarList').querySelectorAll('[data-kar-pilih]').forEach(function(b){b.onclick=function(){pilihKarakter(b.dataset.karPilih,true)}});}
+function renderKarakterDetail(){var k=karakterAktif();
+if(!k){el('pmKarDetailIsi').innerHTML='<p class="pm-sub">Simpan atau pilih karakter dulu. Di sini muncul character sheet, pose, ekspresi, outfit, latar, face/background/outfit/pose swap, model, dan estimasi kredit.</p>';
+el('pmKarHasil').innerHTML='<p class="pm-sub">Belum ada hasil karakter.</p>';estimasiKarakter();return}
+var visual=k.cover_url?'<img src="'+esc(k.cover_url)+'" alt="'+esc(k.nama)+'">':'<span class="pm-kar-detail-awal">'+esc((k.nama||'K').charAt(0).toUpperCase())+'</span>';
+el('pmKarDetailIsi').innerHTML='<div class="pm-kar-detail-head">'+visual+'<div><b style="font-size:1.15rem">'+esc(k.nama)+'</b><p class="pm-sub" style="margin:4px 0">'+esc(k.peran||'')+'</p><small style="color:#a89e8a">'+esc(k.ciri||k.prompt||'')+'</small><div class="pm-row" style="margin:10px 0 0"><button type="button" class="pm-btn2" id="pmKarHapus">Hapus karakter</button></div></div></div>';
+el('pmKarHapus').onclick=async function(){if(!confirm('Hapus karakter '+k.nama+'? Hasil generate di Riwayat/Aset tidak dihapus.'))return;
+var r=await apiPost('/api/web/characters/delete',{character_id:k.id});if(!r.ok){el('pmKarStatus').textContent=r.data.error||'Hapus gagal.';return}
+karakterAktifId=null;el('pmKarStatus').textContent='Karakter dihapus. Hasil lama tetap ada di Aset Saya.';muatKarakter()};
+var aset=k.aset||[];
+el('pmKarHasil').innerHTML=aset.length?aset.map(function(x){
+var visual=x.url?'<img src="'+esc(x.url)+'" alt="'+esc(x.label)+'" loading="lazy">':'<span class="pm-kar-awal" style="aspect-ratio:4/5">'+esc(x.status)+'</span>';
+return '<article>'+visual+'<div class="isi"><b>'+esc(x.label)+'</b><br><small>'+esc(x.status)+' · '+fmt(x.harga||0)+' kredit</small><div class="pm-row">'
++(x.url?'<a class="pm-btn2" href="'+esc(x.url)+'" target="_blank" rel="noopener" style="text-decoration:none">Buka</a><a class="pm-btn2" href="'+esc(x.url)+'" download target="_blank" rel="noopener" style="text-decoration:none">Unduh</a><button type="button" class="pm-btn2" data-kar-cover="'+esc(x.order_id)+'">Jadikan cover</button><button type="button" class="pm-btn2" data-kar-posting="'+esc(x.order_id)+'">Posting</button>':'')
++'</div></div></article>'}).join(''):'<p class="pm-sub">Belum ada hasil. Buat Character Sheet dulu agar identitas makin konsisten.</p>';
+el('pmKarHasil').querySelectorAll('[data-kar-cover]').forEach(function(b){b.onclick=async function(){
+var r=await apiPost('/api/web/characters/cover',{character_id:k.id,order_id:b.dataset.karCover});
+el('pmKarGenStatus').textContent=r.ok?'Cover karakter diperbarui. Referensi berikutnya memakai hasil ini.':(r.data.error||'Cover gagal diganti.');
+if(r.ok)muatKarakter()}});
+el('pmKarHasil').querySelectorAll('[data-kar-posting]').forEach(function(b){b.onclick=function(){buka('posting')}});
+estimasiKarakter();}
+function isiFormKarakter(k){el('pmKarNama').value=k?k.nama||'':'';el('pmKarPeran').value=k?k.peran||'':'';
+el('pmKarCiri').value=k?k.ciri||'':'';el('pmKarGaya').value=k?k.gaya||'':'';
+el('pmKarOutfitAwal').value=k?k.outfit||'':'';el('pmKarSuasana').value=k?k.latar||'':'';
+el('pmKarPrompt').value=k?k.prompt||'':'';
+el('pmKarFotoList').innerHTML=k&&k.reference_url?'<div class="pm-upload-item"><img src="'+esc(k.reference_url)+'" alt=""><span><b>Foto acuan tersimpan</b><br><small style="color:#a89e8a">Upload foto baru untuk mengganti</small></span></div>':'';}
+function pilihKarakter(id,isiForm){karakterAktifId=id;var k=karakterAktif();if(isiForm)isiFormKarakter(k);
+renderKarakterList();renderKarakterDetail();renderKarakterTools();}
+async function muatKarakter(){try{var r=await fetch('/api/web/characters',{cache:'no-store',credentials:'same-origin'});
+if(!r.ok){el('pmKarList').innerHTML='<p class="pm-sub">Masuk dulu untuk memakai Studio Karakter.</p>';return}
+var d=await r.json();karakterCache=d.karakter||[];karakterTools=d.katalog||karakterTools;
+if(d.saldo!==undefined)saldoWeb=d.saldo;
+if(!karakterCache.some(function(k){return k.id===karakterAktifId}))karakterAktifId=karakterCache.length?karakterCache[0].id:null;
+var k=karakterAktif();if(k)isiFormKarakter(k);
+renderKarakterList();renderKarakterDetail();renderKarakterTools();
+var jalan=karakterCache.some(function(k){return (k.aset||[]).some(function(x){return x.status==='dibuat'||x.status==='processing'})});
+if(jalan&&!karakterPoll){var cek=0;karakterPoll=setInterval(function(){cek++;muatKarakter();
+if(cek>=60){clearInterval(karakterPoll);karakterPoll=null}},10000)}
+if(!jalan&&karakterPoll){clearInterval(karakterPoll);karakterPoll=null}
+}catch(e){el('pmKarList').innerHTML='<p class="pm-sub">Karakter gagal dimuat.</p>'}}
+function dataFormKarakter(){return {nama:el('pmKarNama').value,peran:el('pmKarPeran').value,
+ciri:el('pmKarCiri').value,gaya:el('pmKarGaya').value,outfit:el('pmKarOutfitAwal').value,
+latar:el('pmKarSuasana').value,prompt:el('pmKarPrompt').value}}
+el('pmKarSimpan').onclick=async function(){var data=dataFormKarakter();
+if(data.nama.trim().length<2){el('pmKarStatus').textContent='Isi nama karakter dulu.';el('pmKarNama').focus();return}
+el('pmKarStatus').textContent='Menyimpan karakter…';
+var r=karakterAktifId?await apiPost('/api/web/characters/update',Object.assign({character_id:karakterAktifId},data))
+:await apiPost('/api/web/characters',data);
+if(!r.ok){el('pmKarStatus').textContent=r.data.error||'Karakter gagal disimpan.';return}
+karakterAktifId=r.data.karakter.id;el('pmKarStatus').textContent='Karakter tersimpan. Sekarang buat Character Sheet atau variasi di panel kanan.';
+await muatKarakter();pilihKarakter(karakterAktifId,true);};
+el('pmKarBaru').onclick=function(){karakterAktifId=null;isiFormKarakter(null);karakterFotoKedua=null;
+el('pmKarFotoKeduaList').innerHTML='';el('pmKarStatus').textContent='Isi identitas lalu upload foto atau Simpan Karakter.';
+renderKarakterList();renderKarakterDetail();renderKarakterTools();el('pmKarNama').focus();};
+async function uploadFotoKarakter(file){if(!file)return;
+if(file.size>20*1024*1024){el('pmKarStatus').textContent='Foto karakter maksimal 20 MB.';return}
+var data=dataFormKarakter();if(data.nama.trim().length<2)data.nama=file.name.replace(/\.[^.]+$/,'').slice(0,80)||'Karakter Baru';
+el('pmKarStatus').textContent='Mengunggah dan menyimpan foto karakter…';
+var headers={'X-Pinmedia-Web':'1','X-File-Name':encodeURIComponent(file.name),'Content-Type':file.type||'application/octet-stream'};
+Object.keys(data).forEach(function(k){headers['X-Character-'+k.charAt(0).toUpperCase()+k.slice(1)]=encodeURIComponent(data[k]||'')});
+var url='/api/web/characters/upload';
+if(karakterAktifId){url='/api/web/characters/photo';headers['X-Character-Id']=karakterAktifId}
+var r=await fetch(url,{method:'POST',headers:headers,credentials:'same-origin',body:file});
+var d={};try{d=await r.json()}catch(e){}
+if(!r.ok){el('pmKarStatus').textContent=d.error||'Upload foto karakter gagal.';return}
+karakterAktifId=d.karakter.id;el('pmKarStatus').textContent='Foto karakter tersimpan di PIN MEDIA. Buat Character Sheet untuk mengunci identitas.';
+await muatKarakter();pilihKarakter(karakterAktifId,true);}
+el('pmKarFile').onchange=function(){uploadFotoKarakter(this.files[0]);this.value=''};
+[['pmKarDrop',function(f){uploadFotoKarakter(f[0])}]].forEach(function(x){var box=el(x[0]);
+box.addEventListener('dragover',function(e){e.preventDefault();box.classList.add('dragover')});
+box.addEventListener('dragleave',function(){box.classList.remove('dragover')});
+box.addEventListener('drop',function(e){e.preventDefault();box.classList.remove('dragover');x[1](e.dataTransfer.files)});});
+async function uploadFotoKeduaKarakter(file){if(!file)return;
+if(file.size>20*1024*1024){el('pmKarGenStatus').textContent='Foto kedua maksimal 20 MB.';return}
+el('pmKarGenStatus').textContent='Mengunggah foto kedua…';
+try{var r=await fetch('/api/web/upload',{method:'POST',headers:{'X-Pinmedia-Web':'1','X-File-Name':encodeURIComponent(file.name),'Content-Type':file.type||'application/octet-stream'},credentials:'same-origin',body:file});
+var d=await r.json();if(!r.ok)throw new Error(d.error||'Upload gagal.');
+karakterFotoKedua={id:d.id,nama:file.name,size:file.size,preview:URL.createObjectURL(file)};
+el('pmKarFotoKeduaList').innerHTML='<div class="pm-upload-item"><img src="'+esc(karakterFotoKedua.preview)+'" alt=""><span><b>'+esc(file.name)+'</b><br><small style="color:#a89e8a">Siap dipakai swap</small></span><button type="button" id="pmKarHapusKedua">Hapus</button></div>';
+el('pmKarHapusKedua').onclick=function(){karakterFotoKedua=null;el('pmKarFotoKeduaList').innerHTML='';estimasiKarakter()};
+el('pmKarGenStatus').textContent='Foto kedua siap.';estimasiKarakter();
+}catch(e){el('pmKarGenStatus').textContent=e.message||'Upload foto kedua gagal.'}}
+el('pmKarFileKedua').onchange=function(){uploadFotoKeduaKarakter(this.files[0]);this.value=''};
+var boxKedua=el('pmKarDropKedua');
+boxKedua.addEventListener('dragover',function(e){e.preventDefault();boxKedua.classList.add('dragover')});
+boxKedua.addEventListener('dragleave',function(){boxKedua.classList.remove('dragover')});
+boxKedua.addEventListener('drop',function(e){e.preventDefault();boxKedua.classList.remove('dragover');uploadFotoKeduaKarakter(e.dataTransfer.files[0])});
+['pmKarRasio','pmKarResolusi','pmKarJumlah'].forEach(function(id){el(id).onchange=estimasiKarakter});
+el('pmKarGenerate').onclick=async function(){var k=karakterAktif();if(!k)return;
+el('pmKarGenerate').disabled=true;el('pmKarGenStatus').textContent='Memulai '+aksiKarakterAktif().label+'…';
+var body={character_id:k.id,aksi:karakterAksi,model:karakterModelKey,
+aspect_ratio:el('pmKarRasio').value,resolution:el('pmKarResolusi').value||null,
+count:+el('pmKarJumlah').value||1,pose:el('pmKarPose').value,ekspresi:el('pmKarEkspresi').value,
+outfit:el('pmKarOutfit').value,latar:el('pmKarLatar').value,prompt:el('pmKarTambahan').value,
+images:karakterFotoKedua?[karakterFotoKedua.id]:[],
+idempotency_key:Date.now()+'-'+Math.random().toString(36).slice(2)};
+var r=await apiPost('/api/web/characters/generate',body);
+if(!r.ok){el('pmKarGenStatus').textContent=r.data.error||'Generate karakter gagal.';estimasiKarakter();muat();return}
+if(r.data.saldo!==undefined)saldoWeb=r.data.saldo;
+el('pmKarGenStatus').textContent='Render berjalan. Hasil tampil di Hasil karakter, Riwayat, dan Aset Saya; halaman boleh ditinggal.';
+await muatKarakter();muat();};
+async function pakaiKarakter(tujuan){var k=karakterAktif();
+if(!k){el('pmKarGenStatus').textContent='Simpan / pilih karakter dulu.';return}
+el('pmKarGenStatus').textContent='Menyiapkan karakter untuk Studio…';
+var r=await apiPost('/api/web/characters/use',{character_id:k.id,tujuan:tujuan});
+if(!r.ok){el('pmKarGenStatus').textContent=r.data.error||'Karakter gagal disiapkan.';return}
+mediaFoto=r.data.media?[r.data.media]:[];mediaVideo=null;mediaAudio=null;
+el('pmPrompt').value=r.data.prompt||'';el('pmPrompt').oninput();
+pilihModel(r.data.model,true);
+if(r.data.mode){modePilih=r.data.mode;renderMode();perbaruiOpsi()}
+renderMedia();
+el('pmStatus').textContent='Karakter '+k.nama+' siap di Studio. '+(tujuan==='motion'?'Upload video gerakan untuk Motion Control.':'Atur adegan lalu Generate.');
+el('pmPrompt').focus();}
+el('pmKarPakaiGambar').onclick=function(){pakaiKarakter('gambar')};
+el('pmKarPakaiVideo').onclick=function(){pakaiKarakter('video')};
+el('pmKarPakaiMotion').onclick=function(){pakaiKarakter('motion')};
+
 el('pmPrBuat').onclick=function(){
 var p=[el('pmPrSubjek').value,el('pmPrGaya').value,el('pmPrSuasana').value,'detail tinggi, komposisi rapi, kualitas profesional'].filter(Boolean).join(', ');
 keStudio(p||'Pemandangan indah, cahaya emas, sinematik','video');};

@@ -176,3 +176,28 @@ Cek tabel harga: `python3 katalog.py --cek`.
   dokumen resmi; jalur aktif impor CSV), marketplace Dibeli.
 - Deploy file: `main.py`, `dashboard.py`, `katalog.py`, `fitur.py`.
   Jangan timpa `.env`/`bot.db`. Folder `storage/` dibuat aplikasi.
+
+## Studio Karakter penuh
+- Buat karakter dari upload foto (JPG/PNG/WEBP maks 20 MB, disimpan di
+  storage PIN MEDIA sesuai kuota paket) atau prompt identitas saja:
+  nama, peran, ciri wajib konsisten, gaya, outfit, latar, prompt.
+  Karakter tersimpan per akun (maks 50) di `web_characters`; hasil
+  sheet/variasi adalah order generate biasa yang ditautkan di
+  `web_character_assets`, jadi Riwayat/Aset/storage/posting/refund/poin
+  memakai jalur yang sama.
+- Aksi: Character Sheet, Potret Utama, Variasi Pose, Variasi Ekspresi,
+  Variasi Outfit, Ganti Latar, Face Swap, Background Swap, Outfit Swap,
+  Swap Position & Pose. Swap wajib foto kedua. Model gambar katalog
+  yang mendukung foto acuan (Nano Banana/GPT Image/Seedream), pilihan
+  rasio/resolusi/jumlah 1-4, estimasi kredit sebelum generate.
+- Harga dari katalog yang sama (standar x1,40 / premium x1,30,
+  auto-update); seksi Studio Karakter juga tampil di Daftar Harga
+  Model dengan harga mulai per aksi. Nama/biaya supplier tidak tampil.
+- Karakter tersimpan bisa dipakai langsung ke Studio Gambar, Video
+  (Omni Flash mode racik foto), dan Motion Control; foto lokal
+  diunggah ulang sebagai acuan segar agar tidak bergantung media id
+  lama. Hasil terbaik bisa dijadikan cover karakter.
+- API: `GET /api/web/characters`, `POST /api/web/characters`,
+  `POST /api/web/characters/upload|photo|update|delete|cover|generate|use`.
+  Deploy file: `main.py`, `dashboard.py`, `fitur.py` (jangan timpa
+  `.env`/`bot.db`/`storage/`).

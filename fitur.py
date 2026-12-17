@@ -7,6 +7,7 @@ disimpan sebagai hash. Salinan media disimpan di folder storage server
 dengan kuota per pengguna dan validasi URL publik anti-SSRF.
 """
 import hashlib
+import json
 import ipaddress
 import os
 import secrets
@@ -88,6 +89,18 @@ def migrasi(c):
         oid TEXT PRIMARY KEY, uid INTEGER NOT NULL, filename TEXT NOT NULL,
         mime TEXT, size_bytes INTEGER, sha256 TEXT, source_url TEXT,
         created INTEGER)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS web_characters(
+        id TEXT PRIMARY KEY, uid INTEGER NOT NULL, nama TEXT NOT NULL,
+        peran TEXT, ciri TEXT, gaya TEXT, outfit TEXT, latar TEXT,
+        prompt TEXT, reference_oid TEXT, reference_media_id TEXT,
+        cover_oid TEXT, created INTEGER, updated INTEGER)""")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_web_characters_uid "
+              "ON web_characters(uid,updated)")
+    c.execute("""CREATE TABLE IF NOT EXISTS web_character_assets(
+        character_id TEXT NOT NULL, oid TEXT NOT NULL, aksi TEXT,
+        label TEXT, created INTEGER, PRIMARY KEY(character_id,oid))""")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_web_character_assets_char "
+              "ON web_character_assets(character_id,created)")
     for kol, tipe in (("jenis", "TEXT DEFAULT 'topup'"),
                       ("kredit", "INTEGER"), ("paket", "TEXT"),
                       ("metode", "TEXT DEFAULT 'manual'"),
@@ -937,3 +950,283 @@ def info_avatar_cover(c, uid, jenis):
     mime = {v: k for k, v in _MIME_EXT.items()}.get(ext, "image/jpeg")
     return {"path": path, "mime": mime, "size_bytes": os.path.getsize(path),
             "filename": os.path.basename(path), "publik": True}
+
+
+# ---------- Studio Karakter: karakter tersimpan ----------
+#
+# Karakter adalah identitas yang bisa dipakai ulang: foto referensi
+# disimpan di storage PIN MEDIA (kuota paket) dan prompt identitasnya
+# disimpan di DB. Hasil sheet/variasi adalah order generate biasa yang
+# ditautkan ke karakter, jadi riwayat, refund, poin, storage, posting,
+# dan aset tetap memakai jalur yang sama dengan Studio Kreasi.
+
+_KARAKTER_BATAS = 50
+
+
+def _teks_karakter(nilai, maks):
+    return " ".join(str(nilai or "").split())[:maks]
+
+
+def prompt_identitas_karakter(data):
+    """Prompt identitas stabil dari isian karakter (tanpa nama supplier)."""
+    data = data or {}
+    prompt = _teks_karakter(data.get("prompt"), 2000)
+    if prompt:
+        return prompt
+    bagian = []
+    nama = _teks_karakter(data.get("nama"), 80)
+    peran = _teks_karakter(data.get("peran"), 160)
+    ciri = _teks_karakter(data.get("ciri"), 600)
+    gaya = _teks_karakter(data.get("gaya"), 240)
+    outfit = _teks_karakter(data.get("outfit"), 300)
+    latar = _teks_karakter(data.get("latar"), 300)
+    if nama:
+        bagian.append("Karakter bernama " + nama)
+    if peran:
+        bagian.append("peran: " + peran)
+    if ciri:
+        bagian.append("ciri identitas yang wajib konsisten: " + ciri)
+    if gaya:
+        bagian.append("gaya visual: " + gaya)
+    if outfit:
+        bagian.append("outfit khas: " + outfit)
+    if latar:
+        bagian.append("latar khas: " + latar)
+    bagian.append(
+        "wajah, bentuk wajah, warna kulit, rambut/hijab, dan ciri khas "
+        "harus tetap sama di setiap hasil")
+    return ", ".join(bagian)
+
+
+def _data_karakter_bersih(data, lama=None):
+    lama = lama or {}
+    hasil = {}
+    batas = {"nama": 80, "peran": 160, "ciri": 600, "gaya": 240,
+             "outfit": 300, "latar": 300, "prompt": 2000}
+    for kunci, maks in batas.items():
+        nilai = data.get(kunci) if isinstance(data, dict) and kunci in data \
+            else lama.get(kunci)
+        hasil[kunci] = _teks_karakter(nilai, maks)
+    if len(hasil["nama"]) < 2:
+        hasil["nama"] = _teks_karakter(lama.get("nama"), 80) or "Karakter Baru"
+    if not hasil["prompt"]:
+        hasil["prompt"] = prompt_identitas_karakter(hasil)
+    return hasil
+
+
+def _serial_karakter(c, row):
+    (cid, uid, nama, peran, ciri, gaya, outfit, latar, prompt,
+     reference_oid, reference_media_id, cover_oid, created, updated) = row
+    aset = []
+    for r in c.execute(
+            "SELECT a.oid,a.aksi,a.label,a.created,o.cbkey,o.harga,o.status,"
+            "o.url,o.jenis,o.prompt,EXISTS(SELECT 1 FROM stored_assets st "
+            "WHERE st.oid=o.oid) FROM web_character_assets a "
+            "LEFT JOIN orders o ON o.oid=a.oid WHERE a.character_id=? "
+            "ORDER BY a.created DESC LIMIT 60", (cid,)).fetchall():
+        aset.append({
+            "order_id": r[0], "aksi": r[1] or "generate",
+            "label": r[2] or "Hasil karakter", "dibuat": r[3],
+            "model_key": r[4], "harga": r[5], "status": r[6] or "dibuat",
+            "url": ("/media/" + r[0] if r[10] else r[7])
+                   if r[6] == "succeeded" else None,
+            "jenis": r[8] or "gambar", "prompt": r[9] or "",
+            "tersimpan_storage": bool(r[10]),
+        })
+    cover_url = None
+    if cover_oid:
+        ada_storage = c.execute(
+            "SELECT 1 FROM stored_assets WHERE oid=?", (cover_oid,)).fetchone()
+        if ada_storage:
+            cover_url = "/media/" + urllib.parse.quote(cover_oid, safe="")
+        else:
+            row_order = c.execute(
+                "SELECT url,status FROM orders WHERE oid=? AND uid=?",
+                (cover_oid, uid)).fetchone()
+            if row_order and row_order[1] == "succeeded":
+                cover_url = row_order[0]
+    reference_url = ("/media/" + urllib.parse.quote(reference_oid, safe="")
+                     if reference_oid else None)
+    return {
+        "id": cid, "nama": nama, "peran": peran or "", "ciri": ciri or "",
+        "gaya": gaya or "", "outfit": outfit or "", "latar": latar or "",
+        "prompt": prompt or "", "reference_url": reference_url,
+        "punya_foto": bool(reference_oid or reference_media_id),
+        "cover_url": cover_url or reference_url,
+        "cover_order_id": cover_oid, "aset": aset,
+        "jumlah_aset": len(aset), "dibuat": created, "diperbarui": updated,
+    }
+
+
+_KARAKTER_SELECT = (
+    "SELECT id,uid,nama,peran,ciri,gaya,outfit,latar,prompt,reference_oid,"
+    "reference_media_id,cover_oid,created,updated FROM web_characters ")
+
+
+def daftar_karakter(c, uid):
+    migrasi(c)
+    rows = c.execute(
+        _KARAKTER_SELECT + "WHERE uid=? ORDER BY updated DESC LIMIT ?",
+        (uid, _KARAKTER_BATAS)).fetchall()
+    return [_serial_karakter(c, r) for r in rows]
+
+
+def ambil_karakter(c, uid, character_id):
+    migrasi(c)
+    row = c.execute(
+        _KARAKTER_SELECT + "WHERE id=? AND uid=?",
+        (str(character_id or ""), uid)).fetchone()
+    return _serial_karakter(c, row) if row else None
+
+
+def _baris_karakter(c, uid, character_id):
+    migrasi(c)
+    return c.execute(
+        _KARAKTER_SELECT + "WHERE id=? AND uid=?",
+        (str(character_id or ""), uid)).fetchone()
+
+
+def buat_karakter(c, uid, data, reference_oid=None, reference_media_id=None):
+    migrasi(c)
+    jumlah = c.execute(
+        "SELECT COUNT(*) FROM web_characters WHERE uid=?", (uid,)).fetchone()[0]
+    if jumlah >= _KARAKTER_BATAS:
+        return 400, {"error": f"Maksimal {_KARAKTER_BATAS} karakter tersimpan. "
+                              "Hapus karakter lama dulu."}
+    bersih = _data_karakter_bersih(data or {})
+    cid = "kar-" + uuid.uuid4().hex[:20]
+    kini = int(time.time())
+    c.execute(
+        "INSERT INTO web_characters(id,uid,nama,peran,ciri,gaya,outfit,latar,"
+        "prompt,reference_oid,reference_media_id,cover_oid,created,updated) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (cid, uid, bersih["nama"], bersih["peran"], bersih["ciri"],
+         bersih["gaya"], bersih["outfit"], bersih["latar"], bersih["prompt"],
+         reference_oid, reference_media_id, None, kini, kini))
+    c.commit()
+    return 201, {"ok": True, "karakter": ambil_karakter(c, uid, cid)}
+
+
+def ubah_karakter(c, uid, character_id, data):
+    row = _baris_karakter(c, uid, character_id)
+    if not row:
+        return 404, {"error": "Karakter tidak ditemukan."}
+    lama = {"nama": row[2], "peran": row[3], "ciri": row[4],
+            "gaya": row[5], "outfit": row[6], "latar": row[7],
+            "prompt": row[8]}
+    bersih = _data_karakter_bersih(data or {}, lama)
+    c.execute(
+        "UPDATE web_characters SET nama=?,peran=?,ciri=?,gaya=?,outfit=?,"
+        "latar=?,prompt=?,updated=? WHERE id=? AND uid=?",
+        (bersih["nama"], bersih["peran"], bersih["ciri"], bersih["gaya"],
+         bersih["outfit"], bersih["latar"], bersih["prompt"],
+         int(time.time()), row[0], uid))
+    c.commit()
+    return 200, {"ok": True, "karakter": ambil_karakter(c, uid, row[0])}
+
+
+def hapus_karakter(c, uid, character_id):
+    row = _baris_karakter(c, uid, character_id)
+    if not row:
+        return 404, {"error": "Karakter tidak ditemukan."}
+    # Order/aset generate tidak dihapus; hanya tautan karakter dilepas.
+    c.execute("DELETE FROM web_character_assets WHERE character_id=?", (row[0],))
+    c.execute("DELETE FROM web_characters WHERE id=? AND uid=?", (row[0], uid))
+    c.commit()
+    return 200, {"ok": True, "id": row[0]}
+
+
+def set_cover_karakter(c, uid, character_id, oid):
+    row = _baris_karakter(c, uid, character_id)
+    if not row:
+        return 404, {"error": "Karakter tidak ditemukan."}
+    ada = c.execute(
+        "SELECT 1 FROM orders WHERE oid=? AND uid=? AND status='succeeded' "
+        "AND (jenis='gambar' OR jenis IS NULL)", (str(oid or ""), uid)).fetchone()
+    if not ada:
+        return 404, {"error": "Hasil gambar berhasil tidak ditemukan."}
+    c.execute(
+        "UPDATE web_characters SET cover_oid=?,updated=? WHERE id=? AND uid=?",
+        (str(oid), int(time.time()), row[0], uid))
+    c.commit()
+    return 200, {"ok": True, "karakter": ambil_karakter(c, uid, row[0])}
+
+
+def tautkan_aset_karakter(c, uid, character_id, order_ids, aksi, label):
+    row = _baris_karakter(c, uid, character_id)
+    if not row:
+        return False
+    kini = int(time.time())
+    for oid in order_ids or []:
+        c.execute(
+            "INSERT OR IGNORE INTO web_character_assets"
+            "(character_id,oid,aksi,label,created) VALUES(?,?,?,?,?)",
+            (row[0], str(oid), _teks_karakter(aksi, 40),
+             _teks_karakter(label, 120), kini))
+    c.execute("UPDATE web_characters SET updated=? WHERE id=?", (kini, row[0]))
+    c.commit()
+    return True
+
+
+def simpan_foto_referensi_karakter(c, uid, data, mime):
+    """Simpan foto karakter ke storage PIN MEDIA (kuota paket berlaku)."""
+    if mime not in ("image/jpeg", "image/png", "image/webp"):
+        raise ValueError("Foto karakter harus JPG, PNG, atau WEBP.")
+    if not data or len(data) > _BATAS_MEDIA["image"]:
+        raise ValueError("Foto karakter maksimal 20 MB.")
+    oid = "karref-" + uuid.uuid4().hex[:20]
+    _simpan_bytes(c, uid, oid, data, mime, "upload-karakter")
+    return oid
+
+
+def bytes_referensi_karakter(c, uid, character_id):
+    """Bytes foto terbaik karakter untuk diunggah ulang sebagai acuan.
+
+    Cover hasil generate didahulukan, lalu foto referensi awal. Return
+    (data, nama_file, mime) atau None bila belum ada foto lokal.
+    """
+    row = _baris_karakter(c, uid, character_id)
+    if not row:
+        return None
+    for oid in (row[11], row[9]):
+        if not oid:
+            continue
+        info = info_media(c, oid, uid)
+        if not info:
+            continue
+        try:
+            with open(info["path"], "rb") as f:
+                data = f.read()
+        except OSError:
+            continue
+        if data:
+            return data, "karakter-" + row[0] + "." + _MIME_EXT.get(
+                info["mime"], "jpg"), info["mime"]
+    return None
+
+
+def media_id_referensi_karakter(c, uid, character_id):
+    row = _baris_karakter(c, uid, character_id)
+    return row[10] if row else None
+
+
+def simpan_media_id_karakter(c, uid, character_id, media_id):
+    if not media_id:
+        return
+    c.execute(
+        "UPDATE web_characters SET reference_media_id=?,updated=? "
+        "WHERE id=? AND uid=?",
+        (str(media_id)[:200], int(time.time()), str(character_id), uid))
+    c.commit()
+
+
+def set_foto_karakter(c, uid, character_id, reference_oid, reference_media_id=None):
+    row = _baris_karakter(c, uid, character_id)
+    if not row:
+        return 404, {"error": "Karakter tidak ditemukan."}
+    c.execute(
+        "UPDATE web_characters SET reference_oid=?,reference_media_id=?,"
+        "updated=? WHERE id=? AND uid=?",
+        (reference_oid, reference_media_id, int(time.time()), row[0], uid))
+    c.commit()
+    return 200, {"ok": True, "karakter": ambil_karakter(c, uid, row[0])}
