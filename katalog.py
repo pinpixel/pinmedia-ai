@@ -71,11 +71,17 @@ PENAWARAN = {
  "g_nb3": ("nano-banana-3", "gambar", 0, 500),
  "g_sd50p": ("seedream-5-pro", "gambar", 0, 700),
  "g_nbp": ("nano-banana-pro", "gambar", 0, 875),
+ "g_upscale": ("upscale-hd", "gambar", 0, 325),
+ "g_upscale_face": ("upscale-hd-face", "gambar", 0, 325),
+ "g_upscale_pro": ("upscale-pro-high", "gambar", 0, 650),
+ "g_upscale_ultra": ("upscale-pro-ultra", "gambar", 0, 810),
+ "a_lyria_clip": ("lyria-clip-30s-r6", "musik", 30, 950),
+ "a_lyria35": ("lyria-3-5-music-r6", "musik", 150, 1200),
  "f_multi": ("muse", "video", 10, 300),
  "f_ref": ("omni-flash", "video", 10, 400),
  "f_transform": ("nano-banana-3-v17", "gambar", 0, 150),
  "f_model": ("nano-banana-3-v7", "gambar", 0, 200),
- "f_voice": ("lyria-clip-30s-r6", "video", 30, 954),
+ "f_voice": ("lyria-clip-30s-r6", "musik", 30, 950),
  "f_sharpen": ("video-upscaler-v13", "video", 5, 846),
 }
 
@@ -115,6 +121,9 @@ NAMA_TAMPIL = {
  "g_nb21": "Nano Banana 2.1", "g_sd55": "Seedream 5.5",
  "g_nb3": "Nano Banana 3 Pro", "g_sd50p": "Seedream 5.0 Pro",
  "g_nbp": "Nano Banana Pro Detail",
+ "g_upscale": "Upscale HD Cepat", "g_upscale_face": "Upscale HD Wajah",
+ "g_upscale_pro": "Upscale Pro High", "g_upscale_ultra": "Upscale Pro Ultra",
+ "a_lyria_clip": "Lyria Clip 30 Detik", "a_lyria35": "Lyria 3.5 Music",
  "f_multi": "Multi Foto ke Video", "f_ref": "Video Referensi",
  "f_transform": "Transformasi Foto", "f_model": "Foto Model AI",
  "f_voice": "Studio Suara", "f_sharpen": "Video Upscaler",
@@ -381,6 +390,14 @@ def metadata(kunci):
         modes = [{"mode": "default", "label": "Foto karakter + video gerakan",
                   "prompt": "optional", "images": {"min": 1, "max": 1},
                   "video": {"required": True}}]
+        aspek = []
+    elif jenis == "musik":
+        modes = [{"mode": "default", "label": "Tema / lirik ke musik",
+                  "prompt": "required", "images": {"min": 0, "max": 0}}]
+        aspek = []
+    elif kunci.startswith("g_upscale"):
+        modes = [{"mode": "default", "label": "Perjelas 1 foto",
+                  "prompt": "optional", "images": {"min": 1, "max": 1}}]
         aspek = []
     elif jenis == "gambar":
         modes = [{"mode": "default", "label": "Teks / foto acuan ke gambar",

@@ -154,3 +154,20 @@ Cek tabel harga: `python3 katalog.py --cek`.
   markup, harga jual per model + harga tertahan), Pengguna.
 - Harga: standar x1,40, premium x1,30 dari biaya Muller,
   auto-update katalog; poin referral 10% + poin kreator tetap.
+
+## Isi lengkap seperti studio acuan (belum deploy per 2026-12-17)
+- `fitur.py`: Posting Karya + jadwal Auto Post ke Galeri Kreator,
+  profil sosial nyata (pengikut/mengikuti/like/komentar/simpan/
+  laporan/moderasi), avatar/cover, AI Editing preset, downloader
+  file media langsung legal, Developer API PIN MEDIA
+  (`/api/v1/models|balance|generate|status`, OpenAPI, kunci hash),
+  invoice manual top up/paket + persetujuan admin, storage salinan
+  hasil dengan kuota Basic 1 GB/Standar 5 GB/Pro 20 GB/Ultra 50 GB.
+- Katalog web 39 model: tambahan Lyria Clip 30 Detik, Lyria 3.5
+  Music, dan 4 Upscale gambar. Harga jual tetap standar x1,40 /
+  premium x1,30; nama/biaya supplier tidak tampil ke pengguna.
+- Jujur belum aktif: QRIS otomatis, auto-post TikTok/Instagram/
+  YouTube (butuh OAuth/API resmi), API Kalodata (butuh kredensial/
+  dokumen resmi; jalur aktif impor CSV), marketplace Dibeli.
+- Deploy file: `main.py`, `dashboard.py`, `katalog.py`, `fitur.py`.
+  Jangan timpa `.env`/`bot.db`. Folder `storage/` dibuat aplikasi.
