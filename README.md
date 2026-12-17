@@ -124,6 +124,16 @@ belum disamakan dengan web.
   saldo beredar, saldo teratas, order terbaru, pencairan menunggu
   (putuskan dibayar/ditolak, user dikabari), harga katalog tertahan
   >20% (setujui semua).
+- Stok supplier khusus admin (`stok_supplier.py`, web **Admin > Stok
+  Supplier** + ringkasan bot `/admin`): saldo stok kredit generate di
+  akun supplier internal, level aman/rendah (<5.000)/kritis (<1.000,
+  ambang via env `SUPPLIER_STOCK_LOW_CREDITS` /
+  `SUPPLIER_STOCK_CRITICAL_CREDITS`), peringatan + badge, tombol Cek
+  Ulang, pemakaian 7/30 hari, dan riwayat snapshot (delta negatif =
+  pemakaian, positif = top-up stok; dicatat saat panel admin dibuka
+  dan setiap cek stok sebelum generate). Data stok hanya keluar lewat
+  `GET /api/web/admin` (401 guest / 403 non-admin) — tidak pernah
+  tampil ke user/guest.
 - Penyesuaian kredit manual admin di web **Admin > Pengguna**
   (`POST /api/web/admin/credit-adjust`, khusus admin): tombol
   **Kredit…** per akun web/saldo teratas atau form berdasarkan uid
@@ -270,7 +280,9 @@ belum disamakan dengan web.
 - Dashboard sidebar Muller untuk pengguna; konsol **Admin**
   terpisah lewat pengalih Pengguna/Admin (khusus admin): Ringkasan,
   Order & Pembayaran, Pencairan Poin, Harga & Margin (biaya Muller,
-  markup, harga jual per model + harga tertahan), Pengguna.
+  markup, harga jual per model + harga tertahan), Stok Supplier
+  (saldo stok, peringatan rendah/kritis, riwayat pemakaian),
+  Tiket Support, Pengguna.
 - Harga: standar x1,40, premium x1,30 dari biaya Muller,
   auto-update katalog; poin referral 10% + poin kreator tetap.
 

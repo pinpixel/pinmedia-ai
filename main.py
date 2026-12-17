@@ -3,7 +3,7 @@
 top-up manual (admin), generate video/gambar via fal.ai bila FAL_KEY tersedia.
 Token & kunci dibaca dari environment, tidak pernah ditulis di kode."""
 import os, json, sqlite3, time, urllib.request, threading, requests, re as _re_harga
-import katalog, dompet, pembayaran, fitur, email_otp, email_guard, gudang_prompt, jira_support, hashlib as _hashlib_idem, uuid as _uuid
+import katalog, dompet, pembayaran, fitur, email_otp, email_guard, gudang_prompt, jira_support, stok_supplier, hashlib as _hashlib_idem, uuid as _uuid
 SESI = requests.Session()
 
 def _bersihkan_nilai_env(kunci, nilai):
@@ -498,12 +498,19 @@ def layar_admin(chat, uid):
               [[("⬅️ Menu Utama", "menu")]]); return
     r = dompet.ringkasan_admin(db())
     tertahan = katalog.daftar_tertahan()
+    stok = _stok_supplier_admin()
+    stok_teks = ("tidak terjangkau" if not stok["terjangkau"] or
+                 stok["saldo"] is None else
+                 f"{_rp(stok['saldo'])} kredit ({stok['level']})")
+    stok_warn = ("\n⚠️ " + stok["peringatan"]) if stok["peringatan"] else ""
     kirim(chat, "🛠 ADMIN PIN MEDIA AI\n————————————\n"
                 f"👥 User: {_rp(r['total_user'])} • 💰 Kredit beredar: {_rp(r['total_kredit'])}\n"
                 f"🪙 Poin beredar: {_rp(r['total_poin'])}\n"
                 f"🧾 Order: {r['order_per_status']}\n"
                 f"💸 Pencairan menunggu: {r['cair_menunggu']} (Rp{_rp(r['cair_total_rp'])})\n"
                 f"🏷 Harga tertahan (>20%): {len(tertahan)}\n"
+                f"📦 Stok supplier: {stok_teks} • pakai 7 hari: "
+                f"{_rp(stok['pemakaian_7_hari'])} kredit{stok_warn}\n"
                 f"⚡ QRIS: {'AKTIF' if pembayaran.aktif() else 'nonaktif'} "
                 f"({pembayaran.status_admin(db())['provider'] or '-'} "
                 f"{pembayaran.status_admin(db())['mode']}; menunggu "
@@ -527,6 +534,37 @@ def mcp(name, args):
     try: return json.loads(txt)
     except Exception: return {"raw": txt}
 
+_STOK_CACHE = {"ts": 0, "saldo": None}
+def _saldo_stok_supplier(sumber="", paksa=False):
+    """Saldo stok supplier internal. KHUSUS admin/cek sebelum generate;
+    tidak pernah dikirim ke user. Snapshot dicatat untuk riwayat
+    pemakaian admin. Cache 60 detik agar panel admin tidak menghajar
+    supplier; paksa=True untuk tombol Cek Ulang."""
+    kini = time.time()
+    if not paksa and _STOK_CACHE["saldo"] is not None and \
+            kini - _STOK_CACHE["ts"] < 60:
+        return _STOK_CACHE["saldo"]
+    if not MULLER_KEY:
+        raise RuntimeError("kunci supplier belum terisi")
+    stok = int(mcp("cek_saldo", {}).get("balance", 0))
+    _STOK_CACHE.update(ts=kini, saldo=stok)
+    try:
+        stok_supplier.catat(db(), stok, sumber or "cek")
+    except Exception:
+        pass
+    return stok
+def _stok_supplier_admin(paksa=False):
+    """Ringkasan stok untuk panel admin saja (saldo, peringatan
+    rendah/kritis, riwayat pemakaian). Supplier tak terjangkau ->
+    tampilkan snapshot terakhir dengan tanda tidak terjangkau."""
+    try:
+        saldo = _saldo_stok_supplier("panel-admin", paksa=paksa)
+        return stok_supplier.ringkasan(
+            db(), saldo=saldo, diperiksa=int(_STOK_CACHE["ts"]),
+            terjangkau=True)
+    except Exception:
+        return stok_supplier.ringkasan(db(), terjangkau=False)
+
 TERAKHIR = {}
 def tombol_lagi():
     return {"inline_keyboard":[[{"text":"🔁 Buat Lagi (setting sama)","callback_data":"buat_lagi"},{"text":"✏️ Ubah Prompt","callback_data":"ubah_prompt"}]]}
@@ -536,7 +574,7 @@ def generate(chat, uid, cbkey, prompt):
     if saldo(uid) < harga:
         kirim(chat, f"💰 Saldo kamu {saldo(uid):,} kredit, butuh {harga:,} kredit. Top up dulu ya.".replace(",","."), [[("⚡ Top Up","topup")],[("⬅️ Menu Utama","menu")]]); return
     try:
-        stok = mcp("cek_saldo", {}).get("balance", 0)
+        stok = _saldo_stok_supplier("generate")
     except Exception:
         stok = 0
     if stok < harga:
@@ -740,7 +778,7 @@ def _contoh_simpan(d):
     with open(CONTOH_FILE,"w") as f: json.dump(d,f)
 def generate_contoh_asli(chat):
     total = sum(MODELS[k][2] for _,k,_ in CONTOH_ASLI)
-    try: stok = mcp("cek_saldo", {}).get("balance", 0)
+    try: stok = _saldo_stok_supplier("generate")
     except Exception: stok = 0
     if stok < total:
         kirim(chat, f"⚠️ Contoh asli batal: stok supplier internal {stok:,} kredit, butuh ±{total:,} kredit (batas atas harga jual). Top-up stok dulu, tidak ada kredit terpotong.".replace(",","."), [[("⬅️ Menu Utama","menu")]]); return
@@ -2486,7 +2524,7 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
         return 402, {"error": f"Saldo {saldo(uid):,} kredit; butuh {total:,} kredit. Top up dulu ya.".replace(",", "."),
                      "saldo": saldo(uid), "harga": total}
     try:
-        stok = mcp("cek_saldo", {}).get("balance", 0)
+        stok = _saldo_stok_supplier("generate")
     except Exception:
         return 503, {"error": "Server generate tidak terjangkau. Kredit tidak dipotong."}
     if biaya_supplier and stok < biaya_supplier * jumlah:
@@ -3099,7 +3137,7 @@ def motion_setujui_render(uid, data):
         return 503, {"error": "Server Motion Grafis belum tersambung. "
                               "Kredit tidak dipotong."}
     try:
-        stok = mcp("cek_saldo", {}).get("balance", 0)
+        stok = _saldo_stok_supplier("generate")
     except Exception:
         return 503, {"error": "Server render tidak terjangkau. Kredit tidak dipotong."}
     if baris[12] and stok < int(baris[12]):
@@ -3696,7 +3734,7 @@ def _buat_tiket_support(uid, data):
     hasil = dict(hasil)
     hasil["support"] = jira_support.status_publik()
     return kode_http, hasil
-def _data_admin_web():
+def _data_admin_web(paksa_stok=False):
     r = dompet.ringkasan_admin(db())
     c = _web_db(db())
     pembayaran.migrasi(c)
@@ -3734,6 +3772,7 @@ def _data_admin_web():
     r["admin_config"] = {"configured": bool(ADMIN_EMAILS or ADMIN_IDS),
                          "email_count": len(ADMIN_EMAILS),
                          "id_count": len(ADMIN_IDS)}
+    r["stok_supplier"] = _stok_supplier_admin(paksa=paksa_stok)
     r["jira"] = jira_support.status_admin()
     r["tiket_support_ringkasan"] = jira_support.ringkasan(c)
     r["tiket_support"] = jira_support.daftar_tiket_admin(c, batas=50)
@@ -5030,7 +5069,8 @@ class Handler(BaseHTTPRequestHandler):
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."})
             elif not _is_admin_web(uid): self._json(403, {"error": "Khusus admin."})
-            else: self._json(200, _data_admin_web())
+            else: self._json(200, _data_admin_web(
+                paksa_stok=parse_qs(u.query).get("stok") == ["1"]))
         elif u.path == "/api/web/support-tickets":
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."})
