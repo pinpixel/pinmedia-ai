@@ -2122,6 +2122,14 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
   border:1px solid rgba(245,239,228,.35);background:rgba(12,10,8,.55);color:#f5efe4;cursor:pointer;font-size:.85rem}
 @media(max-width:430px){.btn-studio{padding:10px 13px}.brand small{display:none}}
 @media(prefers-reduced-motion:reduce){.hero-img,.hero-glow,.hero-particle{animation:none}}
+
+/* Ikon mewah senada: garis tipis emas lembut di hitam hangat */
+.pm-ic{width:19px;height:19px;flex:none;color:var(--gold);vertical-align:-4px}
+.nav-sheet a .pm-ic,.nav-sheet button .pm-ic{width:20px;height:20px}
+.chip .pm-ic{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
+.chip.aktif .pm-ic{color:#8a6d33}
+.pm-ic.gelap{color:#221a08}
+.hero-pause .pm-ic{width:16px;height:16px;color:#f3ecdd;vertical-align:middle}
 </style>
 </head>
 <body class="__PM_AUTH_CLASS__">
@@ -2152,45 +2160,45 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
     </div>
     <div class="grup-tamu">
       <h5>MENU</h5>
-      <a href="#cara-kerja">Cara kerja <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
-      <a href="#katalog">Katalog model <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
-      <a href="#harga">Harga &amp; paket <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
-      <a href="#poin-landing">Poin &amp; referral <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
-      <a href="#faq">FAQ <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
-      <a href="#studio-web" data-open-auth="masuk" style="justify-content:center;background:var(--gold);color:#221a08;border-radius:12px;margin-top:14px">▦ Masuk dashboard</a>
-      <a class="auth-tamu" href="#studio-web" data-open-auth="masuk">🔑 Masuk</a>
-      <a class="auth-tamu" href="#studio-web" data-open-auth="daftar">📝 Daftar gratis</a>
+      <a href="#cara-kerja"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 3.5 12.6 8.4 17.5 10l-4.9 1.6L11 16.5 9.4 11.6 4.5 10l4.9-1.6z"/><path d="M18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg> Cara kerja <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
+      <a href="#katalog"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="9" width="16" height="11" rx="3"/><path d="M12 9V5"/><circle cx="12" cy="3.8" r="1.2"/><circle cx="9" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1" fill="currentColor" stroke="none"/><path d="M2.5 13v3M21.5 13v3"/></svg> Katalog model <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
+      <a href="#harga"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.1" fill="currentColor" stroke="none"/></svg> Harga &amp; paket <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
+      <a href="#poin-landing"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg> Poin &amp; referral <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
+      <a href="#faq"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2A2.6 2.6 0 1 1 12 12.4V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor" stroke="none"/></svg> FAQ <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
+      <a href="#studio-web" data-open-auth="masuk" style="justify-content:center;background:var(--gold);color:#221a08;border-radius:12px;margin-top:14px"><svg class="pm-ic gelap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg> Masuk dashboard</a>
+      <a class="auth-tamu" href="#studio-web" data-open-auth="masuk"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.8-8.8M16 7l3 3M13.5 9.5 16 12"/></svg> Masuk</a>
+      <a class="auth-tamu" href="#studio-web" data-open-auth="daftar"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg> Daftar gratis</a>
     </div>
     <div class="grup-masuk">
       <a href="#/profil" data-panel-link style="text-decoration:none;color:inherit"><div class="nav-profil"><span class="pm-avatar" id="navAvatar">P</span><span><b id="navProfilNama">Kreator PIN MEDIA</b><small id="navProfilEmail"></small><small id="navSaldo" style="display:block;color:#e6c887;font-weight:800"></small></span></div></a>
       <h5>WORKSPACE</h5>
-      <a href="#/dashboard" data-panel-link>🏠 Dashboard</a>
-      <a href="#/studio-kreasi" data-panel-link>🎬 Studio Kreasi</a>
-      <a href="#/studio-karakter" data-panel-link>🧑‍🎨 Studio Karakter</a>
-      <a href="#/riwayat" data-panel-link>🕐 Riwayat</a>
-      <a href="#/aset-saya" data-panel-link>🗂 Aset Saya</a>
-      <a href="#/posting-karya" data-panel-link>📤 Posting Karya</a>
-      <a href="#/auto-post" data-panel-link>🔁 Auto Post</a>
-      <a href="#/ai-editing" data-panel-link>✂️ AI Editing</a>
-      <a href="#/buat-prompt-ai" data-panel-link>✨ Buat Prompt AI</a>
-      <a href="#/video-faceless" data-panel-link>🎭 Video Faceless</a>
-      <a href="#/remake-video" data-panel-link>♻️ Remake Video</a>
-      <a href="#/motion-grafis" data-panel-link>🕺 Motion Grafis</a>
-      <a href="#/gudang-prompt" data-panel-link>📚 Gudang Prompt</a>
-      <a href="#/galeri-kreator" data-panel-link>🌟 Galeri Kreator</a>
+      <a href="#/dashboard" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Dashboard</a>
+      <a href="#/studio-kreasi" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-1.6 5H5.6z"/><path d="M8.5 5 10.4 10M13.5 5l1.9 5"/><rect x="3" y="10" width="18" height="10" rx="2"/></svg> Studio Kreasi</a>
+      <a href="#/studio-karakter" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5 1.1 0 2.1.3 3 1"/><path d="m14.5 13.5 5-5 2 2-5 5-2.6.6z"/></svg> Studio Karakter</a>
+      <a href="#/riwayat" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg> Riwayat</a>
+      <a href="#/aset-saya" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 19V6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Aset Saya</a>
+      <a href="#/posting-karya" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V4"/><path d="m6.5 9.5 5.5-5.5 5.5 5.5"/><path d="M4 20h16"/></svg> Posting Karya</a>
+      <a href="#/auto-post" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m17 3 3 3-3 3"/><path d="M20 6H8a4 4 0 0 0-4 4v1"/><path d="m7 21-3-3 3-3"/><path d="M4 18h12a4 4 0 0 0 4-4v-1"/></svg> Auto Post</a>
+      <a href="#/ai-editing" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.2 7.6 20 19M8.2 16.4 20 5"/></svg> AI Editing</a>
+      <a href="#/buat-prompt-ai" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 3.5 12.6 8.4 17.5 10l-4.9 1.6L11 16.5 9.4 11.6 4.5 10l4.9-1.6z"/><path d="M18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg> Buat Prompt AI</a>
+      <a href="#/video-faceless" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16v6c0 5-3.6 8.5-8 8.5S4 16 4 11z"/><circle cx="8.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><path d="M9.5 15.5c.8.7 4.2.7 5 0"/></svg> Video Faceless</a>
+      <a href="#/remake-video" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></svg> Remake Video</a>
+      <a href="#/motion-grafis" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9c3-5 6 5 9 0s6 5 9 0"/><path d="M3 16c3-5 6 5 9 0s6 5 9 0"/></svg> Motion Grafis</a>
+      <a href="#/gudang-prompt" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 4a2 2 0 0 1 2-2h13v18H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 1 2-2h13"/></svg> Gudang Prompt</a>
+      <a href="#/galeri-kreator" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg> Galeri Kreator</a>
       <h5>AKUN</h5>
-      <a href="#/profil" data-panel-link>👤 Profil Saya</a>
-      <a href="#/kreator-afiliasi" data-panel-link>🪙 Kreator &amp; Afiliasi</a>
-      <a href="#/top-up-langganan" data-panel-link>⚡ Top up &amp; Langganan</a>
-      <a href="#/daftar-harga-model" data-panel-link>🏷 Daftar Harga Model</a>
-      <a href="#/video-downloader" data-panel-link>⬇️ Video Downloader</a>
-      <a href="#/integrasi-kalodata" data-panel-link>🛒 Integrasi Kalodata</a>
-      <a href="#/developer-api" data-panel-link>🔌 Developer API</a>
+      <a href="#/profil" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg> Profil Saya</a>
+      <a href="#/kreator-afiliasi" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg> Kreator &amp; Afiliasi</a>
+      <a href="#/top-up-langganan" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 2.5 4.5 13.5H11L9.5 21.5 19 10h-6.5z"/></svg> Top up &amp; Langganan</a>
+      <a href="#/daftar-harga-model" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.1" fill="currentColor" stroke="none"/></svg> Daftar Harga Model</a>
+      <a href="#/video-downloader" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 21h16"/></svg> Video Downloader</a>
+      <a href="#/integrasi-kalodata" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h8.9a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg> Integrasi Kalodata</a>
+      <a href="#/developer-api" data-panel-link><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 6-5 6 5 6M16 6l5 6-5 6"/></svg> Developer API</a>
       <h5>HALAMAN UTAMA</h5>
-      <a href="#beranda">🏡 Beranda</a>
-      <a href="#katalog">🤖 Model AI</a>
-      <a href="#harga">💳 Harga</a>
-      <button class="auth-masuk" type="button" data-logout>🚪 Log out</button>
+      <a href="#beranda"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Beranda</a>
+      <a href="#katalog"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="9" width="16" height="11" rx="3"/><path d="M12 9V5"/><circle cx="12" cy="3.8" r="1.2"/><circle cx="9" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1" fill="currentColor" stroke="none"/><path d="M2.5 13v3M21.5 13v3"/></svg> Model AI</a>
+      <a href="#harga"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg> Harga</a>
+      <button class="auth-masuk" type="button" data-logout><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg> Log out</button>
     </div>
   </nav>
 
@@ -2212,9 +2220,9 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
 
       <div class="hero-prompt">
         <div class="chips" role="group" aria-label="Jenis konten">
-          <button type="button" class="chip aktif" data-placeholder="Jelaskan video yang mau dibuat… misalnya: drone melintasi Jakarta saat golden hour">🎬 Video</button>
-          <button type="button" class="chip" data-placeholder="Jelaskan gambar yang mau dibuat… misalnya: poster promosi es kopi susu di meja kayu">🖼 Gambar</button>
-          <button type="button" class="chip" data-placeholder="Jelaskan musik yang mau dibuat… misalnya: jingle pop ceria untuk brand kopi">🎵 Musik</button>
+          <button type="button" class="chip aktif" data-placeholder="Jelaskan video yang mau dibuat… misalnya: drone melintasi Jakarta saat golden hour"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-1.6 5H5.6z"/><path d="M8.5 5 10.4 10M13.5 5l1.9 5"/><rect x="3" y="10" width="18" height="10" rx="2"/></svg> Video</button>
+          <button type="button" class="chip" data-placeholder="Jelaskan gambar yang mau dibuat… misalnya: poster promosi es kopi susu di meja kayu"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 3 3 4-4 4 4"/></svg> Gambar</button>
+          <button type="button" class="chip" data-placeholder="Jelaskan musik yang mau dibuat… misalnya: jingle pop ceria untuk brand kopi"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg> Musik</button>
         </div>
         <textarea id="contohPrompt" rows="2" aria-label="Tulis prompt untuk dicoba di studio" placeholder="Jelaskan video yang mau dibuat… misalnya: drone melintasi Jakarta saat golden hour"></textarea>
         <a class="btn-mulai" id="mulaiBuat" href="#studio-web" data-open-auth="daftar">Mulai Buat</a>
@@ -2225,7 +2233,7 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
         <li>Kredit aktif 180 hari</li>
         <li>Kredit kembali jika gagal karena sistem</li>
       </ul>
-      <button class="hero-pause" id="heroPause" type="button" aria-label="Jeda animasi latar" aria-pressed="false">❚❚</button>
+      <button class="hero-pause" id="heroPause" type="button" aria-label="Jeda animasi latar" aria-pressed="false"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14"/></svg></button>
     </div>
 
     <section id="cara-kerja" aria-label="Cara kerja">
@@ -2337,7 +2345,7 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
     <section id="poin-landing" aria-label="Poin dan referral">
       <div class="card" style="padding:28px">
         <div class="sec-head" style="text-align:left;margin:0 0 18px">
-          <h2>🪙 Kredit buat generate, poin buat cuan</h2>
+          <h2><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg> Kredit buat generate, poin buat cuan</h2>
           <p>Dua saldo dengan fungsi jelas: kredit khusus membayar generate, sedangkan poin kamu kumpulkan dari referral (10% dari pembelian teman) dan dari setiap karya yang berhasil dibuat. 1 poin = Rp1 — tukar jadi kredit 1:1 atau cairkan ke rupiah mulai Rp50.000.</p>
         </div>
         <a class="btn btn-gold" href="#/kreator-afiliasi" data-open-auth="daftar">Buka halaman poin →</a>
@@ -2433,7 +2441,7 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
   var pause=document.getElementById('heroPause'),hero=document.getElementById('beranda');
   if(pause&&hero){pause.addEventListener('click',function(){
     var jeda=hero.classList.toggle('jeda');
-    pause.textContent=jeda?'▶':'❚❚';
+    pause.innerHTML=jeda?'<svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 4.5v15l13-7.5z"/></svg>':'<svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14"/></svg>';
     pause.setAttribute('aria-pressed',jeda?'true':'false');
     pause.setAttribute('aria-label',jeda?'Putar animasi latar':'Jeda animasi latar');});}
   var mulai=document.getElementById('mulaiBuat');
