@@ -22,43 +22,43 @@ terpisah lewat pengalih Pengguna/Admin (khusus admin).
 WEB_PANEL = """
 <section id="studio-web" class="pm-wrap __PM_AUTH_CLASS__">
 <style>
-.pm-wrap{max-width:1180px;margin:48px auto;padding:0;border:1px solid rgba(216,179,106,.45);border-radius:24px;overflow:hidden;background:#12100c;color:#f5efe4;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-shadow:0 24px 60px rgba(0,0,0,.45)}
-.pm-top{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid rgba(216,179,106,.25);background:#17130e;flex-wrap:wrap}
-.pm-logo{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#f0d9a8,#d8b36a 45%,#b98a3e);color:#241a08;font-family:Fraunces,Georgia,serif;font-weight:800;font-size:1.25rem}
-.pm-brand{line-height:1.15}.pm-brand b{font-family:Fraunces,Georgia,serif;font-size:1.08rem;letter-spacing:.02em}
-.pm-brand small{display:block;margin-top:3px;font-family:monospace;font-size:.62rem;font-weight:700;letter-spacing:.24em;color:#e8d5ae}
+.pm-wrap{width:100vw;margin:0 calc(50% - 50vw);padding:0;background:#0c0a08;color:#f3ecdd;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.pm-top{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #2c2619;background:rgba(12,10,8,.88);backdrop-filter:blur(10px);flex-wrap:wrap;position:sticky;top:0;z-index:30}
+.pm-logo{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid #2c2619;background:#201b13;color:#c9a45c;font-family:Fraunces,Georgia,serif;font-size:13px}
+.pm-brand{line-height:1.15}.pm-brand b{font-family:Fraunces,Georgia,serif;font-size:1.13rem;letter-spacing:.02em}
+.pm-brand small{display:block;margin-top:2px;font-size:.75rem;color:#a89e8a}
 .pm-saldo{margin-left:auto;font-family:monospace;text-align:right;font-size:.92rem}
-.pm-saldo b{color:#e6c887}
+.pm-saldo b{color:#c9a45c}
 .pm-layout{display:flex;align-items:stretch}
-.pm-side{flex:0 0 238px;padding:18px 14px;border-right:1px solid rgba(216,179,106,.2);background:#15110c;display:flex;flex-direction:column;gap:4px;max-height:820px;overflow-y:auto}
-.pm-side h5{font-family:monospace;font-size:.66rem;letter-spacing:.26em;color:#9a8b72;margin:14px 6px 6px}
+.pm-side{flex:0 0 264px;padding:16px 12px;border-right:1px solid #2c2619;background:#0c0a08;display:flex;flex-direction:column;gap:2px;max-height:calc(100dvh - 65px);overflow-y:auto;position:sticky;top:65px}
+.pm-side h5{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#a89e8a;margin:20px 8px 6px}
 .pm-side h5:first-child{margin-top:0}
-.pm-menu{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:10px 12px;border-radius:11px;border:1px solid transparent;background:transparent;color:#e9dfca;cursor:pointer;font:inherit;font-size:.94rem}
-.pm-menu:hover{background:rgba(216,179,106,.12)}
-.pm-menu.aktif{background:linear-gradient(120deg,#e6c887,#d8b36a);color:#241a08;font-weight:800}
-.pm-badge{margin-left:auto;font-size:.62rem;font-weight:800;letter-spacing:.06em;padding:3px 7px;border-radius:99px;background:rgba(216,179,106,.18);color:#e6c887;white-space:nowrap}
-.pm-menu.aktif .pm-badge{background:rgba(36,26,8,.18);color:#241a08}
-.pm-main{flex:1 1 340px;padding:22px;min-width:280px}
-.pm-main h3{font-family:Fraunces,Georgia,serif;font-size:1.45rem;margin:0 0 6px;color:#f7f1e5}
-.pm-sub{line-height:1.65;color:#cbbfa8;margin:0 0 16px}
-.pm-card{border:1px solid rgba(216,179,106,.28);border-radius:16px;padding:16px;background:#1c1710;margin-bottom:14px}
+.pm-menu{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 14px;border-radius:16px;border:0;background:transparent;color:#f3ecdd;cursor:pointer;font:inherit;font-size:.9rem;font-weight:600}
+.pm-menu:hover{background:#16130e}
+.pm-menu.aktif{background:#201b13;color:#f3ecdd;font-weight:700;box-shadow:inset 0 0 0 1px #2c2619}
+.pm-badge{margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;border:1px solid #c9a45c;color:#c9a45c;white-space:nowrap}
+.pm-menu.aktif .pm-badge{background:rgba(36,26,8,.18);color:#221a08}
+.pm-main{flex:1 1 340px;padding:24px 16px 96px;min-width:280px;max-width:1024px;margin-inline:auto;width:100%;box-sizing:border-box}
+.pm-main h3{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:1.5rem;margin:0 0 6px;color:#f3ecdd}.pm-main h4{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:1.13rem}
+.pm-sub{line-height:1.65;color:#a89e8a;margin:0 0 16px}
+.pm-card{border:1px solid #2c2619;border-radius:20px;padding:20px;background:#16130e;margin-bottom:14px}
 .pm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
-.pm-model{text-align:left;padding:13px;border-radius:13px;cursor:pointer;background:#1c1710;color:#f5efe4;border:2px solid rgba(216,179,106,.3);font:inherit}
-.pm-model.pilih{border-color:#d8b36a;background:rgba(216,179,106,.1)}
-.pm-input{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;background:#1c1710;color:#fff;border:1px solid rgba(216,179,106,.5);font:inherit}
-.pm-btn{padding:13px 20px;border-radius:11px;border:0;background:linear-gradient(120deg,#e6c887,#d8b36a);color:#241a08;font-weight:800;cursor:pointer;font:inherit}
+.pm-model{text-align:left;padding:13px;border-radius:13px;cursor:pointer;background:#16130e;color:#f3ecdd;border:2px solid #2c2619;font:inherit}
+.pm-model.pilih{border-color:#c9a45c;background:rgba(201,164,92,.10)}
+.pm-input{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;background:#16130e;color:#fff;border:1px solid rgba(216,179,106,.5);font:inherit}
+.pm-btn{padding:13px 24px;border-radius:16px;border:0;background:#c9a45c;color:#221a08;font-weight:800;cursor:pointer;font:inherit}
 .pm-btn:disabled{opacity:.55;cursor:wait}
-.pm-btn2{padding:12px 18px;border-radius:11px;border:1px solid rgba(216,179,106,.55);background:transparent;color:#f5efe4;font-weight:800;cursor:pointer;font:inherit}
+.pm-btn2{padding:12px 18px;border-radius:16px;border:1px solid #2c2619;background:#16130e;color:#f3ecdd;font-weight:700;cursor:pointer;font:inherit}
 .pm-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
-.pm-link{color:#e6c887;font-weight:700}
-.pm-baris{border-bottom:1px solid rgba(216,179,106,.18);padding:10px 0;margin:0;line-height:1.6}
+.pm-link{color:#c9a45c;font-weight:700}
+.pm-baris{border-bottom:1px solid rgba(201,164,92,.14);padding:10px 0;margin:0;line-height:1.6}
 .pm-segera{text-align:center;padding:34px 18px}
 .pm-segera .pm-ikon{font-size:2.2rem}
-.pm-hasil{border:1px dashed rgba(216,179,106,.45);border-radius:14px;padding:18px;text-align:center;min-height:90px;display:flex;align-items:center;justify-content:center}
-.pm-angka{font-family:Fraunces,Georgia,serif;font-size:1.7rem;color:#e6c887}
-.pm-avatar{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#f0d9a8,#d8b36a);color:#241a08;font-weight:900;font-size:1.15rem}
+.pm-hasil{border:1px dashed #2c2619;border-radius:14px;padding:18px;text-align:center;min-height:90px;display:flex;align-items:center;justify-content:center}
+.pm-angka{font-family:Fraunces,Georgia,serif;font-size:1.7rem;color:#f3ecdd}
+.pm-avatar{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:50%;background:#c9a45c;color:#221a08;font-family:Fraunces,Georgia,serif;font-size:.9rem}
 .pm-profil-card{display:flex;gap:12px;align-items:center}
-.pm-profil-card b{display:block;font-size:1.05rem}.pm-profil-card small{color:#cbbfa8;word-break:break-all}
+.pm-profil-card b{display:block;font-size:1.05rem}.pm-profil-card small{color:#a89e8a;word-break:break-all}
 .pm-ikon-brand{width:30px;height:30px;object-fit:contain;border-radius:8px;background:#fff;padding:3px;box-sizing:border-box;vertical-align:middle;margin-right:8px}
 .pm-bottom{display:none}
 /* Gerbang login: sebelum masuk tidak ada saldo/profil/dashboard/bottom bar.
@@ -72,27 +72,27 @@ WEB_PANEL = """
 .pm-sub-masuk{display:none}
 .pm-wrap.pm-masuk .pm-sub-masuk{display:block}
 .pm-wrap.pm-masuk .pm-sub-tamu{display:none}
-@media(max-width:760px){.pm-wrap{margin:24px 0 84px;border-radius:18px}.pm-top{padding:14px}.pm-saldo{font-size:.82rem}.pm-layout{flex-direction:column}.pm-side{display:none;flex:none;max-height:none;border-right:0;border-bottom:1px solid rgba(216,179,106,.2)}.pm-side.buka{display:flex}.pm-main{padding:18px 14px 28px;min-width:0}.pm-grid{grid-template-columns:1fr 1fr}.pm-wrap.pm-masuk:not(.pm-admin) .pm-bottom{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:80;gap:4px;padding:8px;border-radius:18px;background:rgba(23,19,14,.96);border:1px solid rgba(216,179,106,.4);box-shadow:0 18px 44px rgba(0,0,0,.55)}.pm-bottom button{flex:1;border:0;background:transparent;color:#e9dfca;font:inherit;font-size:.72rem;font-weight:800;padding:8px 2px;border-radius:12px;cursor:pointer}.pm-bottom button.aktif{background:linear-gradient(120deg,#e6c887,#d8b36a);color:#241a08}.pm-bottom span{display:block;font-size:1.15rem;margin-bottom:2px}}
+@media(max-width:760px){.pm-wrap{margin:24px 0 84px;border-radius:18px}.pm-top{padding:14px}.pm-saldo{font-size:.82rem}.pm-layout{flex-direction:column}.pm-side{display:none;flex:none;max-height:none;border-right:0;border-bottom:1px solid #2c2619}.pm-side.buka{display:flex}.pm-main{padding:18px 14px 28px;min-width:0}.pm-grid{grid-template-columns:1fr 1fr}.pm-wrap.pm-masuk:not(.pm-admin) .pm-bottom{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:80;gap:2px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:rgba(12,10,8,.94);border-top:1px solid #2c2619;backdrop-filter:blur(10px)}.pm-bottom button{flex:1;border:0;background:transparent;color:#a89e8a;font:inherit;font-size:.68rem;font-weight:700;padding:6px 1px;border-radius:12px;cursor:pointer}.pm-bottom button.aktif{background:#c9a45c;color:#221a08}.pm-bottom span{display:block;font-size:1.15rem;margin-bottom:2px}}
 
-.pm-mode{display:none;gap:4px;background:rgba(216,179,106,.12);border:1px solid rgba(216,179,106,.35);border-radius:999px;padding:4px}
-.pm-mode button{border:0;background:transparent;color:#e9dfca;font:inherit;font-weight:800;padding:8px 16px;border-radius:999px;cursor:pointer}
-.pm-mode button.aktif{background:linear-gradient(120deg,#e6c887,#d8b36a);color:#241a08}
+.pm-mode{display:none;gap:0;background:#16130e;border:1px solid #2c2619;border-radius:999px;padding:4px}
+.pm-mode button{border:0;background:transparent;color:#f3ecdd;font:inherit;font-weight:800;padding:8px 16px;border-radius:999px;cursor:pointer}
+.pm-mode button.aktif{background:#c9a45c;color:#221a08}
 .pm-auth{max-width:430px;margin:0 auto;padding:28px 22px}
 .pm-auth h3{font-family:Fraunces,Georgia,serif;font-size:1.5rem;margin:0 0 6px}
 .pm-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;padding:14px 20px;border-radius:12px;border:1px solid rgba(245,239,228,.55);background:#fff;color:#1f1f1f;font-weight:800;text-decoration:none}
 .pm-google .g{font-weight:900;font-size:1.15rem}
 .pm-google svg{flex:none;display:block}
-.pm-divider{display:flex;align-items:center;gap:12px;color:#9a8b72;margin:18px 0;font-size:.85rem}
-.pm-divider::before,.pm-divider::after{content:"";flex:1;border-top:1px solid rgba(216,179,106,.25)}
+.pm-divider{display:flex;align-items:center;gap:12px;color:#a89e8a;margin:18px 0;font-size:.85rem}
+.pm-divider::before,.pm-divider::after{content:"";flex:1;border-top:1px solid #2c2619}
 .pm-tabs{display:flex;gap:8px;margin:14px 0}
 .pm-tabs button{flex:1}
-.pm-profil{margin-top:auto;padding:14px 10px 4px;border-top:1px solid rgba(216,179,106,.2);color:#cbbfa8;font-size:.9rem;line-height:1.5}
-.pm-profil b{color:#f5efe4}
+.pm-profil{margin-top:auto;padding:14px 8px 6px;border-top:1px solid #2c2619;color:#a89e8a;font-size:.9rem;line-height:1.5;display:flex;gap:12px;align-items:center}
+.pm-profil b{color:#f3ecdd}
 @media(max-width:760px){.pm-profil{display:block}.pm-mode{order:3}}
 </style>
 <div class="pm-top">
-<span class="pm-logo">P</span>
-<span class="pm-brand"><b>PIN MEDIA <span style="color:#d8b36a">AI</span></b><small class="pm-sub-tamu">STUDIO AI</small><small class="pm-sub-masuk">DASHBOARD STUDIO</small></span>
+<span class="pm-logo">PM</span>
+<span class="pm-brand"><b>PIN MEDIA</b><small class="pm-sub-tamu">Studio AI</small><small class="pm-sub-masuk">Studio AI · dashboard</small></span>
 <span class="pm-mode" id="pmModeSwitch" role="group" aria-label="Mode tampilan">
 <button type="button" id="pmModeUser" class="aktif">Pengguna</button>
 <button type="button" id="pmModeAdmin">Admin</button></span>
@@ -101,7 +101,7 @@ WEB_PANEL = """
 
 <div id="pmLogin">
 <div class="pm-auth">
-<p style="font-family:monospace;font-size:.66rem;letter-spacing:.26em;color:#e8d5ae;margin:0 0 8px">MASUK ATAU DAFTAR</p>
+<p style="font-family:monospace;font-size:.66rem;letter-spacing:.26em;color:#c9a45c;margin:0 0 8px">MASUK ATAU DAFTAR</p>
 <h3>Selamat datang di studio.</h3>
 <p class="pm-sub">Masuk pakai akun Google, atau kode OTP yang dikirim ke email kamu. Akun baru otomatis dibuat saat pertama masuk.</p>
 <a id="pmGoogle" class="pm-google" href="/auth/google" style="display:__PM_GOOGLE_DISPLAY__"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg> Lanjutkan dengan Google</a>
@@ -137,47 +137,66 @@ WEB_PANEL = """
 <div id="pmStudio">
 <div class="pm-layout">
 <nav class="pm-side" aria-label="Menu dashboard">
-<h5>WORKSPACE</h5>
+<div style="display:flex;align-items:center;gap:12px;padding:4px 8px 14px"><span class="pm-logo">PM</span><span><b style="font-family:Fraunces,Georgia,serif;font-size:1.13rem;letter-spacing:.02em">PIN MEDIA</b><small style="display:block;color:#a89e8a;font-size:.75rem">Studio AI · dashboard</small></span></div>
+<div class="pm-card" style="background:#201b13;margin:0 0 6px">
+<p style="margin:0;font-size:.75rem;color:#a89e8a">🪙 Saldo kredit</p>
+<p style="margin:4px 0 0;font-family:Fraunces,Georgia,serif;font-size:1.5rem"><span id="pmSideKredit">-</span> <small style="font-family:inherit;font-size:.9rem;color:#a89e8a">kredit</small></p>
+<p style="margin:2px 0 0;font-size:.75rem;color:#a89e8a"><span id="pmSidePoin">-</span> poin</p>
+<button class="pm-btn" data-goto="topup" style="width:100%;margin-top:12px;padding:9px 16px;border-radius:999px;font-size:.9rem">+ Top up kredit</button>
+</div>
+<h5>Workspace</h5>
 <button class="pm-menu aktif" data-view="dashboard">🏠 Dashboard</button>
 <button class="pm-menu" data-view="studio">🎬 Studio Kreasi</button>
-<button class="pm-menu" data-view="karakter">🧑‍🎨 Studio Karakter <span class="pm-badge">BARU</span></button>
+<button class="pm-menu" data-view="karakter">🧑‍🎨 Studio Karakter <span class="pm-badge">Baru</span></button>
 <button class="pm-menu" data-view="riwayat">🕐 Riwayat</button>
 <button class="pm-menu" data-view="aset">🗂 Aset Saya</button>
-<button class="pm-menu" data-view="posting">📤 Posting Karya <span class="pm-badge">SEGERA</span></button>
-<button class="pm-menu" data-view="autopost">🔁 Auto Post <span class="pm-badge">SEGERA</span></button>
-<button class="pm-menu" data-view="editing">✂️ AI Editing <span class="pm-badge">SEGERA</span></button>
+<button class="pm-menu" data-view="posting">📤 Posting Karya <span class="pm-badge">Segera</span></button>
+<button class="pm-menu" data-view="autopost">🔁 Auto Post <span class="pm-badge">Segera</span></button>
+<button class="pm-menu" data-view="editing">✂️ AI Editing <span class="pm-badge">Segera</span></button>
 <button class="pm-menu" data-view="prompt">✨ Buat Prompt AI</button>
 <button class="pm-menu" data-view="faceless">🎭 Video Faceless</button>
-<button class="pm-menu" data-view="remake">♻️ Remake Video <span class="pm-badge">SEGERA</span></button>
-<button class="pm-menu" data-view="motion">🕺 Motion Grafis <span class="pm-badge">SEGERA</span></button>
+<button class="pm-menu" data-view="remake">♻️ Remake Video <span class="pm-badge">Segera</span></button>
+<button class="pm-menu" data-view="motion">🕺 Motion Grafis <span class="pm-badge">Segera</span></button>
 <button class="pm-menu" data-view="gudang">📚 Gudang Prompt</button>
-<button class="pm-menu" data-view="galeri">🌟 Galeri Kreator <span class="pm-badge">SEGERA</span></button>
-<h5>AKUN</h5>
+<button class="pm-menu" data-view="galeri">🌟 Galeri Kreator <span class="pm-badge">Segera</span></button>
+<h5>Akun</h5>
 <button class="pm-menu" data-view="afiliasi">🪙 Kreator &amp; Afiliasi</button>
 <button class="pm-menu" data-view="topup">⚡ Top up &amp; Langganan</button>
 <button class="pm-menu" data-view="harga">🏷 Daftar Harga Model</button>
-<button class="pm-menu" data-view="downloader">⬇️ Video Downloader <span class="pm-badge">SEGERA</span></button>
-<button class="pm-menu" data-view="kalodata">🛒 Integrasi Kalodata <span class="pm-badge">SEGERA</span></button>
-<button class="pm-menu" data-view="devapi">🔌 Developer API <span class="pm-badge">SEGERA</span></button>
-<div class="pm-profil"><b id="pmProfilNama">Kreator PIN MEDIA</b><br><span id="pmProfilEmail"></span></div>
+<button class="pm-menu" data-view="downloader">⬇️ Video Downloader <span class="pm-badge">Segera</span></button>
+<button class="pm-menu" data-view="kalodata">🛒 Integrasi Kalodata <span class="pm-badge">Segera</span></button>
+<button class="pm-menu" data-view="devapi">🔌 Developer API <span class="pm-badge">Segera</span></button>
+<div class="pm-profil"><span class="pm-avatar" id="pmSideAvatar">P</span><span style="min-width:0"><b id="pmProfilNama">Kreator PIN MEDIA</b><br><span id="pmProfilEmail" style="font-size:.75rem"></span></span></div>
+<a class="pm-menu" href="#beranda" style="text-decoration:none">← Kembali ke landing</a>
 <button class="pm-menu" id="pmKeluar">🚪 Log out</button>
 </nav>
 
 <div class="pm-main">
 <div data-panel="dashboard" data-page="dashboard" role="region" aria-label="Halaman Dashboard">
-<h3>Dashboard</h3>
-<div class="pm-card pm-profil-card"><span class="pm-avatar" id="pmDashAvatar">P</span><span><b id="pmDashNama">Kreator PIN MEDIA</b><small id="pmDashEmail">Profil akun kamu</small></span><button class="pm-btn2" data-goto="afiliasi" style="margin-left:auto">Profil &amp; Poin</button></div>
-<p class="pm-sub">Selamat datang. Kredit khusus untuk generate, poin untuk referral &amp; kreator.</p>
-<div class="pm-grid">
-<div class="pm-card"><small>Saldo kredit</small><div class="pm-angka" id="pmDashKredit">-</div><small>1 kredit = Rp1</small></div>
-<div class="pm-card"><small>Saldo poin</small><div class="pm-angka" id="pmDashPoin">-</div><small>1 poin = Rp1</small></div>
-<div class="pm-card"><small>Karya berhasil</small><div class="pm-angka" id="pmDashKarya">-</div><small>di web ini</small></div>
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between">
+<div><h3 style="font-size:1.9rem">Selamat datang kembali<span id="pmSapaNama"></span></h3>
+<p class="pm-sub" style="max-width:36em">Semua alat kreasi dan katalog model ada di sini. Kredit khusus generate, poin dari referral &amp; karya — 1 kredit = Rp1, 1 poin = Rp1.</p></div>
+<span id="pmDashBadge" style="border:1px solid #2c2619;background:#16130e;border-radius:999px;padding:6px 14px;font-size:.75rem;font-weight:600;color:#a89e8a">Katalog model · diperbarui otomatis</span>
 </div>
-<div class="pm-row">
-<button class="pm-btn" data-goto="studio">🎬 Mulai Generate</button>
-<button class="pm-btn2" data-goto="harga">🏷 Lihat Harga Model</button>
-<button class="pm-btn2" data-goto="topup">⚡ Top Up</button></div>
-<h4>Aktivitas terakhir</h4><div id="pmDashAktivitas">Memuat...</div>
+<div class="pm-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+<div class="pm-card"><small style="color:#a89e8a;font-weight:600">🪙 Saldo kredit</small><div class="pm-angka" id="pmDashKredit">-</div><small style="color:#a89e8a">kredit · khusus generate</small><br><button class="pm-link" data-goto="topup" style="background:none;border:0;cursor:pointer;font:inherit;padding:6px 0 0">Top up kredit</button></div>
+<div class="pm-card"><small style="color:#a89e8a;font-weight:600">🪙 Saldo poin</small><div class="pm-angka" id="pmDashPoin">-</div><small style="color:#a89e8a">poin · 1 poin = Rp1</small><br><button class="pm-link" data-goto="afiliasi" style="background:none;border:0;cursor:pointer;font:inherit;padding:6px 0 0">Tukar / cairkan</button></div>
+<div class="pm-card"><small style="color:#a89e8a;font-weight:600">🖼 Total karya</small><div class="pm-angka" id="pmDashKarya">-</div><small style="color:#a89e8a">karya berhasil di web</small></div>
+<div class="pm-card"><small style="color:#a89e8a;font-weight:600">🤖 Jumlah model</small><div class="pm-angka" id="pmDashModel">-</div><small style="color:#a89e8a">model · katalog PIN MEDIA</small></div>
+</div>
+<div class="pm-card">
+<h4 style="margin:0 0 12px">✨ Buat karya baru</h4>
+<textarea id="pmCepatPrompt" class="pm-input" rows="2" placeholder="Jelaskan karya yang mau dibuat…" aria-label="Tulis prompt untuk karya baru"></textarea>
+<div class="pm-row" style="margin-bottom:0"><button class="pm-btn" id="pmCepatBuat">Buat sekarang</button><span style="color:#a89e8a;font-size:.9rem">Prompt terbawa ke Studio Kreasi, harga model terlihat sebelum generate.</span></div>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:28px"><h4 style="margin:0">📈 Model populer</h4><button class="pm-link" data-goto="harga" style="background:none;border:0;cursor:pointer;font:inherit">Semua model</button></div>
+<div class="pm-grid" id="pmDashPopuler" style="margin-top:12px"><p class="pm-sub">Memuat model…</p></div>
+<h4 style="margin:28px 0 12px">✨ Semua alat</h4>
+<div class="pm-grid"><button class="pm-model" data-goto="studio" style="text-align:left"><span style="font-size:1.2rem">🎬</span><br><b>Studio Kreasi</b><br><small style="color:#a89e8a">Generate video & gambar</small></button><button class="pm-model" data-goto="karakter" style="text-align:left"><span style="font-size:1.2rem">🧑‍🎨</span><br><b>Studio Karakter</b><br><small style="color:#a89e8a">Karakter konsisten</small></button><button class="pm-model" data-goto="prompt" style="text-align:left"><span style="font-size:1.2rem">✨</span><br><b>Buat Prompt AI</b><br><small style="color:#a89e8a">Ide jadi prompt siap</small></button><button class="pm-model" data-goto="faceless" style="text-align:left"><span style="font-size:1.2rem">🎭</span><br><b>Video Faceless</b><br><small style="color:#a89e8a">Konten tanpa wajah</small></button><button class="pm-model" data-goto="gudang" style="text-align:left"><span style="font-size:1.2rem">📚</span><br><b>Gudang Prompt</b><br><small style="color:#a89e8a">Prompt siap pakai</small></button><button class="pm-model" data-goto="riwayat" style="text-align:left"><span style="font-size:1.2rem">🕐</span><br><b>Riwayat</b><br><small style="color:#a89e8a">Semua generate kamu</small></button><button class="pm-model" data-goto="aset" style="text-align:left"><span style="font-size:1.2rem">🗂</span><br><b>Aset Saya</b><br><small style="color:#a89e8a">Hasil siap unduh</small></button><button class="pm-model" data-goto="afiliasi" style="text-align:left"><span style="font-size:1.2rem">🪙</span><br><b>Kreator & Afiliasi</b><br><small style="color:#a89e8a">Poin & referral</small></button><button class="pm-model" data-goto="topup" style="text-align:left"><span style="font-size:1.2rem">⚡</span><br><b>Top up & Langganan</b><br><small style="color:#a89e8a">Isi kredit & paket</small></button><button class="pm-model" data-goto="harga" style="text-align:left"><span style="font-size:1.2rem">🏷</span><br><b>Daftar Harga Model</b><br><small style="color:#a89e8a">Harga semua model</small></button><button class="pm-model" data-goto="galeri" style="text-align:left"><span style="font-size:1.2rem">🌟</span><br><b>Galeri Kreator</b><br><small style="color:#a89e8a">Karya kreator lain</small></button><button class="pm-model" data-goto="devapi" style="text-align:left"><span style="font-size:1.2rem">🔌</span><br><b>Developer API</b><br><small style="color:#a89e8a">API untuk developer</small></button></div>
+<div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:28px">
+<div><div style="display:flex;align-items:center;justify-content:space-between"><h4 style="margin:0">🖼 Karya terbarumu</h4><button class="pm-link" data-goto="aset" style="background:none;border:0;cursor:pointer;font:inherit">Lihat semua aset</button></div><div id="pmDashKaryaList" style="margin-top:12px">Memuat...</div></div>
+<div><div style="display:flex;align-items:center;justify-content:space-between"><h4 style="margin:0">🕐 Aktivitas terakhir</h4><button class="pm-link" data-goto="riwayat" style="background:none;border:0;cursor:pointer;font:inherit">Lihat riwayat</button></div><div id="pmDashAktivitas" style="margin-top:12px">Memuat...</div></div>
+</div>
 </div>
 
 <div data-panel="studio" data-page="studio-kreasi" role="region" aria-label="Halaman Studio Kreasi" style="display:none">
@@ -281,10 +300,11 @@ Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1
 
 </div></div></div>
 <nav class="pm-bottom" id="pmBottom" aria-label="Menu bawah dashboard">
-<button type="button" data-bottom="dashboard" class="aktif"><span>🏠</span>Beranda</button>
-<button type="button" data-bottom="studio"><span>🎬</span>Studio</button>
-<button type="button" data-bottom="harga"><span>🏷</span>Harga</button>
-<button type="button" data-bottom="afiliasi"><span>👤</span>Profil</button>
+<button type="button" data-bottom="dashboard" class="aktif"><span>▦</span>Dashboard</button>
+<button type="button" data-bottom="studio"><span>✨</span>Studio</button>
+<button type="button" data-bottom="aset"><span>🖼</span>Aset</button>
+<button type="button" data-bottom="topup"><span>👛</span>Top up</button>
+<button type="button" data-bottom="afiliasi"><span>👥</span>Referral</button>
 <button type="button" id="pmBottomMenu"><span>☰</span>Menu</button></nav>
 <div id="pmAdminConsole">
 <div class="pm-layout">
@@ -343,6 +363,7 @@ if(view==='harga')muatHarga();
 document.querySelectorAll('.pm-menu[data-view]').forEach(function(b){b.onclick=function(){buka(b.dataset.view)}});
 document.querySelectorAll('[data-goto]').forEach(function(b){b.onclick=function(){buka(b.dataset.goto)}});
 document.querySelectorAll('[data-bottom]').forEach(function(b){b.onclick=function(){buka(b.dataset.bottom);el('studio-web').scrollIntoView({behavior:'smooth'})}});
+el('pmCepatBuat').onclick=function(){el('pmPrompt').value=el('pmCepatPrompt').value;buka('studio');el('pmPrompt').focus()};
 el('pmBottomMenu').onclick=function(){var side=document.querySelector('#pmStudio .pm-side');side.classList.toggle('buka');side.scrollIntoView({behavior:'smooth',block:'start'})};
 function keStudio(prompt,jenis){
 el('pmPrompt').value=prompt;
@@ -357,16 +378,14 @@ el('studio-web').classList.add('pm-masuk');el('studio-web').classList.remove('pm
 document.body.classList.add('pm-masuk');document.body.classList.remove('pm-tamu');
 el('pmProfilNama').textContent=d.nama||'Kreator PIN MEDIA';
 el('pmProfilEmail').textContent=d.email||'';
-el('pmDashNama').textContent=d.nama||'Kreator PIN MEDIA';
-el('pmDashEmail').textContent=d.email||'Profil akun kamu';
-el('pmDashAvatar').textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();
+el('pmSapaNama').textContent=d.nama?', '+d.nama:'';
 var navN=document.getElementById('navProfilNama');if(navN)navN.textContent=d.nama||'Kreator PIN MEDIA';
 var navE=document.getElementById('navProfilEmail');if(navE)navE.textContent=d.email||'';
 var navA=document.getElementById('navAvatar');if(navA)navA.textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();
 var navS=document.getElementById('navSaldo');if(navS)navS.textContent=fmt(d.saldo)+' kredit · '+fmt(d.poin||0)+' poin';
 if(d.is_admin)el('pmModeSwitch').style.display='flex';
 try{var pp=sessionStorage.getItem('pm_prompt');if(pp){el('pmPrompt').value=pp;sessionStorage.removeItem('pm_prompt');}}catch(e){}
-el('pmSaldo').textContent=fmt(d.saldo);el('pmPoin').textContent=fmt(d.poin||0);
+el('pmSaldo').textContent=fmt(d.saldo);el('pmPoin').textContent=fmt(d.poin||0);el('pmSideKredit').textContent=fmt(d.saldo);el('pmSidePoin').textContent=fmt(d.poin||0);el('pmSideAvatar').textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();
 el('pmDashKredit').textContent=fmt(d.saldo);el('pmDashPoin').textContent=fmt(d.poin||0);
 var m=await (await fetch('/api/web/models')).json();modelsWeb=m.models;
 el('pmModels').innerHTML=m.models.map(function(x,i){return '<button data-k="'+esc(x.key)+'" data-h="'+x.harga+'" class="pmModel pm-model'+(i===0?' pilih':'')+'">'+ikonModel(x.nama)+'<b>'+esc(x.nama)+'</b><br><small>'+esc(x.jenis)+' · '+fmt(x.harga)+' kredit</small></button>'}).join('');
@@ -374,20 +393,26 @@ if(m.models.length){modelPilih=m.models[0].key;hargaPilih=m.models[0].harga;el('
 document.querySelectorAll('.pmModel').forEach(function(b){b.onclick=function(){modelPilih=b.dataset.k;hargaPilih=+b.dataset.h;
 document.querySelectorAll('.pmModel').forEach(function(x){x.classList.remove('pilih')});b.classList.add('pilih');
 el('pmBiaya').textContent='Biaya '+fmt(hargaPilih)+' kredit';};});
+el('pmDashModel').textContent=fmt(m.models.length);
+el('pmDashBadge').textContent=fmt(m.models.length)+' model · katalog PIN MEDIA';
+el('pmDashPopuler').innerHTML=m.models.slice(0,6).map(function(x){return '<div class="pm-card" style="margin:0">'+ikonModel(x.nama)+'<b>'+esc(x.nama)+'</b><br><small style="color:#a89e8a">'+esc(x.jenis)+'</small><div class="pm-angka" style="font-size:1.25rem;margin-top:8px">'+fmt(x.harga)+' <small style="font-size:.75rem;color:#a89e8a">kredit</small></div><button class="pm-btn2 pmPopulerPakai" data-k="'+esc(x.key)+'" style="margin-top:10px;padding:8px 16px">Pakai</button></div>'}).join('');
+document.querySelectorAll('.pmPopulerPakai').forEach(function(b){b.onclick=function(){var x=modelsWeb.filter(function(y){return y.key===b.dataset.k})[0];if(x){modelPilih=x.key;hargaPilih=x.harga;document.querySelectorAll('.pmModel').forEach(function(z){z.classList.toggle('pilih',z.dataset.k===x.key)});el('pmBiaya').textContent='Biaya '+fmt(hargaPilih)+' kredit';}buka('studio');el('pmPrompt').focus();}});
 ruteDariHash(true);
 }catch(e){}}
 async function ambilOrders(){var d=await (await fetch('/api/web/orders')).json();return d.orders||[]}
 function barisOrder(o){return '<p class="pm-baris">'+(o.status==='succeeded'?'✅':o.status==='failed'?'❌':'⏳')+' '+esc(o.model)+' · '+fmt(o.harga)+' kredit · '+esc(o.status)+(o.url?' · <a class="pm-link" href="'+esc(o.url)+'" target="_blank" rel="noopener">hasil</a>':'')+'</p>'}
 async function muatDashboard(){try{var orders=await ambilOrders();
 el('pmDashKarya').textContent=fmt(orders.filter(function(o){return o.status==='succeeded'}).length);
-el('pmDashAktivitas').innerHTML=orders.length?orders.slice(0,5).map(barisOrder).join(''):'Belum ada aktivitas. Mulai dari Studio Kreasi.';
+el('pmDashAktivitas').innerHTML=orders.length?orders.slice(0,5).map(barisOrder).join(''):'<p class="pm-sub">Belum ada transaksi.</p>';
+var sukses=orders.filter(function(o){return o.status==='succeeded'&&o.url});
+el('pmDashKaryaList').innerHTML=sukses.length?sukses.slice(0,4).map(function(o){return '<p class="pm-baris"><b>'+esc(o.model)+'</b> · '+fmt(o.harga)+' kredit · <a class="pm-link" href="'+esc(o.url)+'" target="_blank" rel="noopener">hasil</a></p>'}).join(''):'<p class="pm-sub" style="border:1px dashed #2c2619;border-radius:20px;padding:20px">Belum ada karya. Generate pertamamu di Studio Kreasi.</p>';
 }catch(e){}}
 async function riwayat(){var orders=await ambilOrders();
 el('pmRiwayat').innerHTML=orders.length?orders.map(barisOrder).join(''):'Belum ada riwayat generate di web.';}
 async function muatAset(){var orders=(await ambilOrders()).filter(function(o){return o.status==='succeeded'&&o.url});
 el('pmAset').innerHTML=orders.length?orders.map(function(o){return '<div class="pm-card"><b>'+esc(o.model)+'</b> · '+fmt(o.harga)+' kredit<br><a class="pm-link" href="'+esc(o.url)+'" target="_blank" rel="noopener">Buka / unduh hasil</a></div>'}).join(''):'Belum ada aset. Generate pertamamu di Studio Kreasi.';}
 async function muatHarga(){try{var d=await (await fetch('/api/web/catalog')).json();
-el('pmHarga').innerHTML='<p class="pm-sub">Harga kredit PIN MEDIA, diperbarui otomatis. Harga final terlihat sebelum generate.</p>'+d.models.map(function(x){return '<p class="pm-baris">'+ikonModel(x.nama)+esc(x.nama)+(x.durasi?' · '+x.durasi+' detik':'')+' — <b>'+fmt(x.harga)+' kredit</b> · '+esc(x.tier||'standar')+(x.web?' · <span style="color:#e6c887">bisa di web</span>':' · lewat bot')+'</p>'}).join('');
+el('pmHarga').innerHTML='<p class="pm-sub">Harga kredit PIN MEDIA, diperbarui otomatis. Harga final terlihat sebelum generate.</p>'+d.models.map(function(x){return '<p class="pm-baris">'+ikonModel(x.nama)+esc(x.nama)+(x.durasi?' · '+x.durasi+' detik':'')+' — <b>'+fmt(x.harga)+' kredit</b> · '+esc(x.tier||'standar')+(x.web?' · <span style="color:#c9a45c">bisa di web</span>':' · lewat bot')+'</p>'}).join('');
 }catch(e){el('pmHarga').textContent='Katalog gagal dimuat.'}}
 async function muatPoin(){var d=await (await fetch('/api/web/points')).json();
 el('pmPoinSaldo').textContent=fmt(d.poin);el('pmPoinKredit').textContent=fmt(d.saldo);

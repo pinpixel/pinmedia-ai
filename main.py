@@ -1711,7 +1711,7 @@ LANDING = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e6c887'/%3E%3Cstop offset='1' stop-color='%23b98a3e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 51V13h16.3a13.4 13.4 0 1 1 0 26.8H26V51z' fill='white'/%3E%3Cpath d='M26 21.3v10.2h8a5.1 5.1 0 0 0 0-10.2z' fill='%238a6428'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#100e0a">
+<meta name="theme-color" content="#0c0a08">
 <title>PIN MEDIA AI — Studio Video &amp; Gambar AI</title>
 <meta name="description" content="Buat video, gambar, musik, dan motion karakter AI dalam satu akun PIN MEDIA AI. Bayar pakai kredit, tanpa langganan wajib.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
@@ -1738,19 +1738,19 @@ LANDING = """<!doctype html>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#100e0a;--panel:#1c1710;--panel2:#211a12;--line:rgba(216,179,106,.22);--ink:#f7f1e5;--muted:#cbbfa8;--faint:#9a8b72;--gold:#e6c887;--gold-deep:#b98a3e}
+:root{--bg:#0c0a08;--panel:#16130e;--panel2:#201b13;--line:#2c2619;--ink:#f3ecdd;--muted:#a89e8a;--faint:#a89e8a;--gold:#c9a45c;--gold-deep:#c9a45c}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(820px 460px at 50% -8%,rgba(230,200,135,.17),transparent 65%),radial-gradient(560px 360px at 88% 12%,rgba(185,138,62,.10),transparent 70%),var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif;line-height:1.6}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif;line-height:1.6}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.12;margin:0}
 p{margin:0}
 a{color:var(--gold)}
-.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+.wrap{width:min(1024px,100% - 32px);margin-inline:auto}
 /* Header seperti landing studio AI: logo, menu, Masuk / Mulai Gratis */
 header{position:sticky;top:0;z-index:40;background:rgba(16,14,10,.86);backdrop-filter:blur(14px);border-bottom:1px solid rgba(216,179,106,.16)}
 .nav{display:flex;align-items:center;gap:26px;padding:14px 0}
 .brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.03em;color:var(--ink);text-decoration:none;flex:none}
-.brand .mark{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#f0d9a8,var(--gold) 45%,var(--gold-deep));color:#241a08;font-family:Fraunces,Georgia,serif;font-size:1.25rem;box-shadow:0 8px 24px rgba(230,200,135,.3)}
+.brand .mark{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--gold);font-family:Fraunces,Georgia,serif;font-size:13px}
 .brand .ai{color:var(--gold)}
 .brand small{display:block;font-size:.58rem;letter-spacing:.26em;color:var(--faint);font-weight:700}
 .menu{display:flex;gap:4px;margin-inline:auto}
@@ -1776,9 +1776,9 @@ header{position:sticky;top:0;z-index:40;background:rgba(16,14,10,.86);backdrop-f
 .promptbox textarea{width:100%;margin-top:10px;resize:vertical;min-height:74px;background:rgba(0,0,0,.28);border:1px solid rgba(216,179,106,.25);border-radius:14px;color:var(--ink);padding:14px 16px;font:inherit;font-size:1rem;line-height:1.55}
 .promptbox textarea:focus{outline:2px solid rgba(230,200,135,.55);outline-offset:1px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.chip{border:1px solid rgba(216,179,106,.4);background:transparent;color:var(--muted);border-radius:999px;padding:8px 15px;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
+.chip{border:1px solid rgba(255,255,255,.25);background:transparent;color:#e8e2d2;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .chip:hover{color:var(--ink)}
-.chip.aktif{background:linear-gradient(120deg,var(--gold),#d8b36a);color:#241a08;border-color:transparent}
+.chip.aktif{background:#f3ecdd;color:#171310;border-color:transparent}
 .prompt-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px}
 .prompt-row .est{color:var(--faint);font-size:.9rem}
 .prompt-row .est b{color:var(--gold)}
@@ -1794,13 +1794,13 @@ section{padding:52px 0 8px;scroll-margin-top:84px}
 .grid{display:grid;gap:16px}
 @media(min-width:760px){.grid{grid-template-columns:repeat(4,1fr)}.grid.c3{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:520px) and (max-width:759px){.grid{grid-template-columns:repeat(2,1fr)}}
-.card{background:linear-gradient(170deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px}
 .card h3{font-size:1.12rem;margin-bottom:8px}
 .card p{color:var(--muted);font-size:.94rem}
 .card .ic{font-size:1.7rem;margin-bottom:12px}
 .big{font-family:Fraunces,Georgia,serif;font-size:2rem;color:var(--gold);line-height:1.15;margin-bottom:8px}
 /* Katalog kartu model dengan badge brand */
-.model-card{display:flex;flex-direction:column;background:linear-gradient(170deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:20px;transition:border-color .15s,transform .15s}
+.model-card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;transition:border-color .15s,transform .15s}
 .model-card:hover{border-color:rgba(230,200,135,.55);transform:translateY(-2px)}
 .model-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .badge-brand{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:14px;font-family:Fraunces,Georgia,serif;font-weight:700;font-size:1.05rem;color:#241a08;background:linear-gradient(145deg,#f0d9a8,var(--gold) 50%,var(--gold-deep));box-shadow:0 6px 18px rgba(230,200,135,.25)}
@@ -1826,7 +1826,7 @@ section{padding:52px 0 8px;scroll-margin-top:84px}
 .pack .btn{width:100%}
 /* FAQ */
 .faq{max-width:780px;margin:0 auto;display:grid;gap:12px}
-.faq details{background:linear-gradient(170deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px 22px}
+.faq details{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 22px}
 .faq summary{cursor:pointer;font-weight:700;font-size:1rem;list-style:none}
 .faq summary::-webkit-details-marker{display:none}
 .faq summary::after{content:"+";float:right;color:var(--gold);font-size:1.25rem;line-height:1}
@@ -1841,11 +1841,11 @@ footer{border-top:1px solid rgba(216,179,106,.14);margin-top:56px;padding:34px 0
 
 /* Landing bersih clean seperti screenshot mobile: header ringkas,
    hero penuh beranimasi CSS, prompt box, Mulai Buat. */
-header{position:sticky;top:0;z-index:50;background:rgba(10,9,7,.88);backdrop-filter:blur(14px);border-bottom:1px solid rgba(216,179,106,.14)}
-.nav-clean{display:flex;align-items:center;gap:12px;padding:12px 0}
+header{position:sticky;top:0;z-index:50;background:var(--bg)}
+.nav-clean{display:flex;align-items:center;gap:10px;padding:12px 0}.nav-desktop{display:none;align-items:center;gap:4px;margin-left:16px;font-size:.9rem;font-weight:600}.nav-desktop a{color:var(--muted);text-decoration:none;border-radius:999px;padding:8px 12px}.nav-desktop a:hover{color:var(--ink)}@media(min-width:1024px){.nav-desktop{display:flex}}
 .nav-clean .brand{margin-right:auto}
-.btn-studio{background:#f5efe4;color:#17130e;border-radius:12px;padding:11px 18px;font-weight:800;text-decoration:none;white-space:nowrap}
-.burger{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid rgba(245,239,228,.28);background:rgba(255,255,255,.04);color:#f5efe4;cursor:pointer}
+.btn-studio{margin-left:auto;background:#f3ecdd;color:#171310;border-radius:12px;padding:10px 16px;font-size:.9rem;font-weight:700;text-decoration:none;white-space:nowrap}
+.burger{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .burger span{display:block;width:20px;height:2px;background:currentColor;margin:2.5px 0;border-radius:2px}
 /* Panel garis tiga di pojok kanan: drawer meluncur seperti studio AI,
    berisi menu lengkap. Tamu: jelajahi + akun. Masuk: workspace penuh. */
@@ -1880,51 +1880,39 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
 .foot nav button.auth-masuk{padding:0;color:var(--muted);background:transparent;border:0;font:inherit;font-weight:600;cursor:pointer}
 .foot nav button.auth-masuk:hover{color:var(--gold)}
 .hero-clean{position:relative;isolation:isolate;overflow:hidden;text-align:center;
-  min-height:calc(100svh - 71px);display:flex;flex-direction:column;justify-content:center;
-  padding:56px 20px 44px;margin:0 calc(50% - 50vw)}
-.hero-bg{position:absolute;inset:-6%;z-index:-3;background:
-  radial-gradient(60% 46% at 50% 30%,rgba(230,200,135,.34),transparent 62%),
-  radial-gradient(42% 34% at 82% 18%,rgba(185,90,40,.28),transparent 70%),
-  radial-gradient(48% 40% at 14% 22%,rgba(70,90,140,.34),transparent 72%),
-  linear-gradient(180deg,#1a2333 0%,#241a12 46%,#0d0b08 100%);
-  animation:heroZoom 28s ease-in-out infinite alternate}
-.hero-bg::after{content:"";position:absolute;left:50%;bottom:-12%;width:min(560px,86vw);aspect-ratio:.72;
-  transform:translateX(-50%);border-radius:50% 50% 0 0;
-  background:radial-gradient(closest-side,rgba(0,0,0,.88),rgba(0,0,0,.55) 58%,transparent 76%);filter:blur(6px)}
+  min-height:calc(100svh - 68px);display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:48px 20px 64px;margin:0 calc(50% - 50vw)}
+.hero-img{position:absolute;inset:0;z-index:-3;width:100%;height:100%;object-fit:cover;animation:heroZoom 28s ease-in-out infinite alternate}
+.hero-overlay{position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,rgba(12,10,8,.52) 0%,rgba(12,10,8,.22) 36%,rgba(12,10,8,.86) 80%,var(--bg) 100%)}
+
 .hero-glow{position:absolute;inset:0;z-index:-2;pointer-events:none;
-  background:linear-gradient(115deg,transparent 30%,rgba(240,217,168,.14) 48%,transparent 62%);
-  background-size:240% 100%;animation:heroGlow 11s ease-in-out infinite}
-.hero-dust{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.55;
-  background-image:radial-gradient(2px 2px at 18% 72%,rgba(240,217,168,.9),transparent 60%),
-  radial-gradient(1.6px 1.6px at 72% 64%,rgba(240,217,168,.8),transparent 60%),
-  radial-gradient(1.4px 1.4px at 44% 82%,rgba(255,255,255,.75),transparent 60%),
-  radial-gradient(2px 2px at 88% 38%,rgba(240,217,168,.7),transparent 60%),
-  radial-gradient(1.5px 1.5px at 30% 34%,rgba(255,255,255,.6),transparent 60%);
-  animation:heroDust 16s linear infinite}
-@keyframes heroZoom{from{transform:scale(1)}to{transform:scale(1.09)}}
-@keyframes heroGlow{0%,100%{background-position:120% 0}50%{background-position:-40% 0}}
-@keyframes heroDust{from{transform:translateY(26px)}to{transform:translateY(-34px)}}
-.hero-clean.jeda .hero-bg,.hero-clean.jeda .hero-glow,.hero-clean.jeda .hero-dust{animation-play-state:paused}
-.hero-kicker{font-size:.72rem;font-weight:800;letter-spacing:.3em;color:#e8d5ae}
+  background:radial-gradient(58% 42% at 30% 22%,rgba(233,201,130,.34),transparent 70%),radial-gradient(46% 38% at 76% 68%,rgba(217,138,106,.2),transparent 70%);
+  mix-blend-mode:screen;animation:heroGlow 15s ease-in-out infinite alternate}
+.hero-particle{position:absolute;z-index:-1;border-radius:9999px;background:radial-gradient(circle,rgba(243,226,178,.9),rgba(243,226,178,0) 70%);animation:heroParticle linear infinite;pointer-events:none}
+@keyframes heroZoom{from{transform:scale(1.04) translateX(0)}to{transform:scale(1.17) translateX(-2.2%)}}
+@keyframes heroGlow{0%{transform:translate3d(-7%,-5%,0) scale(1);opacity:.45}50%{opacity:.8}100%{transform:translate3d(7%,6%,0) scale(1.14);opacity:.55}}
+@keyframes heroParticle{0%{transform:translate3d(0,0,0);opacity:0}12%{opacity:.65}82%{opacity:.4}100%{transform:translate3d(3vw,-44vh,0);opacity:0}}
+.hero-clean.jeda .hero-img,.hero-clean.jeda .hero-glow,.hero-clean.jeda .hero-particle{animation-play-state:paused}
+.hero-kicker{font-size:11px;font-weight:700;letter-spacing:.28em;color:#e8dfc9;text-transform:uppercase}
 .hero-clean h1{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;
-  font-size:clamp(2.5rem,9vw,4.6rem);line-height:1.04;max-width:11em;margin:18px auto 16px;letter-spacing:-.02em}
-.hero-clean h1 .accent{display:block;font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:600;color:var(--gold)}
-.hero-clean .sub{color:#e9dfca;font-size:clamp(1rem,3.4vw,1.16rem);max-width:34em;margin:0 auto}
-.hero-prompt{width:min(680px,100%);margin:34px auto 0;text-align:left;
-  background:rgba(12,10,8,.58);border:1px solid rgba(245,239,228,.22);border-radius:22px;
-  padding:16px;backdrop-filter:blur(10px);box-shadow:0 28px 70px rgba(0,0,0,.5)}
-.hero-prompt .chips{margin:0 0 10px}
+  font-size:clamp(2.55rem,9vw,3.75rem);line-height:1.06;max-width:11em;margin:20px auto 0;letter-spacing:-.02em}
+.hero-clean h1 .accent{display:block;font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:500;color:#e9d9ae}
+.hero-clean .sub{color:#efe9da;font-size:15px;line-height:1.65;max-width:28em;margin:20px auto 0}
+.hero-prompt{width:min(576px,100%);margin:36px auto 0;text-align:left;
+  background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.15);border-radius:26px;
+  padding:10px;backdrop-filter:blur(12px)}
+.hero-prompt .chips{margin:4px 0 0;justify-content:center;gap:6px}
 .hero-prompt textarea{width:100%;resize:none;background:transparent;border:0;color:var(--ink);
   font:inherit;font-size:1.02rem;line-height:1.55;padding:4px 2px}
 .hero-prompt textarea:focus{outline:none}
 .hero-prompt textarea::placeholder{color:rgba(233,223,202,.55)}
-.btn-mulai{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;margin-top:12px;
-  border-radius:999px;background:#f5efe4;color:#17130e;font-weight:800;font-size:1.05rem;text-decoration:none}
-.hero-unggul{margin-top:30px;display:grid;gap:10px;color:#d9cdb4;font-size:.98rem}
-.hero-pause{position:absolute;right:18px;bottom:18px;width:44px;height:44px;border-radius:50%;
+.btn-mulai{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:4px;
+  border-radius:999px;background:#f5f1e6;color:#171310;font-weight:800;font-size:1rem;text-decoration:none}
+.hero-unggul{margin-top:40px;display:grid;gap:12px;color:#e8e2d2;font-size:15px;list-style:none;padding:0}
+.hero-pause{position:absolute;right:16px;bottom:16px;width:40px;height:40px;border-radius:50%;
   border:1px solid rgba(245,239,228,.35);background:rgba(12,10,8,.55);color:#f5efe4;cursor:pointer;font-size:.85rem}
 @media(max-width:430px){.btn-studio{padding:10px 13px}.brand small{display:none}}
-@media(prefers-reduced-motion:reduce){.hero-bg,.hero-glow,.hero-dust{animation:none}}
+@media(prefers-reduced-motion:reduce){.hero-img,.hero-glow,.hero-particle{animation:none}}
 </style>
 </head>
 <body class="__PM_AUTH_CLASS__">
@@ -1932,8 +1920,11 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
   <div class="wrap nav-clean">
     <a class="brand" href="/">
       <span class="mark">PM</span>
-      <span>PIN MEDIA <span class="ai">AI</span><small>PINMEDIA.BIZ.ID</small></span>
+      <span style="font-size:1.13rem;font-weight:800;letter-spacing:-.02em">PIN MEDIA</span>
     </a>
+    <nav class="nav-desktop" aria-label="Navigasi landing">
+      <a href="#cara-kerja">Cara kerja</a><a href="#katalog">Katalog</a><a href="#harga">Harga</a><a href="#poin-landing">Poin &amp; referral</a><a href="#faq">FAQ</a>
+    </nav>
     <a class="btn-studio" href="#studio-web" data-open-auth="masuk">Buka Studio</a>
     <button class="burger" id="burgerBtn" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="navSheet">
       <span></span><span></span><span></span>
@@ -1945,21 +1936,18 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
     <div class="panel-head">
       <a class="brand" href="/">
         <span class="mark">PM</span>
-        <span>PIN MEDIA <span class="ai">AI</span><small>PINMEDIA.BIZ.ID</small></span>
+        <span style="font-size:1.13rem;font-weight:800;letter-spacing:-.02em">PIN MEDIA</span>
       </a>
       <button class="nav-close" id="navClose" type="button" aria-label="Tutup menu">×</button>
     </div>
     <div class="grup-tamu">
-      <h5>JELAJAHI</h5>
-      <a href="#beranda">🏡 Beranda</a>
-      <a href="#model-ai">🤖 Model AI</a>
-      <a href="#fitur">✨ Fitur</a>
-      <a href="#cara-mulai">🚀 Cara Mulai</a>
-      <a href="#harga">💳 Harga</a>
-      <a href="#paket-bulanan">📦 Paket Bulanan</a>
-      <a href="#info">ℹ️ Info</a>
-      <h5>AKUN</h5>
-      <a href="#studio-web" data-open-auth="masuk">🎬 Buka Studio</a>
+      <h5>MENU</h5>
+      <a href="#cara-kerja">Cara kerja <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
+      <a href="#katalog">Katalog model <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
+      <a href="#harga">Harga &amp; paket <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
+      <a href="#poin-landing">Poin &amp; referral <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
+      <a href="#faq">FAQ <span aria-hidden="true" style="margin-left:auto;color:var(--muted)">→</span></a>
+      <a href="#studio-web" data-open-auth="masuk" style="justify-content:center;background:var(--gold);color:#221a08;border-radius:12px;margin-top:14px">▦ Masuk dashboard</a>
       <a class="auth-tamu" href="#studio-web" data-open-auth="masuk">🔑 Masuk</a>
       <a class="auth-tamu" href="#studio-web" data-open-auth="daftar">📝 Daftar gratis</a>
     </div>
@@ -1989,7 +1977,7 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
       <a href="#/developer-api" data-panel-link>🔌 Developer API</a>
       <h5>HALAMAN UTAMA</h5>
       <a href="#beranda">🏡 Beranda</a>
-      <a href="#model-ai">🤖 Model AI</a>
+      <a href="#katalog">🤖 Model AI</a>
       <a href="#harga">💳 Harga</a>
       <button class="auth-masuk" type="button" data-logout>🚪 Log out</button>
     </div>
@@ -1998,32 +1986,50 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
 <div class="wrap">
   <main>
     <div class="hero-clean" id="beranda"><span id="heroClean" hidden></span>
-      <div class="hero-bg" aria-hidden="true"></div>
+      <img class="hero-img" src="/hero-cine.webp" alt="" aria-hidden="true">
       <div class="hero-glow" aria-hidden="true"></div>
-      <div class="hero-dust" aria-hidden="true"></div>
+      <span class="hero-particle" style="left:12%;bottom:16%;width:7px;height:7px;animation-duration:17s" aria-hidden="true"></span>
+      <span class="hero-particle" style="left:26%;bottom:8%;width:5px;height:5px;animation-duration:21s;animation-delay:4s" aria-hidden="true"></span>
+      <span class="hero-particle" style="left:44%;bottom:20%;width:6px;height:6px;animation-duration:19s;animation-delay:8s" aria-hidden="true"></span>
+      <span class="hero-particle" style="left:61%;bottom:10%;width:4px;height:4px;animation-duration:23s;animation-delay:2s" aria-hidden="true"></span>
+      <span class="hero-particle" style="left:74%;bottom:18%;width:6px;height:6px;animation-duration:18s;animation-delay:11s" aria-hidden="true"></span>
+      <span class="hero-particle" style="left:86%;bottom:12%;width:5px;height:5px;animation-duration:22s;animation-delay:6s" aria-hidden="true"></span>
+      <div class="hero-overlay" aria-hidden="true"></div>
       <p class="hero-kicker">STUDIO AI UNTUK KREATOR INDONESIA</p>
       <h1>Video &amp; gambar AI,<span class="accent">dalam satu studio.</span></h1>
       <p class="sub">Pakai Kling, Veo, Omni Flash, Nano Banana, dan puluhan model lain dari satu akun. Bayar pakai kredit, tanpa langganan wajib.</p>
 
       <div class="hero-prompt">
         <div class="chips" role="group" aria-label="Jenis konten">
-          <button type="button" class="chip aktif" data-contoh="Close-up elang emas menembus awan petir di atas kota, sinematik, kamera mengikuti dari samping.">Video</button>
-          <button type="button" class="chip" data-contoh="Poster elegan kopi susu dalam gelas tinggi, latar hitam hangat aksen emas, ruang kosong untuk teks judul.">Gambar</button>
-          <button type="button" class="chip" data-contoh="Lagu pop akustik hangat tentang pulang kampung, vokal perempuan, gitar dan piano lembut.">Musik</button>
+          <button type="button" class="chip aktif" data-placeholder="Jelaskan video yang mau dibuat… misalnya: drone melintasi Jakarta saat golden hour">🎬 Video</button>
+          <button type="button" class="chip" data-placeholder="Jelaskan gambar yang mau dibuat… misalnya: poster promosi es kopi susu di meja kayu">🖼 Gambar</button>
+          <button type="button" class="chip" data-placeholder="Jelaskan musik yang mau dibuat… misalnya: jingle pop ceria untuk brand kopi">🎵 Musik</button>
         </div>
-        <textarea id="contohPrompt" rows="2" placeholder="Tulis idemu di sini...">Close-up elang emas menembus awan petir di atas kota, sinematik, kamera mengikuti dari samping.</textarea>
+        <textarea id="contohPrompt" rows="2" aria-label="Tulis prompt untuk dicoba di studio" placeholder="Jelaskan video yang mau dibuat… misalnya: drone melintasi Jakarta saat golden hour"></textarea>
         <a class="btn-mulai" id="mulaiBuat" href="#studio-web" data-open-auth="daftar">Mulai Buat</a>
       </div>
 
-      <div class="hero-unggul">
-        <span>Bayar pakai kredit · QRIS segera hadir</span>
-        <span>Kredit aktif 180 hari</span>
-        <span>Kredit kembali jika gagal karena sistem</span>
-      </div>
+      <ul class="hero-unggul">
+        <li>Bayar pakai kredit · QRIS segera hadir</li>
+        <li>Kredit aktif 180 hari</li>
+        <li>Kredit kembali jika gagal karena sistem</li>
+      </ul>
       <button class="hero-pause" id="heroPause" type="button" aria-label="Jeda animasi latar" aria-pressed="false">❚❚</button>
     </div>
 
-    <section id="model-ai" aria-label="Katalog model AI">
+    <section id="cara-kerja" aria-label="Cara kerja">
+      <div class="sec-head">
+        <h2>Mulai dalam tiga langkah</h2>
+        <p>Baru pertama kali pakai studio AI? Tenang — alurnya dibuat sesederhana memesan kopi.</p>
+      </div>
+      <div class="steps">
+        <article class="card"><div class="big">1</div><h3>Pilih model</h3><p>Tentukan mau bikin video, gambar, atau musik, lalu pilih modelnya. Harga kredit tiap model terlihat jelas di Studio sebelum kamu generate.</p></article>
+        <article class="card"><div class="big">2</div><h3>Tulis prompt</h3><p>Ceritakan hasil yang kamu mau dengan bahasa sehari-hari. Ada contoh prompt siap pakai kalau bingung mulai dari mana.</p></article>
+        <article class="card"><div class="big">3</div><h3>Generate &amp; unduh</h3><p>Tekan satu tombol, tunggu render selesai, lalu unduh hasilnya. Setiap karya yang berhasil memberimu poin kreator.</p></article>
+      </div>
+    </section>
+
+    <section id="katalog" aria-label="Katalog model AI">
       <div class="sec-head">
         <p class="kicker">MODEL AI</p>
         <h2>Satu akun, banyak model ternama</h2>
@@ -2031,32 +2037,6 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
       </div>
       <div class="grid" id="katalogModel"></div>
       <p style="text-align:center;color:var(--faint);margin-top:22px;font-size:.92rem">Model lain tersedia di dalam studio setelah masuk — video, gambar, motion, musik, dan alat bantu konten.</p>
-    </section>
-
-    <section id="fitur" aria-label="Fitur">
-      <div class="sec-head">
-        <p class="kicker">FITUR</p>
-        <h2>Semua kebutuhan konten, satu tempat</h2>
-        <p>Dirancang untuk pemula: pilih model, tulis ide, hasil jadi. Saldo yang sama berlaku di web dan bot Telegram.</p>
-      </div>
-      <div class="grid">
-        <article class="card"><div class="ic">🎬</div><h3>Studio Kreasi</h3><p>Generate video dan gambar dari teks, dengan pilihan model ekonomis sampai premium.</p></article>
-        <article class="card"><div class="ic">🧑‍🎨</div><h3>Studio Karakter</h3><p>Bangun karakter konsisten untuk konten berseri, lalu gerakkan dengan motion karakter.</p></article>
-        <article class="card"><div class="ic">🪙</div><h3>Kredit &amp; Poin</h3><p>Kredit khusus generate. Poin dari referral 10% dan karya bisa ditukar kredit atau dicairkan.</p></article>
-        <article class="card"><div class="ic">🤖</div><h3>Web + Bot Telegram</h3><p>Mulai di web, lanjut di bot <a href="https://t.me/pinmediaai_bot" target="_blank" rel="noopener">@pinmediaai_bot</a> — saldo dan riwayatmu tetap sama.</p></article>
-      </div>
-    </section>
-
-    <section id="cara-mulai" aria-label="Cara mulai">
-      <div class="sec-head">
-        <p class="kicker">CARA MULAI</p>
-        <h2>Mulai dalam tiga langkah</h2>
-      </div>
-      <div class="steps">
-        <article class="card"><div class="step-num">1</div><h3>Daftar gratis</h3><p>Buat akun dengan email, Google, atau kode dari bot Telegram. Langsung masuk studio.</p></article>
-        <article class="card"><div class="step-num">2</div><h3>Isi kredit</h3><p>Top up mulai Rp10.000. QRIS segera hadir — untuk sekarang isi kredit lewat admin PIN MEDIA.</p></article>
-        <article class="card"><div class="step-num">3</div><h3>Generate &amp; unduh</h3><p>Pilih model, tulis prompt, lihat harga kreditnya di Studio, lalu generate. Gagal dari sistem? Kredit kembali utuh.</p></article>
-      </div>
     </section>
 
     <section id="harga" aria-label="Harga dan top up kredit">
@@ -2143,10 +2123,20 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
       <p style="text-align:center;color:var(--faint);margin-top:22px;font-size:.92rem">Poin referral dan poin kreator tetap berlaku di semua paket — 1 poin = Rp1, cair mulai Rp50.000.</p>
     </section>
 
-    <section id="info" aria-label="Info dan pertanyaan umum">
+    <section id="poin-landing" aria-label="Poin dan referral">
+      <div class="card" style="padding:28px">
+        <div class="sec-head" style="text-align:left;margin:0 0 18px">
+          <h2>🪙 Kredit buat generate, poin buat cuan</h2>
+          <p>Dua saldo dengan fungsi jelas: kredit khusus membayar generate, sedangkan poin kamu kumpulkan dari referral (10% dari pembelian teman) dan dari setiap karya yang berhasil dibuat. 1 poin = Rp1 — tukar jadi kredit 1:1 atau cairkan ke rupiah mulai Rp50.000.</p>
+        </div>
+        <a class="btn btn-gold" href="#/kreator-afiliasi" data-open-auth="daftar">Buka halaman poin →</a>
+      </div>
+    </section>
+
+    <section id="faq" aria-label="Sering ditanyakan">
       <div class="sec-head">
-        <p class="kicker">INFO</p>
-        <h2>Pertanyaan yang sering ditanya</h2>
+        <h2>Sering ditanyakan</h2>
+        <p>Jawaban singkat untuk pertanyaan yang paling sering masuk sebelum mulai berkarya.</p>
       </div>
       <div class="faq">
         <details>
@@ -2187,10 +2177,10 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
       <p style="margin-top:6px">Studio video &amp; gambar AI untuk kreator Indonesia.<br>Bot resmi: <a href="https://t.me/pinmediaai_bot" target="_blank" rel="noopener">@pinmediaai_bot</a></p>
     </div>
     <nav aria-label="Menu bawah">
-      <a href="#model-ai">Model AI</a>
-      <a href="#fitur">Fitur</a>
+      <a href="#katalog">Model AI</a>
+      <a href="#cara-kerja">Cara kerja</a>
       <a href="#harga">Harga</a>
-      <a href="#info">Info</a>
+      <a href="#faq">FAQ</a>
       <a class="auth-tamu" href="#studio-web" data-open-auth="masuk">Masuk</a>
       <button class="auth-masuk" type="button" data-logout>Log out</button>
     </nav>
@@ -2202,10 +2192,10 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
 (function(){
   // Prompt box contoh: chip mengganti contoh prompt.
   var ta=document.getElementById('contohPrompt');
-  document.querySelectorAll('.chip[data-contoh]').forEach(function(c){
+  document.querySelectorAll('.chip[data-placeholder]').forEach(function(c){
     c.addEventListener('click',function(){
-      document.querySelectorAll('.chip[data-contoh]').forEach(function(x){x.classList.remove('aktif')});
-      c.classList.add('aktif');ta.value=c.dataset.contoh;ta.focus();
+      document.querySelectorAll('.chip[data-placeholder]').forEach(function(x){x.classList.remove('aktif')});
+      c.classList.add('aktif');ta.placeholder=c.dataset.placeholder;ta.focus();
     });
   });
   var burger=document.getElementById('burgerBtn'),sheet=document.getElementById('navSheet'),
@@ -2367,6 +2357,12 @@ class Handler(BaseHTTPRequestHandler):
         elif u.path == "/sitemap.xml":
             self._send(200, SITEMAP_XML, "application/xml; charset=utf-8",
                        {"Cache-Control": "public, max-age=3600"})
+        elif u.path == "/hero-cine.webp":
+            try:
+                with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero-cine.webp"), "rb") as _hf:
+                    self._send(200, _hf.read(), "image/webp", {"Cache-Control": "public, max-age=86400"})
+            except OSError:
+                self._send(404, "Not found", "text/plain")
         elif u.path == "/og-image.svg":
             self._send(200, OG_IMAGE_SVG, "image/svg+xml; charset=utf-8",
                        {"Cache-Control": "public, max-age=86400"})
