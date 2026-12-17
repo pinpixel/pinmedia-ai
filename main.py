@@ -1847,13 +1847,36 @@ header{position:sticky;top:0;z-index:50;background:rgba(10,9,7,.88);backdrop-fil
 .btn-studio{background:#f5efe4;color:#17130e;border-radius:12px;padding:11px 18px;font-weight:800;text-decoration:none;white-space:nowrap}
 .burger{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid rgba(245,239,228,.28);background:rgba(255,255,255,.04);color:#f5efe4;cursor:pointer}
 .burger span{display:block;width:20px;height:2px;background:currentColor;margin:2.5px 0;border-radius:2px}
-.nav-sheet{display:none;border-top:1px solid rgba(216,179,106,.16);padding:10px 0 16px}
-.nav-sheet.buka{display:block}
-.nav-sheet a{display:block;padding:12px 4px;color:var(--ink);text-decoration:none;font-weight:700;border-bottom:1px solid rgba(216,179,106,.10)}
+/* Panel garis tiga di pojok kanan: drawer meluncur seperti studio AI,
+   berisi menu lengkap. Tamu: jelajahi + akun. Masuk: workspace penuh. */
+.nav-scrim{position:fixed;inset:0;z-index:88;background:rgba(5,4,3,.62);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .25s}
+.nav-scrim.buka{opacity:1;pointer-events:auto}
+.nav-sheet{position:fixed;top:0;right:0;z-index:90;width:min(364px,90vw);height:100dvh;overflow-y:auto;
+  background:linear-gradient(180deg,#1b1610,#100d09);border-left:1px solid rgba(216,179,106,.35);
+  box-shadow:-28px 0 70px rgba(0,0,0,.55);padding:18px 20px 28px;box-sizing:border-box;
+  transform:translateX(106%);transition:transform .3s cubic-bezier(.32,.72,.24,1)}
+.nav-sheet.buka{transform:translateX(0)}
+.nav-sheet .panel-head{display:flex;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid rgba(216,179,106,.22)}
+.nav-sheet .panel-head .brand{margin-right:auto}
+.nav-close{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid rgba(245,239,228,.28);background:rgba(255,255,255,.04);color:#f5efe4;font-size:1.25rem;cursor:pointer}
+.nav-sheet h5{font-family:monospace;font-size:.66rem;letter-spacing:.26em;color:#9a8b72;margin:20px 2px 6px}
+.nav-sheet a{display:flex;align-items:center;gap:10px;padding:11px 10px;color:var(--ink);text-decoration:none;font-weight:700;border-radius:11px}
+.nav-sheet a:hover{background:rgba(216,179,106,.12)}
+.nav-sheet a .pm-badge{margin-left:auto}
+.nav-profil{display:flex;gap:12px;align-items:center;margin-top:18px;padding:14px;border:1px solid rgba(216,179,106,.3);border-radius:16px;background:rgba(216,179,106,.07)}
+.nav-profil b{display:block}.nav-profil small{color:#cbbfa8;word-break:break-all}
+body:not(.pm-masuk) .grup-masuk{display:none!important}
+body.pm-masuk .grup-tamu{display:none!important}
+.burger span{transition:transform .25s,opacity .25s}
+.burger.buka span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.burger.buka span:nth-child(2){opacity:0}
+.burger.buka span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+@media(prefers-reduced-motion:reduce){.nav-sheet,.nav-scrim,.burger span{transition:none}}
 /* Sudah masuk: Masuk/Daftar hilang, diganti Log out. Tamu sebaliknya. */
 body.pm-masuk .auth-tamu{display:none!important}
 body:not(.pm-masuk) .auth-masuk{display:none!important}
-.nav-sheet button.auth-masuk{display:block;width:100%;padding:12px 4px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid rgba(216,179,106,.10);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.nav-sheet button.auth-masuk{display:flex;width:100%;padding:11px 10px;color:#ffb4a2;background:transparent;border:0;border-radius:11px;font:inherit;font-weight:800;text-align:left;cursor:pointer}
+.nav-sheet button.auth-masuk:hover{background:rgba(255,120,90,.12)}
 .foot nav button.auth-masuk{padding:0;color:var(--muted);background:transparent;border:0;font:inherit;font-weight:600;cursor:pointer}
 .foot nav button.auth-masuk:hover{color:var(--gold)}
 .hero-clean{position:relative;isolation:isolate;overflow:hidden;text-align:center;
@@ -1912,24 +1935,69 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
       <span>PIN MEDIA <span class="ai">AI</span><small>PINMEDIA.BIZ.ID</small></span>
     </a>
     <a class="btn-studio" href="#studio-web" data-open-auth="masuk">Buka Studio</a>
-    <button class="burger" id="burgerBtn" type="button" aria-label="Buka menu" aria-expanded="false">
+    <button class="burger" id="burgerBtn" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="navSheet">
       <span></span><span></span><span></span>
     </button>
   </div>
-  <nav class="wrap nav-sheet" id="navSheet" aria-label="Menu utama">
-    <a href="#model-ai">Model AI</a>
-    <a href="#fitur">Fitur</a>
-    <a href="#harga">Harga</a>
-    <a href="#info">Info</a>
-    <a class="auth-tamu" href="#studio-web" data-open-auth="masuk">Masuk</a>
-    <a class="auth-tamu" href="#studio-web" data-open-auth="daftar">Daftar gratis</a>
-    <button class="auth-masuk" type="button" data-logout>Log out</button>
-  </nav>
 </header>
+<div class="nav-scrim" id="navScrim" aria-hidden="true"></div>
+<nav class="nav-sheet" id="navSheet" aria-label="Menu utama" aria-hidden="true">
+    <div class="panel-head">
+      <a class="brand" href="/">
+        <span class="mark">PM</span>
+        <span>PIN MEDIA <span class="ai">AI</span><small>PINMEDIA.BIZ.ID</small></span>
+      </a>
+      <button class="nav-close" id="navClose" type="button" aria-label="Tutup menu">×</button>
+    </div>
+    <div class="grup-tamu">
+      <h5>JELAJAHI</h5>
+      <a href="#beranda">🏡 Beranda</a>
+      <a href="#model-ai">🤖 Model AI</a>
+      <a href="#fitur">✨ Fitur</a>
+      <a href="#cara-mulai">🚀 Cara Mulai</a>
+      <a href="#harga">💳 Harga</a>
+      <a href="#paket-bulanan">📦 Paket Bulanan</a>
+      <a href="#info">ℹ️ Info</a>
+      <h5>AKUN</h5>
+      <a href="#studio-web" data-open-auth="masuk">🎬 Buka Studio</a>
+      <a class="auth-tamu" href="#studio-web" data-open-auth="masuk">🔑 Masuk</a>
+      <a class="auth-tamu" href="#studio-web" data-open-auth="daftar">📝 Daftar gratis</a>
+    </div>
+    <div class="grup-masuk">
+      <div class="nav-profil"><span class="pm-avatar" id="navAvatar">P</span><span><b id="navProfilNama">Kreator PIN MEDIA</b><small id="navProfilEmail"></small><small id="navSaldo" style="display:block;color:#e6c887;font-weight:800"></small></span></div>
+      <h5>WORKSPACE</h5>
+      <a href="#/dashboard" data-panel-link>🏠 Dashboard</a>
+      <a href="#/studio-kreasi" data-panel-link>🎬 Studio Kreasi</a>
+      <a href="#/studio-karakter" data-panel-link>🧑‍🎨 Studio Karakter</a>
+      <a href="#/riwayat" data-panel-link>🕐 Riwayat</a>
+      <a href="#/aset-saya" data-panel-link>🗂 Aset Saya</a>
+      <a href="#/posting-karya" data-panel-link>📤 Posting Karya</a>
+      <a href="#/auto-post" data-panel-link>🔁 Auto Post</a>
+      <a href="#/ai-editing" data-panel-link>✂️ AI Editing</a>
+      <a href="#/buat-prompt-ai" data-panel-link>✨ Buat Prompt AI</a>
+      <a href="#/video-faceless" data-panel-link>🎭 Video Faceless</a>
+      <a href="#/remake-video" data-panel-link>♻️ Remake Video</a>
+      <a href="#/motion-grafis" data-panel-link>🕺 Motion Grafis</a>
+      <a href="#/gudang-prompt" data-panel-link>📚 Gudang Prompt</a>
+      <a href="#/galeri-kreator" data-panel-link>🌟 Galeri Kreator</a>
+      <h5>AKUN</h5>
+      <a href="#/kreator-afiliasi" data-panel-link>🪙 Kreator &amp; Afiliasi</a>
+      <a href="#/top-up-langganan" data-panel-link>⚡ Top up &amp; Langganan</a>
+      <a href="#/daftar-harga-model" data-panel-link>🏷 Daftar Harga Model</a>
+      <a href="#/video-downloader" data-panel-link>⬇️ Video Downloader</a>
+      <a href="#/integrasi-kalodata" data-panel-link>🛒 Integrasi Kalodata</a>
+      <a href="#/developer-api" data-panel-link>🔌 Developer API</a>
+      <h5>HALAMAN UTAMA</h5>
+      <a href="#beranda">🏡 Beranda</a>
+      <a href="#model-ai">🤖 Model AI</a>
+      <a href="#harga">💳 Harga</a>
+      <button class="auth-masuk" type="button" data-logout>🚪 Log out</button>
+    </div>
+  </nav>
 
 <div class="wrap">
   <main>
-    <div class="hero-clean" id="heroClean">
+    <div class="hero-clean" id="beranda"><span id="heroClean" hidden></span>
       <div class="hero-bg" aria-hidden="true"></div>
       <div class="hero-glow" aria-hidden="true"></div>
       <div class="hero-dust" aria-hidden="true"></div>
@@ -2140,14 +2208,29 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
       c.classList.add('aktif');ta.value=c.dataset.contoh;ta.focus();
     });
   });
-  var burger=document.getElementById('burgerBtn'),sheet=document.getElementById('navSheet');
-  if(burger&&sheet){burger.addEventListener('click',function(){
-    var buka=sheet.classList.toggle('buka');
+  var burger=document.getElementById('burgerBtn'),sheet=document.getElementById('navSheet'),
+      scrim=document.getElementById('navScrim'),tutupBtn=document.getElementById('navClose');
+  function setPanel(buka){
+    sheet.classList.toggle('buka',buka);scrim.classList.toggle('buka',buka);
+    burger.classList.toggle('buka',buka);
     burger.setAttribute('aria-expanded',buka?'true':'false');
-    burger.setAttribute('aria-label',buka?'Tutup menu':'Buka menu');});
-    sheet.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){
-      sheet.classList.remove('buka');burger.setAttribute('aria-expanded','false');});});}
-  var pause=document.getElementById('heroPause'),hero=document.getElementById('heroClean');
+    burger.setAttribute('aria-label',buka?'Tutup menu':'Buka menu');
+    sheet.setAttribute('aria-hidden',buka?'false':'true');
+    document.body.style.overflow=buka?'hidden':'';
+    if(buka&&tutupBtn)tutupBtn.focus({preventScroll:true});
+  }
+  if(burger&&sheet){
+    burger.addEventListener('click',function(){setPanel(!sheet.classList.contains('buka'));});
+    if(scrim)scrim.addEventListener('click',function(){setPanel(false);});
+    if(tutupBtn)tutupBtn.addEventListener('click',function(){setPanel(false);burger.focus({preventScroll:true});});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sheet.classList.contains('buka'))setPanel(false);});
+    sheet.querySelectorAll('a,button[data-logout]').forEach(function(a){a.addEventListener('click',function(){
+      setPanel(false);
+      if(a.hasAttribute('data-panel-link')){var st=document.getElementById('studio-web');
+        if(st)setTimeout(function(){st.scrollIntoView({behavior:'smooth',block:'start'});},60);}
+    });});
+  }
+  var pause=document.getElementById('heroPause'),hero=document.getElementById('beranda');
   if(pause&&hero){pause.addEventListener('click',function(){
     var jeda=hero.classList.toggle('jeda');
     pause.textContent=jeda?'▶':'❚❚';

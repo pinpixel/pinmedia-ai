@@ -360,6 +360,10 @@ el('pmProfilEmail').textContent=d.email||'';
 el('pmDashNama').textContent=d.nama||'Kreator PIN MEDIA';
 el('pmDashEmail').textContent=d.email||'Profil akun kamu';
 el('pmDashAvatar').textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();
+var navN=document.getElementById('navProfilNama');if(navN)navN.textContent=d.nama||'Kreator PIN MEDIA';
+var navE=document.getElementById('navProfilEmail');if(navE)navE.textContent=d.email||'';
+var navA=document.getElementById('navAvatar');if(navA)navA.textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();
+var navS=document.getElementById('navSaldo');if(navS)navS.textContent=fmt(d.saldo)+' kredit · '+fmt(d.poin||0)+' poin';
 if(d.is_admin)el('pmModeSwitch').style.display='flex';
 try{var pp=sessionStorage.getItem('pm_prompt');if(pp){el('pmPrompt').value=pp;sessionStorage.removeItem('pm_prompt');}}catch(e){}
 el('pmSaldo').textContent=fmt(d.saldo);el('pmPoin').textContent=fmt(d.poin||0);
