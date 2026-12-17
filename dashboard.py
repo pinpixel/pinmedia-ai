@@ -865,7 +865,7 @@ textarea.pm-input{min-height:0}
 <div class="pm-auth">
 <p style="font-family:monospace;font-size:.66rem;letter-spacing:.26em;color:#c9a45c;margin:0 0 8px">MASUK ATAU DAFTAR</p>
 <h3>Selamat datang di studio.</h3>
-<p class="pm-sub">Masuk pakai akun Google, atau kode OTP yang dikirim ke email kamu. Akun baru otomatis dibuat saat pertama masuk.</p>
+<p class="pm-sub">Masuk pakai akun Google, atau kode OTP yang dikirim ke email kamu. Akun baru otomatis dibuat saat pertama masuk. Email sementara (temp mail) tidak diterima — pakai email permanen kamu.</p>
 <a id="pmGoogle" class="pm-google" href="/auth/google" style="display:__PM_GOOGLE_DISPLAY__"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg> Lanjutkan dengan Google</a>
 <p id="pmGoogleOff" class="pm-sub" style="display:__PM_GOOGLE_OFF_DISPLAY__">Login Google sedang disiapkan — pakai OTP email atau kode bot di bawah.</p>
 <div class="pm-divider">atau</div>
@@ -880,13 +880,15 @@ textarea.pm-input{min-height:0}
 <div style="display:flex;flex-direction:column;gap:10px">
 <input id="pmNama" class="pm-input" type="text" autocomplete="name" maxlength="120" placeholder="Nama kamu" style="display:none">
 <input id="pmEmail" class="pm-input" type="email" autocomplete="email" maxlength="254" placeholder="nama@domain.com">
+<input id="pmWebsite" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+<div id="pmTurnstile" style="display:none"></div>
 <button id="pmOtpKirim" class="pm-btn">Kirim Kode OTP</button>
 <div id="pmOtpKodeBox" style="display:none;flex-direction:column;gap:10px">
 <input id="pmOtpKode" class="pm-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Kode OTP 6 angka" style="text-align:center;letter-spacing:.4em;font-size:1.2rem">
 <button id="pmOtpVerifikasi" class="pm-btn">Verifikasi &amp; Masuk Studio</button>
 <button id="pmOtpUlang" class="pm-btn2">Kirim ulang kode</button></div>
 </div>
-<p class="pm-sub" style="margin-top:14px;font-size:.88rem">Kode dikirim dari email resmi <b>noreply@pinmedia.biz.id</b>, berlaku 10 menit, sekali pakai.</p>
+<p class="pm-sub" style="margin-top:14px;font-size:.88rem">Kode dikirim dari email resmi <b>noreply@pinmedia.biz.id</b>, berlaku 10 menit, sekali pakai. Email sementara (temp mail) ditolak otomatis.</p>
 </div>
 <p class="pm-sub" style="margin-top:20px;font-size:.9rem">Sudah punya saldo di bot? Masuk pakai kode dari <a class="pm-link" href="https://t.me/pinmediaai_bot" target="_blank" rel="noopener">@pinmediaai_bot</a> (ketik <b>/web</b>) agar saldo bot terbawa.</p>
 <div class="pm-row">
@@ -2385,7 +2387,19 @@ el('pmSambungBot').onclick=async function(){var st=el('pmSambungBotStatus');st.t
 var r=await fetch('/api/web/link-bot',{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify({code:el('pmKodeBot').value.trim()})});
 var d=await r.json();if(!r.ok){st.textContent=d.error||'Kode salah.';return}
 st.textContent=d.pesan||'Akun tersambung.';el('pmKodeBot').value='';await muat();muatProfil();muatDashboard();};
-var modeAuth='masuk';
+var modeAuth='masuk';var captchaToken='',turnstileWidget=null;
+function pasangTurnstile(siteKey){if(!siteKey||turnstileWidget!==null)return;
+var box=el('pmTurnstile');box.style.display='block';
+function render(){if(!window.turnstile||turnstileWidget!==null)return;
+turnstileWidget=window.turnstile.render(box,{sitekey:siteKey,theme:'dark',
+callback:function(t){captchaToken=t},'expired-callback':function(){captchaToken=''},
+'error-callback':function(){captchaToken=''}})}
+if(window.turnstile){render();return}
+var sc=document.createElement('script');
+sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+sc.async=true;sc.defer=true;sc.onload=render;document.head.appendChild(sc)}
+function resetTurnstile(){captchaToken='';
+if(window.turnstile&&turnstileWidget!==null)window.turnstile.reset(turnstileWidget)}
 function setModeAuth(m){modeAuth=m;
 el('pmTabMasuk').className=m==='masuk'?'pm-btn':'pm-btn2';
 el('pmTabDaftar').className=m==='daftar'?'pm-btn':'pm-btn2';
@@ -2414,8 +2428,8 @@ b.textContent=sisa>0?'Kirim ulang kode ('+sisa+' dtk)':'Kirim ulang kode';
 if(sisa<=0)clearInterval(otpJedaTimer);},1000);}
 async function kirimOtp(){pesan('Mengirim kode OTP...');
 var r=await fetch('/api/web/otp/request',{method:'POST',headers:H,
-body:JSON.stringify({mode:modeAuth,email:el('pmEmail').value.trim(),nama:el('pmNama').value.trim()})});
-var d=await r.json();
+body:JSON.stringify({mode:modeAuth,email:el('pmEmail').value.trim(),nama:el('pmNama').value.trim(),website:el('pmWebsite').value,captcha_token:captchaToken})});
+var d=await r.json();resetTurnstile();
 if(!r.ok){pesan(d.error||'Gagal mengirim OTP.');if(d.retry_after)jedaKirimUlang(Math.min(d.retry_after,60));return}
 pesan(d.pesan||'Kode OTP terkirim. Cek email kamu, termasuk folder Spam/Promosi.');
 el('pmOtpKodeBox').style.display='flex';jedaKirimUlang(d.jeda_kirim_ulang||60);
@@ -2555,6 +2569,7 @@ el('pmCoverFile').onchange=function(){uploadProfil('cover',this.files[0]);this.v
 fetch('/api/web/auth-config',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.json()}).then(function(d){
 if(d.google){el('pmGoogle').style.display='flex';el('pmGoogleOff').style.display='none'}else{el('pmGoogle').style.display='none';el('pmGoogleOff').style.display='block'}
 if(!d.otp_email)el('pmOtpToggle').textContent='Pakai email / OTP (segera hadir)';
+if(d.turnstile_site_key)pasangTurnstile(d.turnstile_site_key);
 }).catch(function(){/* tombol Google sudah diatur server-side */});
 function ruteDariHash(awal){
 var h=location.hash||'';

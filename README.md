@@ -26,6 +26,19 @@ Semua rahasia lewat environment variable / file `.env` (tidak ikut repo):
   belum aktif dan login Google/kode bot tetap jalan. Panduan pasang
   SMTP + SPF/DKIM/DMARC: `PANDUAN-OTP-EMAIL.md` (password hanya diisi
   pemilik di `.env` server, tidak pernah lewat chat).
+- Anti temp mail (`email_guard.py`) aktif bawaan di daftar/masuk OTP,
+  daftar email+password, verifikasi OTP, dan login Google: validasi
+  format/IDNA, blocklist 700+ domain disposable (subdomain ikut
+  terblokir), pola nama layanan temp mail, dan cek MX domain
+  (MX disposable ditolak; daftar baru wajib MX terverifikasi).
+  Tambahan tanpa ubah kode: `EMAIL_DOMAIN_BLOCKLIST` /
+  `EMAIL_DOMAIN_ALLOWLIST` (pisah koma, allowlist menang),
+  `EMAIL_MX_CHECK=0` mematikan cek MX (tidak disarankan).
+- CAPTCHA opsional Cloudflare Turnstile: isi `TURNSTILE_SITE_KEY` +
+  `TURNSTILE_SECRET_KEY` di `.env` server untuk mewajibkan CAPTCHA
+  di permintaan OTP dan daftar password. Tanpa key, perlindungan
+  tetap jalan (anti temp mail + honeypot + rate limit per IP/email/
+  domain). Secret tidak pernah lewat chat/browser.
 - `ADMIN_IDS`, `AFFILIATE_URL`, `PORT`
 
 Database SQLite lokal (`*.db`) juga tidak ikut repo.

@@ -3,7 +3,7 @@
 top-up manual (admin), generate video/gambar via fal.ai bila FAL_KEY tersedia.
 Token & kunci dibaca dari environment, tidak pernah ditulis di kode."""
 import os, json, sqlite3, time, urllib.request, threading, requests, re as _re_harga
-import katalog, dompet, pembayaran, fitur, email_otp, hashlib as _hashlib_idem, uuid as _uuid
+import katalog, dompet, pembayaran, fitur, email_otp, email_guard, hashlib as _hashlib_idem, uuid as _uuid
 SESI = requests.Session()
 
 def _bersihkan_nilai_env(kunci, nilai):
@@ -58,6 +58,15 @@ GOOGLE_REDIRECT_URI = os.environ.get("GOOGLE_REDIRECT_URI", "https://pinmedia.bi
 # belum terisi, OTP email menjawab belum aktif secara jujur dan login
 # Google / kode bot tetap jalan.
 SMTP_FROM = email_otp.konfigurasi()["from"]
+# Anti temp mail + CAPTCHA opsional Cloudflare Turnstile. Tanpa key
+# Turnstile, perlindungan tetap jalan: blocklist disposable/subdomain,
+# cek MX, honeypot, dan rate limit. Key diisi pemilik di .env Altare.
+TURNSTILE_SITE_KEY = "".join(
+    (os.environ.get("TURNSTILE_SITE_KEY")
+     or os.environ.get("CF_TURNSTILE_SITE_KEY") or "").split())
+TURNSTILE_SECRET_KEY = "".join(
+    (os.environ.get("TURNSTILE_SECRET_KEY")
+     or os.environ.get("CF_TURNSTILE_SECRET_KEY") or "").split())
 AFFILIATE_URL = os.environ.get("AFFILIATE_URL", "")
 ADMIN_IDS = {int(x) for x in os.environ.get("ADMIN_IDS", "").split(",") if x.strip()}
 DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bot.db")
@@ -1533,10 +1542,41 @@ def _buat_sesi_web(c, uid):
 # --- Daftar & masuk langsung di web (email + password, tanpa OTP email) ---
 _PW_ITER = 600000
 def _normal_email(email):
-    email = str(email or "").strip().lower()
-    if len(email) > 254 or not _re.fullmatch(r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+", email):
-        return None
-    return email
+    return email_guard.normalisasi_email(email)
+def _periksa_email_daftar(email, wajib_mx=False):
+    """Anti temp mail untuk semua jalur daftar/masuk.
+
+    Return (email_ternormalisasi, None) bila lolos, atau
+    (None, (http_code, dict_error)) bila ditolak dengan pesan jelas."""
+    hasil = email_guard.periksa_email(email, wajib_mx=wajib_mx)
+    if hasil["ok"]:
+        return hasil["email"], None
+    kode_http = 403 if hasil["kode"] == "email_sementara" else 400
+    if hasil["kode"] == "mx_tidak_terverifikasi":
+        kode_http = 503
+    return None, (kode_http, {"error": hasil["error"],
+                              "kode": hasil["kode"]})
+def turnstile_aktif():
+    return bool(TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY)
+def _verifikasi_turnstile(token, ip=""):
+    """CAPTCHA Turnstile bila key terpasang; tanpa key = lewati.
+
+    Token sekali pakai diverifikasi server ke Cloudflare; secret
+    tidak pernah dikirim ke browser."""
+    if not turnstile_aktif():
+        return True
+    token = str(token or "").strip()
+    if not token or len(token) > 4096:
+        return False
+    try:
+        r = SESI.post(
+            "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+            timeout=10,
+            data={"secret": TURNSTILE_SECRET_KEY, "response": token,
+                  "remoteip": str(ip or "")})
+        return r.status_code == 200 and bool(r.json().get("success"))
+    except Exception:
+        return False
 def _hash_password(pw):
     salt = _secrets.token_bytes(16)
     dk = _hashlib.pbkdf2_hmac("sha256", pw.encode(), salt, _PW_ITER)
@@ -1559,9 +1599,9 @@ def _password_valid(pw):
     return isinstance(pw, str) and 8 <= len(pw) <= 128 and any(ch.isalpha() for ch in pw) and any(ch.isdigit() for ch in pw)
 def daftar_web(email, pw):
     """Return (http_code, dict, token|None). Saldo awal 0 di tabel users sama."""
-    email = _normal_email(email)
-    if not email:
-        return 400, {"error": "Format email tidak valid."}, None
+    email, tolak = _periksa_email_daftar(email, wajib_mx=True)
+    if tolak:
+        return tolak[0], tolak[1], None
     if not _password_valid(pw):
         return 400, {"error": "Password minimal 8 karakter, ada huruf dan angka."}, None
     pw_hash = _hash_password(pw)
@@ -1587,6 +1627,9 @@ def masuk_web(email, pw):
     email = _normal_email(email)
     if not email or not isinstance(pw, str) or not (1 <= len(pw) <= 128):
         return 401, {"error": "Email atau password salah."}, None
+    _email_lolos, tolak = _periksa_email_daftar(email, wajib_mx=False)
+    if tolak and tolak[1].get("kode") == "email_sementara":
+        return tolak[0], tolak[1], None
     c = _web_db(db())
     row = c.execute("SELECT pw_hash, uid FROM web_accounts WHERE email=?", (email,)).fetchone()
     if not row:
@@ -1624,6 +1667,12 @@ def minta_otp_email(email, mode, nama="", ip=""):
         return 400, {"error": "Format email tidak valid."}
     if mode == "daftar" and len(nama) < 2:
         return 400, {"error": "Isi nama kamu dulu."}
+    # Temp mail ditolak SEBELUM kode dibuat/dikirim: hemat kuota SMTP
+    # dan akun disposable tidak pernah lahir. Daftar baru wajib MX.
+    email, tolak = _periksa_email_daftar(
+        email, wajib_mx=(mode == "daftar"))
+    if tolak:
+        return tolak
     if not otp_email_aktif():
         return 503, {"error": "OTP email sedang disiapkan. Sementara masuk pakai Google atau kode dari bot Telegram.",
                      "otp_email_aktif": False}
@@ -1681,6 +1730,12 @@ def verifikasi_otp_email(email, kode):
     kode = "".join(ch for ch in str(kode or "") if ch.isdigit())
     if not email or len(kode) != 6:
         return 400, {"error": "Kode OTP harus 6 angka."}, None
+    _email_lolos, tolak = _periksa_email_daftar(email, wajib_mx=False)
+    if tolak and tolak[1].get("kode") == "email_sementara":
+        c_hapus = _web_db(db())
+        c_hapus.execute("DELETE FROM web_email_otps WHERE email=?", (email,))
+        c_hapus.commit()
+        return tolak[0], tolak[1], None
     c = _web_db(db()); kini = int(time.time())
     row = c.execute("SELECT mode,nama,code_hash,expires,attempts FROM web_email_otps WHERE email=?",
                     (email,)).fetchone()
@@ -1802,6 +1857,11 @@ def masuk_google(claims, nonce_hash=None, link_uid=None):
     terverifikasi = claims.get("email_verified") in (True, "true")
     if not sub or not email or not terverifikasi:
         return 401, {"error": "Email Google belum terverifikasi."}, None
+    # Google Workspace di domain temp mail / MX disposable juga ditolak,
+    # termasuk menempelkan identitas temp ke akun bot yang sudah ada.
+    _email_lolos, tolak = _periksa_email_daftar(email, wajib_mx=False)
+    if tolak and tolak[1].get("kode") == "email_sementara":
+        return tolak[0], tolak[1], None
     nama = str(claims.get("name") or "")[:120]
     c = _web_db(db()); kini = int(time.time())
     try:
@@ -2932,6 +2992,8 @@ def _data_admin_web():
     r["otp_email_aktif"] = otp_email_aktif()
     r["otp_email_status"] = email_otp.status_publik()
     r["google_aktif"] = google_aktif()
+    r["anti_temp_mail"] = True
+    r["turnstile_aktif"] = turnstile_aktif()
     # Saldo/order per identitas: akun terbelah langsung terlihat
     # (uid baru saldo 0 vs uid lama saldo/order besar) untuk digabung.
     r["pengguna"] = [
@@ -3776,7 +3838,7 @@ class Handler(BaseHTTPRequestHandler):
                         hasil["url"] = "https://pinmedia.biz.id" + hasil["url"]
                     self._json(200, hasil)
         elif u.path == "/api/web/auth-config":
-            self._json(200, {"google": google_tampil(), "google_aktif": google_aktif(), "otp_email": otp_email_aktif(), "otp_from": SMTP_FROM}, {"Cache-Control": "no-store"})
+            self._json(200, {"google": google_tampil(), "google_aktif": google_aktif(), "otp_email": otp_email_aktif(), "otp_from": SMTP_FROM, "anti_temp_mail": True, "turnstile_site_key": TURNSTILE_SITE_KEY if turnstile_aktif() else ""}, {"Cache-Control": "no-store"})
         elif u.path == "/auth/google":
             if not google_aktif():
                 self._send(503, "Login Google belum diaktifkan.", "text/plain"); return
@@ -4074,8 +4136,18 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"uid": uid, "saldo": saldo(uid)}, {"Set-Cookie": cookie}); return
         if self.path == "/api/web/otp/request":
             email_norm = _normal_email(data.get("email")) or ""
+            domain_email = email_norm.rsplit("@", 1)[-1] if "@" in email_norm else ""
+            if str(data.get("website") or "").strip():
+                self._json(400, {"error": "Permintaan tidak valid."}); return
             if not _rate_ok("otp-req:" + self._ip(), 5, 600) or not _rate_ok("otp-req-akun:" + email_norm, 3, 600):
                 self._json(429, {"error": "Terlalu banyak permintaan OTP. Tunggu 10 menit."}); return
+            if data.get("mode") == "daftar" and (
+                    not _rate_ok("otp-daftar-ip:" + self._ip(), 5, 3600)
+                    or not _rate_ok("otp-daftar-domain:" + self._ip() + ":" + domain_email, 5, 3600)):
+                self._json(429, {"error": "Terlalu banyak pendaftaran dari jaringan ini. Coba lagi nanti."}); return
+            if not _verifikasi_turnstile(data.get("captcha_token"), self._ip()):
+                self._json(400, {"error": "Verifikasi CAPTCHA gagal. Selesaikan CAPTCHA lalu coba lagi.",
+                                 "kode": "captcha"}); return
             kode_http, hasil = minta_otp_email(data.get("email"),
                                                data.get("mode"),
                                                data.get("nama"),
@@ -4094,6 +4166,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/api/web/register", "/api/web/login-email"):
             email_norm = _normal_email(data.get("email")) or ""
             if self.path == "/api/web/register":
+                if str(data.get("website") or "").strip():
+                    self._json(400, {"error": "Permintaan tidak valid."}); return
+                if not _verifikasi_turnstile(data.get("captcha_token"), self._ip()):
+                    self._json(400, {"error": "Verifikasi CAPTCHA gagal. Selesaikan CAPTCHA lalu coba lagi.",
+                                     "kode": "captcha"}); return
                 if not email_norm:
                     self._json(400, {"error": "Format email tidak valid."}); return
                 if not _password_valid(data.get("password")):
