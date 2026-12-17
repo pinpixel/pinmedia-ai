@@ -62,7 +62,9 @@ def migrasi(c):
         harga INTEGER, status TEXT)""")
     for kol, tipe in (("prompt", "TEXT"), ("source", "TEXT"), ("url", "TEXT"),
                       ("idem", "TEXT"), ("muller_oid", "TEXT"), ("jenis", "TEXT"),
-                      ("dibuat", "INTEGER"), ("diperbarui", "INTEGER")):
+                      ("dibuat", "INTEGER"), ("diperbarui", "INTEGER"),
+                      ("kirim_telegram", "INTEGER DEFAULT 0"),
+                      ("telegram_terkirim", "INTEGER DEFAULT 0")):
         _tambah_kolom(c, "orders", kol, tipe)
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(uid, idem) WHERE idem IS NOT NULL")
     c.execute("""CREATE TABLE IF NOT EXISTS topup(
@@ -156,7 +158,7 @@ def tambah_poin(c, uid, jumlah, ket, ref):
 
 # ---------- Order generate ----------
 
-def buat_order(c, uid, chat, cbkey, jenis, harga, prompt="", source="bot", idem=None):
+def buat_order(c, uid, chat, cbkey, jenis, harga, prompt="", source="bot", idem=None, kirim_telegram=False):
     """Buat order + potong kredit atomik dalam satu transaksi.
 
     Return (oid, status): status 'baru' (kredit terpotong, silakan
@@ -178,9 +180,10 @@ def buat_order(c, uid, chat, cbkey, jenis, harga, prompt="", source="bot", idem=
         if cur.rowcount != 1:
             c.execute("ROLLBACK"); return None, "saldo_kurang"
         c.execute("""INSERT INTO orders(oid,uid,chat,cbkey,harga,status,prompt,
-                     source,idem,jenis,dibuat,diperbarui)
-                     VALUES(?,?,?,?,?,'dibuat',?,?,?,?,?,?)""",
-                  (oid, uid, chat, cbkey, harga, prompt, source, idem, jenis, kini, kini))
+                     source,idem,jenis,dibuat,diperbarui,kirim_telegram)
+                     VALUES(?,?,?,?,?,'dibuat',?,?,?,?,?,?,?)""",
+                  (oid, uid, chat, cbkey, harga, prompt, source, idem, jenis, kini, kini,
+                   1 if kirim_telegram else 0))
         _ledger_kredit(c, uid, -harga, f"generate {cbkey} order {oid}", f"order:{oid}")
         c.execute("COMMIT"); return oid, "baru"
     except Exception:
@@ -195,13 +198,33 @@ def tandai_processing(c, oid, muller_oid):
 
 def ambil_order(c, oid):
     row = c.execute("""SELECT oid,uid,chat,cbkey,harga,status,prompt,source,
-                       url,muller_oid,jenis,dibuat FROM orders WHERE oid=?""",
+                       url,muller_oid,jenis,dibuat,kirim_telegram,
+                       telegram_terkirim FROM orders WHERE oid=?""",
                     (oid,)).fetchone()
     if not row:
         return None
     kunci = ("oid", "uid", "chat", "cbkey", "harga", "status", "prompt",
-             "source", "url", "muller_oid", "jenis", "dibuat")
+             "source", "url", "muller_oid", "jenis", "dibuat",
+             "kirim_telegram", "telegram_terkirim")
     return dict(zip(kunci, row))
+
+
+def klaim_kirim_telegram(c, oid):
+    """Klaim pengiriman hasil ke Telegram tepat sekali.
+
+    True hanya untuk pemanggil pertama pada order sukses yang
+    meminta kirim Telegram dan belum terkirim.
+    """
+    cur = c.execute(
+        "UPDATE orders SET telegram_terkirim=1 WHERE oid=? "
+        "AND status='succeeded' AND kirim_telegram=1 "
+        "AND COALESCE(telegram_terkirim,0)=0", (oid,))
+    return cur.rowcount == 1
+
+
+def lepas_klaim_telegram(c, oid):
+    """Pengiriman gagal: lepas klaim agar bisa dicoba lagi."""
+    c.execute("UPDATE orders SET telegram_terkirim=0 WHERE oid=?", (oid,))
 
 
 def selesai_order(c, oid, url):
@@ -247,10 +270,12 @@ def refund_order(c, oid, alasan="gagal"):
 
 def order_terbuka(c):
     """Order belum tuntas untuk pemulihan setelah restart."""
-    rows = c.execute("""SELECT oid,uid,chat,cbkey,harga,status,source,muller_oid,jenis,dibuat
+    rows = c.execute("""SELECT oid,uid,chat,cbkey,harga,status,source,muller_oid,jenis,dibuat,
+                        kirim_telegram,telegram_terkirim
                         FROM orders WHERE status IN ('dibuat','processing')""").fetchall()
     kunci = ("oid", "uid", "chat", "cbkey", "harga", "status", "source",
-             "muller_oid", "jenis", "dibuat")
+             "muller_oid", "jenis", "dibuat", "kirim_telegram",
+             "telegram_terkirim")
     return [dict(zip(kunci, r)) for r in rows]
 
 

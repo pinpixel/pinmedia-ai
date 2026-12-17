@@ -310,6 +310,76 @@ h4 .pm-ic{width:18px;height:18px;margin-right:2px}
 .pm-kar-aset .pm-row{gap:6px;margin:10px 0 0}.pm-kar-aset .pm-btn2{padding:7px 10px;font-size:.8rem}
 @media(max-width:900px){.pm-kar-layout{grid-template-columns:1fr}}
 @media(max-width:520px){.pm-kar-aksi,.pm-kar-model{grid-template-columns:1fr 1fr}.pm-kar-grid,.pm-kar-aset{grid-template-columns:1fr 1fr}}
+
+/* ===== Studio Kreasi ala video studio: satu kolom, popup model ===== */
+[data-panel="studio"]{max-width:780px;margin:0 auto}
+.pm-studio-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:14px}
+.pm-studio-head h3{font-size:clamp(1.7rem,5vw,2.3rem)!important;margin:0}
+.pm-studio-head p{margin:5px 0 0;color:#a89e8a;line-height:1.55}
+.pm-studio-saldo{flex:none;border:1px solid #453722;background:linear-gradient(160deg,#211a10,#14110c);border-radius:999px;padding:9px 15px;font-weight:800;color:#e6c887;white-space:nowrap}
+.pm-studio-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#14110c;border:1px solid #2c2619;border-radius:999px;padding:6px;margin:0 0 14px}
+.pm-studio-tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:transparent;color:#a89e8a;border-radius:999px;padding:9px 4px;font:inherit;font-weight:800;cursor:pointer}
+.pm-studio-tabs button small{font-size:.68rem;font-weight:700;opacity:.85}
+.pm-studio-tabs button.aktif{background:linear-gradient(160deg,#e6c887,#c9a45c);color:#221a08;box-shadow:0 8px 22px rgba(201,164,92,.25)}
+.pm-model-picker{width:100%;display:flex;align-items:center;gap:13px;text-align:left;border:1px solid #453722;border-radius:20px;padding:15px 16px;background:linear-gradient(160deg,#1e1911,#12100c);color:#f3ecdd;font:inherit;cursor:pointer;box-sizing:border-box}
+.pm-model-picker:hover{border-color:#c9a45c}
+.pm-model-picker .pm-ikon-brand{width:44px;height:44px;border-radius:13px;margin:0}
+.pm-model-picker b{display:block;font-size:1.05rem;line-height:1.3}
+.pm-model-picker small{color:#a89e8a;line-height:1.45}
+.pm-model-picker .pm-picker-kanan{margin-left:auto;text-align:right;flex:none}
+.pm-model-picker .pm-picker-harga{display:block;color:#e6c887;font-weight:900}
+.pm-model-picker .pm-picker-ubah{color:#a89e8a;font-size:.78rem;font-weight:800}
+.pm-tier-badge{display:inline-block;border:1px solid rgba(201,164,92,.45);color:#e6c887;border-radius:999px;padding:2px 9px;font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;vertical-align:2px;margin-left:7px}
+.pm-slot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pm-slot{position:relative;aspect-ratio:1/1;border:1.5px dashed #453722;border-radius:18px;background:#12100c;color:#a89e8a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;padding:10px;cursor:pointer;overflow:hidden;box-sizing:border-box}
+.pm-slot:hover{border-color:#c9a45c;color:#f3ecdd}
+.pm-slot .pm-ic{width:26px;height:26px}
+.pm-slot b{color:#f3ecdd;font-size:.86rem}
+.pm-slot small{line-height:1.35;font-size:.72rem}
+.pm-slot.terisi{border-style:solid;padding:0;cursor:default}
+.pm-slot.terisi img,.pm-slot.terisi video{width:100%;height:100%;object-fit:cover;display:block}
+.pm-slot .pm-slot-nama{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(5,4,3,.88));color:#f3ecdd;font-size:.72rem;font-weight:700;padding:20px 9px 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-slot .pm-slot-hapus{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(12,10,8,.82);color:#e6c887;font:inherit;font-weight:900;cursor:pointer}
+.pm-slot.nonaktif{opacity:.42;cursor:not-allowed}
+.pm-slot.dragover{border-color:#e6c887;background:rgba(201,164,92,.13);color:#f3ecdd}
+.pm-media-slot{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+.pm-media-slot .pm-slot{aspect-ratio:auto;min-height:104px}
+.pm-telegram-row{display:flex;align-items:center;gap:14px;border:1px solid #2c2619;border-radius:18px;padding:15px 16px;background:#14110c;margin-top:14px}
+.pm-telegram-row b{display:block}
+.pm-telegram-row small{color:#a89e8a;line-height:1.5}
+.pm-switch{margin-left:auto;flex:none;position:relative;width:56px;height:32px}
+.pm-switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+.pm-switch i{position:absolute;inset:0;border-radius:999px;background:#2c2619;border:1px solid #453722;transition:.22s}
+.pm-switch i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#a89e8a;transition:.22s}
+.pm-switch input:checked+i{background:linear-gradient(160deg,#e6c887,#c9a45c);border-color:#c9a45c}
+.pm-switch input:checked+i::after{transform:translateX(24px);background:#221a08}
+.pm-switch input:disabled{cursor:not-allowed}
+.pm-switch input:disabled+i{opacity:.45}
+.pm-generate-bar{position:sticky;bottom:12px;z-index:20;border:1px solid #453722;border-radius:22px;padding:16px;background:rgba(20,17,12,.94);backdrop-filter:blur(12px);box-shadow:0 22px 55px rgba(0,0,0,.5);margin-top:14px}
+.pm-model-popup{position:fixed;inset:0;z-index:120;display:none;align-items:flex-end;justify-content:center;background:rgba(5,4,3,.68);backdrop-filter:blur(5px)}
+.pm-model-popup.buka{display:flex}
+.pm-model-sheet{width:min(680px,100%);max-height:88dvh;display:flex;flex-direction:column;background:linear-gradient(170deg,#1d1810,#100e0a);border:1px solid #453722;border-radius:26px 26px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;box-shadow:0 -24px 70px rgba(0,0,0,.6)}
+.pm-model-sheet-head{display:flex;align-items:flex-start;gap:12px}
+.pm-model-sheet-head h4{margin:0;font-size:1.3rem}
+.pm-model-sheet-head p{margin:4px 0 0;color:#a89e8a;line-height:1.5}
+.pm-popup-tutup{margin-left:auto;flex:none;width:38px;height:38px;border-radius:50%;border:1px solid #453722;background:#16130e;color:#e6c887;font:inherit;font-size:1.1rem;font-weight:900;cursor:pointer}
+.pm-tier-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#100e0a;border:1px solid #2c2619;border-radius:999px;padding:6px;margin:16px 0 12px}
+.pm-tier-tabs button{border:0;background:transparent;color:#a89e8a;border-radius:999px;padding:11px 8px;font:inherit;font-weight:900;cursor:pointer}
+.pm-tier-tabs button small{display:block;font-size:.7rem;font-weight:700;margin-top:1px}
+.pm-tier-tabs button.aktif{background:linear-gradient(160deg,#e6c887,#c9a45c);color:#221a08}
+.pm-model-list{overflow-y:auto;display:grid;gap:9px;padding:2px 2px 6px;overscroll-behavior:contain}
+.pm-model-row{width:100%;display:flex;align-items:center;gap:13px;text-align:left;border:1px solid #2c2619;border-radius:18px;padding:13px 14px;background:#16130e;color:#f3ecdd;font:inherit;cursor:pointer;box-sizing:border-box}
+.pm-model-row:hover{border-color:#6b5830}
+.pm-model-row.pilih{border-color:#c9a45c;background:rgba(201,164,92,.13);box-shadow:inset 0 0 0 1px #c9a45c}
+.pm-model-row .pm-ikon-brand{width:42px;height:42px;border-radius:12px;margin:0;flex:none}
+.pm-model-row b{display:block;line-height:1.35}
+.pm-model-row small{color:#a89e8a;line-height:1.45}
+.pm-model-row .pm-row-harga{margin-left:auto;text-align:right;flex:none;color:#e6c887;font-weight:900;white-space:nowrap}
+.pm-model-row .pm-row-harga small{display:block;color:#a89e8a;font-weight:600}
+.pm-model-row .pm-row-cek{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;border:1px solid #453722;color:transparent;font-weight:900}
+.pm-model-row.pilih .pm-row-cek{background:#c9a45c;color:#221a08;border-color:#c9a45c}
+@media(min-width:761px){.pm-model-popup{align-items:center;padding:24px}.pm-model-sheet{border-radius:26px;max-height:86dvh}}
+@media(max-width:760px){.pm-generate-bar{bottom:92px}.pm-studio-head{align-items:flex-start}.pm-studio-saldo{padding:8px 11px;font-size:.82rem}.pm-slot-grid{gap:8px}.pm-slot{border-radius:15px;padding:7px}.pm-slot b{font-size:.78rem}}
 </style>
 <div class="pm-top">
 <button type="button" class="pm-app-burger" id="pmAppBurger" aria-label="Buka menu" aria-expanded="false"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -442,75 +512,90 @@ h4 .pm-ic{width:18px;height:18px;margin-right:2px}
 </div>
 
 <div data-panel="studio" data-page="studio-kreasi" role="region" aria-label="Halaman Studio Kreasi" style="display:none">
-<h3>Studio Kreasi</h3>
-<p class="pm-sub">Pilih jenis, model, mode, dan media referensi. Estimasi kredit terlihat sebelum generate; kredit kembali otomatis bila gagal.</p>
-<div class="pm-studio-tabs" role="tablist" aria-label="Jenis kreasi">
-<button type="button" class="aktif" data-studio-tab="video">Video</button>
-<button type="button" data-studio-tab="gambar">Gambar</button>
-<button type="button" data-studio-tab="motion">Motion Control</button>
-<button type="button" data-studio-tab="musik">Musik</button>
+<div class="pm-studio-head">
+<div><p class="pm-dash-kicker">Studio Kreasi PIN MEDIA</p><h3>Mau buat apa hari ini?</h3>
+<p>Pilih jenis dan model, isi referensi, tulis prompt. Harga terlihat sebelum generate; kredit kembali otomatis bila gagal.</p></div>
+<span class="pm-studio-saldo"><span id="pmStudioSaldo">-</span> kredit</span>
 </div>
-<div class="pm-studio-layout">
-<div>
+<div class="pm-studio-tabs" role="tablist" aria-label="Jenis kreasi">
+<button type="button" class="aktif" data-studio-tab="gambar" role="tab">Gambar<small id="pmJumlahGambar">… model</small></button>
+<button type="button" data-studio-tab="video" role="tab">Video<small id="pmJumlahVideo">… model</small></button>
+<button type="button" data-studio-tab="motion" role="tab">Motion<small id="pmJumlahMotion">… model</small></button>
+<button type="button" data-studio-tab="musik" role="tab">Audio<small id="pmJumlahAudio">… model</small></button>
+</div>
 <div class="pm-studio-card">
-<h4>1. Pilih model</h4>
-<input id="pmModelCari" class="pm-input" type="search" placeholder="Cari Kling, Veo, Nano Banana, Seedance…" aria-label="Cari model" style="margin-bottom:12px">
-<div id="pmModels" class="pm-model-grid"></div>
+<h4>Model AI</h4>
+<button type="button" class="pm-model-picker" id="pmModelPicker" aria-haspopup="dialog" aria-controls="pmModelPopup">
+<span id="pmPickerIkon"></span>
+<span><b><span id="pmPickerNama">Memuat model…</span><span class="pm-tier-badge" id="pmPickerTier">Ekonomis</span></b>
+<small id="pmPickerMeta">Ketuk untuk memilih model</small></span>
+<span class="pm-picker-kanan"><span class="pm-picker-harga" id="pmPickerHarga">-</span><span class="pm-picker-ubah">Ganti model ›</span></span>
+</button>
 <p id="pmModelDeskripsi" class="pm-sub" style="margin:12px 0 0"></p>
 </div>
 <div class="pm-studio-card">
-<h4>2. Mode generate</h4>
+<h4>Mode generate</h4>
 <div id="pmModePilihan" class="pm-chip-row"></div>
 <div id="pmUploadBox" style="margin-top:16px">
-<div class="pm-upload" id="pmDropFoto">
-<b style="color:#f3ecdd">Foto referensi</b><br><span id="pmFotoAturan">Opsional, maks 3 foto JPG/PNG/WEBP 20 MB.</span><br>
-<label class="pm-btn2" for="pmFileFoto" style="display:inline-block;margin-top:12px;cursor:pointer">Pilih foto</label>
-<input id="pmFileFoto" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-<div id="pmFotoList" class="pm-upload-list"></div>
+<div id="pmDropFoto">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px"><b>Referensi foto</b><span id="pmFotoAturan" style="color:#a89e8a;font-size:.84rem;text-align:right"></span></div>
+<div id="pmFotoList" class="pm-slot-grid"></div>
+<input id="pmFileFoto" type="file" accept="image/jpeg,image/png,image/webp" style="display:none">
 </div>
-<div class="pm-upload" id="pmDropVideo" style="margin-top:10px;display:none">
-<b style="color:#f3ecdd">Video referensi</b><br><span>MP4/MOV/WEBM maks 100 MB.</span><br>
-<label class="pm-btn2" for="pmFileVideo" style="display:inline-block;margin-top:12px;cursor:pointer">Pilih video</label>
-<input id="pmFileVideo" type="file" accept="video/mp4,video/quicktime,video/webm">
-<div id="pmVideoList" class="pm-upload-list"></div>
+<div id="pmDropVideo" style="display:none">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px"><b>Referensi video</b><span style="color:#a89e8a;font-size:.84rem">MP4/MOV/WEBM maks 100 MB</span></div>
+<div id="pmVideoList" class="pm-media-slot" style="margin-top:0"></div>
+<input id="pmFileVideo" type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none">
 </div>
-<div class="pm-upload" id="pmDropAudio" style="margin-top:10px;display:none">
-<b style="color:#f3ecdd">Audio referensi</b><br><span>MP3/WAV/M4A/OGG maks 30 MB.</span><br>
-<label class="pm-btn2" for="pmFileAudio" style="display:inline-block;margin-top:12px;cursor:pointer">Pilih audio</label>
-<input id="pmFileAudio" type="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg">
-<div id="pmAudioList" class="pm-upload-list"></div>
+<div id="pmDropAudio" style="display:none">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px"><b>Referensi audio</b><span style="color:#a89e8a;font-size:.84rem">MP3/WAV/M4A/OGG maks 30 MB</span></div>
+<div id="pmAudioList" class="pm-media-slot" style="margin-top:0"></div>
+<input id="pmFileAudio" type="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg" style="display:none">
 </div>
 </div>
 </div>
 <div class="pm-studio-card">
-<h4>3. Prompt</h4>
-<textarea id="pmPrompt" class="pm-input" rows="5" maxlength="5000" placeholder="Deskripsikan video/gambar yang ingin dibuat…"></textarea>
+<h4>Prompt</h4>
+<textarea id="pmPrompt" class="pm-input" rows="5" maxlength="5000" placeholder="Deskripsikan hasil yang ingin dibuat…"></textarea>
 <div class="pm-row" style="justify-content:space-between;margin-bottom:0"><span style="color:#a89e8a;font-size:.85rem">Detail subjek, gerakan, kamera, cahaya, dan gaya membantu hasil.</span><span id="pmPromptHitung" style="color:#a89e8a;font-size:.85rem">0 / 5.000</span></div>
 </div>
-</div>
-<aside>
 <div class="pm-studio-card">
-<h4>4. Pengaturan hasil</h4>
+<h4>Pengaturan hasil</h4>
 <div class="pm-opsi-grid">
 <div class="pm-opsi"><label for="pmRasio">Rasio</label><select id="pmRasio" class="pm-input"></select></div>
 <div class="pm-opsi" id="pmDurasiBox"><label for="pmDurasi">Durasi</label><select id="pmDurasi" class="pm-input"></select></div>
 <div class="pm-opsi" id="pmResolusiBox"><label for="pmResolusi">Resolusi</label><select id="pmResolusi" class="pm-input"></select></div>
 <div class="pm-opsi"><label for="pmJumlah">Jumlah hasil</label><select id="pmJumlah" class="pm-input"><option value="1">1 hasil</option><option value="2">2 hasil</option><option value="3">3 hasil</option><option value="4">4 hasil</option></select></div>
 </div>
-<div class="pm-estimasi" style="margin-top:16px">
-<small style="color:#a89e8a;font-weight:800;letter-spacing:.1em;text-transform:uppercase">Estimasi biaya</small><br>
-<b id="pmBiaya">-</b> <span style="color:#a89e8a">kredit</span>
-<p id="pmBiayaRinci" style="color:#a89e8a;line-height:1.55;margin:6px 0 0"></p>
-<p style="color:#a89e8a;line-height:1.55;margin:6px 0 0">Saldo kamu <b id="pmStudioSaldo" style="font-family:inherit;font-size:1rem;color:#f3ecdd">-</b> kredit.</p>
+<div class="pm-telegram-row">
+<span><b>Kirim hasil ke Telegram</b><small id="pmTelegramStatus">Hasil selesai dikirim ke bot PIN MEDIA AI.</small></span>
+<label class="pm-switch" aria-label="Kirim hasil ke Telegram"><input type="checkbox" id="pmKirimTelegram"><i></i></label>
 </div>
-<button id="pmGen" class="pm-btn" style="width:100%;margin-top:14px">Generate</button>
-<p id="pmStatus" style="line-height:1.6"></p>
+</div>
+<div class="pm-generate-bar">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap">
+<div><small style="color:#a89e8a;font-weight:800;letter-spacing:.1em;text-transform:uppercase">Estimasi biaya</small><br>
+<b id="pmBiaya" style="font-family:Fraunces,Georgia,serif;font-size:1.65rem">-</b> <span style="color:#a89e8a">kredit</span></div>
+<button id="pmGen" class="pm-btn" style="flex:1;min-width:210px">Generate</button>
+</div>
+<p id="pmBiayaRinci" style="color:#a89e8a;line-height:1.55;margin:8px 0 0"></p>
+<p id="pmStatus" style="line-height:1.6;margin:8px 0 0"></p>
 </div>
 <div class="pm-studio-card">
 <h4>Hasil generate</h4>
 <div id="pmHasil" class="pm-hasil">Hasil generate tampil di sini, masuk Riwayat/Aset Saya, dan salinannya dibuat ke storage PIN MEDIA sesuai kuota paket.</div>
 </div>
-</aside>
+<div class="pm-model-popup" id="pmModelPopup" role="dialog" aria-modal="true" aria-labelledby="pmPopupJudul" aria-hidden="true">
+<div class="pm-model-sheet">
+<div class="pm-model-sheet-head"><div><h4 id="pmPopupJudul">Pilih Model AI</h4><p id="pmPopupSub">Model katalog PIN MEDIA yang benar-benar bisa digenerate.</p></div>
+<button type="button" class="pm-popup-tutup" id="pmPopupTutup" aria-label="Tutup pilihan model">×</button></div>
+<div class="pm-tier-tabs" role="tablist" aria-label="Kelas model">
+<button type="button" data-studio-tier="standar" role="tab">Ekonomis<small id="pmJumlahEkonomis">… model</small></button>
+<button type="button" data-studio-tier="premium" role="tab">Premium<small id="pmJumlahPremium">… model</small></button>
+</div>
+<input id="pmModelCari" class="pm-input" type="search" placeholder="Cari Kling, Veo, Nano Banana, Seedance…" aria-label="Cari model" style="margin-bottom:12px">
+<div id="pmModels" class="pm-model-list"></div>
+</div>
 </div>
 </div>
 <div data-panel="karakter" data-page="studio-karakter" role="region" aria-label="Halaman Studio Karakter" style="display:none">
@@ -820,11 +905,11 @@ curl https://pinmedia.biz.id/api/v1/status/ORDER_ID \
 </div>
 </div></div></div>
 <nav class="pm-bottom" id="pmBottom" aria-label="Menu bawah dashboard">
-<button type="button" data-bottom="dashboard" class="aktif"><span><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span>Dashboard</button>
+<button type="button" data-bottom="dashboard" class="aktif"><span><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>Beranda</button>
 <button type="button" data-bottom="studio"><span><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 3.5 12.6 8.4 17.5 10l-4.9 1.6L11 16.5 9.4 11.6 4.5 10l4.9-1.6z"/><path d="M18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg></span>Studio</button>
-<button type="button" data-bottom="aset"><span><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 3 3 4-4 4 4"/></svg></span>Aset</button>
-<button type="button" data-bottom="topup"><span><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7V6a2 2 0 0 1 2-2h14v3"/><path d="M3 7v11a2 2 0 0 0 2 2h16v-9H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="15.5" r="1" fill="currentColor" stroke="none"/></svg></span>Top up</button>
-<button type="button" data-bottom="afiliasi"><span><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.4 3.2-5 6.5-5s5.8 1.6 6.5 5"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18.5 15.3c1.7.7 2.7 2.2 3 4.7"/></svg></span>Referral</button>
+<button type="button" data-bottom="galeri"><span><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 3 3 4-4 4 4"/></svg></span>Galeri</button>
+<button type="button" data-bottom="aset"><span><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 19V6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Aset</button>
+<button type="button" data-bottom="profil"><span><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg></span>Profil</button>
 <button type="button" id="pmBottomMenu"><span><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>Menu</button></nav>
 <div id="pmAdminConsole">
 <div class="pm-layout">
@@ -846,7 +931,7 @@ curl https://pinmedia.biz.id/api/v1/status/ORDER_ID \
 </div></div></div>
 <p id="pmPesan" style="padding:0 20px 16px;line-height:1.6;margin:0"></p></section>
 <script>
-(function(){var H={'Content-Type':'application/json','X-Pinmedia-Web':'1'},modelPilih=null,hargaPilih=0,modelsWeb=[],katalogWeb=[],studioJenis='video',modePilih='default',saldoWeb=0,ordersCache=[],hargaCache=[],mediaFoto=[],mediaVideo=null,mediaAudio=null;
+(function(){var H={'Content-Type':'application/json','X-Pinmedia-Web':'1'},modelPilih=null,hargaPilih=0,modelsWeb=[],katalogWeb=[],studioJenis='gambar',studioTier='standar',modePilih='default',telegramTerhubung=false,slotFotoTarget=0,saldoWeb=0,ordersCache=[],hargaCache=[],mediaFoto=[],mediaVideo=null,mediaAudio=null;
 function el(id){return document.getElementById(id)}
 function pesan(t){el('pmPesan').textContent=t||''}
 function fmt(n){return Number(n).toLocaleString('id-ID')}
@@ -881,8 +966,8 @@ if(!modes.some(function(x){return x.mode===modePilih}))modePilih=modes[0].mode;
 el('pmModePilihan').innerHTML=modes.map(function(x){return '<button type="button" class="pm-chip'+(x.mode===modePilih?' aktif':'')+'" data-mode="'+esc(x.mode)+'">'+esc(x.label||x.mode)+'</button>'}).join('');
 document.querySelectorAll('[data-mode]').forEach(function(b){b.onclick=function(){modePilih=b.dataset.mode;renderMode();perbaruiOpsi()}});
 var a=aturanAktif(),img=(a&&a.images)||{min:0,max:0};
-el('pmFotoAturan').textContent=(img.max?('Butuh '+img.min+'-'+img.max+' foto JPG/PNG/WEBP, maks 20 MB/foto.'):'Mode ini tidak memakai foto referensi.');
-el('pmDropFoto').style.display=img.max?'block':'none';
+el('pmFotoAturan').textContent=(img.max?('Mode ini memakai '+img.min+'-'+img.max+' dari 3 slot · JPG/PNG/WEBP maks 20 MB'):'Mode ini tidak memakai foto referensi.');
+el('pmDropFoto').style.display='block';renderMedia();
 el('pmDropVideo').style.display=a&&a.video?'block':'none';
 el('pmDropAudio').style.display=a&&a.audio?'block':'none';
 el('pmPrompt').placeholder=a&&a.prompt==='required'?'Deskripsikan hasil yang ingin dibuat…':'Prompt tambahan (opsional)…';}
@@ -900,22 +985,52 @@ var aspek=m.aspek&&m.aspek.length?m.aspek:[];var aspekKini=el('pmRasio').value;
 isiPilihan('pmRasio',aspek,aspek.indexOf(aspekKini)>=0?aspekKini:(aspek.indexOf('9:16')>=0?'9:16':aspek[0]));
 el('pmRasio').disabled=!aspek.length;
 perbaruiEstimasi();}
+function jenisModel(m){return m.motion?'motion':m.jenis}
+function hargaMulai(m){var v=(m.varian||[]).filter(function(x){return x.tersedia}).map(function(x){return x.harga});return v.length?Math.min.apply(null,v):m.harga}
+function labelTier(t){return t==='premium'?'Premium':'Ekonomis'}
+function perbaruiJumlahModel(){
+var hitung={gambar:0,video:0,motion:0,musik:0};
+modelsWeb.forEach(function(m){hitung[jenisModel(m)]=(hitung[jenisModel(m)]||0)+1});
+el('pmJumlahGambar').textContent=hitung.gambar+' model';
+el('pmJumlahVideo').textContent=hitung.video+' model';
+el('pmJumlahMotion').textContent=hitung.motion+' model';
+el('pmJumlahAudio').textContent=hitung.musik+' model';
+var sejenis=modelsWeb.filter(function(m){return jenisModel(m)===studioJenis});
+el('pmJumlahEkonomis').textContent=sejenis.filter(function(m){return m.tier!=='premium'}).length+' model';
+el('pmJumlahPremium').textContent=sejenis.filter(function(m){return m.tier==='premium'}).length+' model';
+document.querySelectorAll('[data-studio-tier]').forEach(function(b){var a=b.dataset.studioTier===studioTier;b.classList.toggle('aktif',a);b.setAttribute('aria-selected',a?'true':'false')});
+var namaJenis={gambar:'Gambar',video:'Video',motion:'Motion Control',musik:'Audio'}[studioJenis]||'Studio';
+el('pmPopupJudul').textContent='Pilih Model '+namaJenis;
+el('pmPopupSub').textContent=hitung[studioJenis]+' model '+namaJenis.toLowerCase()+' di katalog PIN MEDIA. Ekonomis hemat, Premium lebih stabil.';
+}
+function perbaruiPicker(){var m=modelAktif();if(!m)return;
+el('pmPickerIkon').innerHTML=ikonModel(m.nama);
+el('pmPickerNama').textContent=m.nama;
+el('pmPickerTier').textContent=labelTier(m.tier);
+el('pmPickerMeta').textContent=(m.deskripsi||'Model '+labelTier(m.tier).toLowerCase()+' PIN MEDIA')+(m.durasi?' · '+m.durasi+' detik':'');
+el('pmPickerHarga').textContent='mulai '+fmt(hargaMulai(m))+' kredit';}
 function pilihModel(key,bukaStudio){var m=modelsWeb.filter(function(x){return x.key===key})[0];if(!m)return;
-modelPilih=key;studioJenis=m.motion?'motion':m.jenis;
-document.querySelectorAll('[data-studio-tab]').forEach(function(b){b.classList.toggle('aktif',b.dataset.studioTab===studioJenis)});
+modelPilih=key;studioJenis=jenisModel(m);studioTier=m.tier==='premium'?'premium':'standar';
+document.querySelectorAll('[data-studio-tab]').forEach(function(b){var a=b.dataset.studioTab===studioJenis;b.classList.toggle('aktif',a);b.setAttribute('aria-selected',a?'true':'false')});
 modePilih=(m.modes&&m.modes[0]&&m.modes[0].mode)||'default';
 el('pmModelDeskripsi').textContent=m.deskripsi||'';
-renderModels();renderMode();perbaruiOpsi();
-if(bukaStudio){buka('studio');el('pmPrompt').focus()}}
-function renderModels(){var cari=(el('pmModelCari').value||'').toLowerCase();
-var daftar=modelsWeb.filter(function(m){var jenis=m.motion?'motion':m.jenis;return jenis===studioJenis&&(!cari||(m.nama+' '+(m.deskripsi||'')).toLowerCase().indexOf(cari)>=0)});
-el('pmModels').innerHTML=daftar.length?daftar.map(function(m){var mulai=Math.min.apply(null,(m.varian||[{harga:m.harga}]).filter(function(v){return v.tersedia}).map(function(v){return v.harga}).concat([m.harga]));
-return '<button type="button" data-k="'+esc(m.key)+'" class="pmModel pm-model'+(m.key===modelPilih?' pilih':'')+'">'+ikonModel(m.nama)+'<b>'+esc(m.nama)+'</b><br><small>'+esc(m.tier)+' · mulai '+fmt(mulai)+' kredit'+(m.durasi?' · '+m.durasi+' dtk':'')+'</small></button>'}).join(''):'<p class="pm-sub">Model tidak ditemukan.</p>';
-document.querySelectorAll('.pmModel').forEach(function(b){b.onclick=function(){pilihModel(b.dataset.k,false)}});}
-function bukaStudioJenis(jenis){studioJenis=jenis;document.querySelectorAll('[data-studio-tab]').forEach(function(b){b.classList.toggle('aktif',b.dataset.studioTab===jenis)});
-var cocok=modelsWeb.filter(function(m){return (m.motion?'motion':m.jenis)===jenis})[0];
-if(cocok)pilihModel(cocok.key,false);else renderModels();
-buka('studio');el('pmPrompt').focus();}
+perbaruiPicker();renderModels();renderMode();perbaruiOpsi();
+if(bukaStudio)buka('studio')}
+function renderModels(){perbaruiJumlahModel();
+var cari=(el('pmModelCari').value||'').toLowerCase();
+var daftar=modelsWeb.filter(function(m){return jenisModel(m)===studioJenis&&(m.tier==='premium'?'premium':'standar')===studioTier&&(!cari||(m.nama+' '+(m.deskripsi||'')).toLowerCase().indexOf(cari)>=0)});
+daftar.sort(function(a,b){return hargaMulai(a)-hargaMulai(b)});
+el('pmModels').innerHTML=daftar.length?daftar.map(function(m){
+return '<button type="button" data-k="'+esc(m.key)+'" class="pmModel pm-model-row'+(m.key===modelPilih?' pilih':'')+'">'+ikonModel(m.nama)+'<span><b>'+esc(m.nama)+'</b><small>'+esc(m.deskripsi||labelTier(m.tier))+(m.durasi?' · '+m.durasi+' detik':'')+'</small></span><span class="pm-row-harga">'+fmt(hargaMulai(m))+'<small>kredit mulai</small></span><span class="pm-row-cek">✓</span></button>'}).join(''):'<p class="pm-sub" style="padding:8px 2px">Tidak ada model '+labelTier(studioTier).toLowerCase()+' yang cocok. Coba kelas lain atau kata pencarian lain.</p>';
+document.querySelectorAll('.pmModel').forEach(function(b){b.onclick=function(){pilihModel(b.dataset.k,false);tutupPopupModel()}});}
+function bukaPopupModel(){renderModels();var pop=el('pmModelPopup');pop.classList.add('buka');pop.setAttribute('aria-hidden','false');setTimeout(function(){el('pmModelCari').focus({preventScroll:true})},60)}
+function tutupPopupModel(){var pop=el('pmModelPopup');pop.classList.remove('buka');pop.setAttribute('aria-hidden','true')}
+function bukaStudioJenis(jenis){studioJenis=jenis;
+document.querySelectorAll('[data-studio-tab]').forEach(function(b){var a=b.dataset.studioTab===jenis;b.classList.toggle('aktif',a);b.setAttribute('aria-selected',a?'true':'false')});
+var cocok=modelsWeb.filter(function(m){return jenisModel(m)===jenis});
+cocok.sort(function(a,b){return ((a.tier==='premium')-(b.tier==='premium'))||hargaMulai(a)-hargaMulai(b)});
+if(cocok.length&&(jenisModel(modelAktif()||{})!==jenis))pilihModel(cocok[0].key,false);else renderModels();
+buka('studio');}
 var HALAMAN={dashboard:['dashboard','Dashboard'],studio:['studio-kreasi','Studio Kreasi'],karakter:['studio-karakter','Studio Karakter'],riwayat:['riwayat','Riwayat'],aset:['aset-saya','Aset Saya'],posting:['posting-karya','Posting Karya'],autopost:['auto-post','Auto Post'],editing:['ai-editing','AI Editing'],prompt:['buat-prompt-ai','Buat Prompt AI'],faceless:['video-faceless','Video Faceless'],remake:['remake-video','Remake Video'],motion:['motion-grafis','Motion Grafis'],gudang:['gudang-prompt','Gudang Prompt'],galeri:['galeri-kreator','Galeri Kreator'],afiliasi:['kreator-afiliasi','Kreator & Afiliasi'],topup:['top-up-langganan','Top up & Langganan'],harga:['daftar-harga-model','Daftar Harga Model'],downloader:['video-downloader','Video Downloader'],kalodata:['integrasi-kalodata','Integrasi Kalodata'],devapi:['developer-api','Developer API'],profil:['profil','Profil Saya']};
 var HALAMAN_ADMIN={ringkasan:['ringkasan','Ringkasan Admin'],order:['order-pembayaran','Order & Pembayaran'],pencairan:['pencairan-poin','Pencairan Poin'],harga:['harga-margin','Harga & Margin'],pengguna:['pengguna','Pengguna']};
 function slugKeView(slug,admin){var m=admin?HALAMAN_ADMIN:HALAMAN;for(var k in m)if(m[k][0]===slug)return k;return null}
@@ -956,6 +1071,10 @@ document.querySelectorAll('[data-bottom]').forEach(function(b){b.onclick=functio
 document.querySelectorAll('[data-studio-jenis]').forEach(function(b){b.onclick=function(){bukaStudioJenis(b.dataset.studioJenis)}});
 document.querySelectorAll('[data-studio-tab]').forEach(function(b){b.onclick=function(){bukaStudioJenis(b.dataset.studioTab)}});
 el('pmModelCari').oninput=renderModels;
+el('pmModelPicker').onclick=bukaPopupModel;
+el('pmPopupTutup').onclick=tutupPopupModel;
+el('pmModelPopup').addEventListener('click',function(e){if(e.target===this)tutupPopupModel()});
+document.querySelectorAll('[data-studio-tier]').forEach(function(b){b.onclick=function(){studioTier=b.dataset.studioTier;renderModels()}});
 el('pmPrompt').oninput=function(){el('pmPromptHitung').textContent=fmt(el('pmPrompt').value.length)+' / 5.000'};
 ['pmRasio','pmDurasi','pmResolusi','pmJumlah'].forEach(function(id){el(id).onchange=perbaruiEstimasi});
 el('pmCepatBuat').onclick=function(){el('pmPrompt').value=el('pmCepatPrompt').value;buka('studio');el('pmPrompt').focus()};
@@ -964,19 +1083,52 @@ el('pmAppBurger').onclick=bukaDrawer;
 el('pmSideScrim').onclick=tutupDrawer;
 el('pmCreditPill').onclick=function(){buka('topup')};
 el('pmTopAvatar').onclick=function(){buka('profil')};
-document.addEventListener('keydown',function(e){if(e.key==='Escape')tutupDrawer()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){tutupDrawer();tutupPopupModel()}});
 function keStudio(prompt,jenis){
 el('pmPrompt').value=prompt;el('pmPrompt').oninput();
 bukaStudioJenis(['gambar','musik','motion'].indexOf(jenis)>=0?jenis:'video');
 }
 
-function renderMedia(){function item(x,jenis){var media=jenis==='image'?'<img src="'+esc(x.preview)+'" alt="">':jenis==='video'?'<video src="'+esc(x.preview)+'" muted playsinline></video>':'<span class="pm-avatar">♪</span>';
-return '<div class="pm-upload-item">'+media+'<span><b>'+esc(x.nama)+'</b><br><small style="color:#a89e8a">'+fmt(Math.round(x.size/1024))+' KB · siap dipakai</small></span><button type="button" data-hapus-media="'+jenis+'" data-id="'+esc(x.id)+'">Hapus</button></div>'}
-el('pmFotoList').innerHTML=mediaFoto.map(function(x){return item(x,'image')}).join('');
-el('pmVideoList').innerHTML=mediaVideo?item(mediaVideo,'video'):'';
-el('pmAudioList').innerHTML=mediaAudio?item(mediaAudio,'audio'):'';
-document.querySelectorAll('[data-hapus-media]').forEach(function(b){b.onclick=function(){var j=b.dataset.hapusMedia;
-if(j==='image')mediaFoto=mediaFoto.filter(function(x){return x.id!==b.dataset.id});
+function fotoTerisi(){return mediaFoto.filter(Boolean)}
+function ikonSlot(jenis){return jenis==='video'
+?'<svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10.5 5-3v9l-5-3"/></svg>'
+:jenis==='audio'
+?'<svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>'
+:'<svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 3 3 4-4 4 4"/></svg>'}
+function slotKosong(jenis,nomor,aktif,catatan){
+return '<div class="pm-slot'+(aktif?'':' nonaktif')+'" data-slot-'+jenis+'="'+nomor+'" role="button" tabindex="'+(aktif?'0':'-1')+'" aria-label="Upload referensi '+jenis+' '+(nomor+1)+'">'+ikonSlot(jenis)+'<b>Referensi '+(nomor+1)+'</b><small>'+esc(catatan)+'</small></div>'}
+function slotTerisi(x,jenis,nomor){
+var media=jenis==='image'?'<img src="'+esc(x.preview)+'" alt="">':jenis==='video'?'<video src="'+esc(x.preview)+'" muted playsinline></video>':'<span style="font-size:2.6rem;color:#e6c887">♪</span>';
+return '<div class="pm-slot terisi" data-slot-'+jenis+'="'+nomor+'">'+media+'<span class="pm-slot-nama">'+esc(x.nama)+'</span><button type="button" class="pm-slot-hapus" data-hapus-media="'+jenis+'" data-id="'+esc(x.id)+'" aria-label="Hapus referensi">×</button></div>'}
+function renderMedia(){
+var a=aturanAktif(),img=(a&&a.images)||{min:0,max:0},maks=Math.min(3,img.max||0);
+var slot=[];
+for(var i=0;i<3;i++){
+var x=mediaFoto[i];
+if(x)slot.push(slotTerisi(x,'image',i));
+else slot.push(slotKosong('image',i,i<maks,i<maks?'Ketuk untuk upload foto':'Tidak dipakai mode ini'));
+}
+el('pmFotoList').innerHTML=slot.join('');
+el('pmVideoList').innerHTML=mediaVideo?slotTerisi(mediaVideo,'video',0):slotKosong('video',0,true,'Ketuk untuk upload video gerakan / acuan');
+el('pmAudioList').innerHTML=mediaAudio?slotTerisi(mediaAudio,'audio',0):slotKosong('audio',0,true,'Ketuk untuk upload audio acuan');
+document.querySelectorAll('[data-slot-image]').forEach(function(box){
+var nomor=+box.dataset.slotImage;
+box.onclick=function(e){if(e.target.closest('[data-hapus-media]'))return;
+if(nomor>=maks&&!mediaFoto[nomor]){el('pmStatus').textContent='Mode ini memakai maksimal '+maks+' foto referensi.';return}
+slotFotoTarget=nomor;el('pmFileFoto').click()};
+box.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();box.click()}};
+box.addEventListener('dragover',function(e){e.preventDefault();box.classList.add('dragover')});
+box.addEventListener('dragleave',function(){box.classList.remove('dragover')});
+box.addEventListener('drop',function(e){e.preventDefault();box.classList.remove('dragover');slotFotoTarget=nomor;tanganiFiles(e.dataTransfer.files,'image',nomor)});});
+[['video','pmFileVideo'],['audio','pmFileAudio']].forEach(function(x){
+document.querySelectorAll('[data-slot-'+x[0]+']').forEach(function(box){
+box.onclick=function(e){if(!e.target.closest('[data-hapus-media]'))el(x[1]).click()};
+box.addEventListener('dragover',function(e){e.preventDefault();box.classList.add('dragover')});
+box.addEventListener('dragleave',function(){box.classList.remove('dragover')});
+box.addEventListener('drop',function(e){e.preventDefault();box.classList.remove('dragover');tanganiFiles(e.dataTransfer.files,x[0],0)});});});
+document.querySelectorAll('[data-hapus-media]').forEach(function(b){b.onclick=function(e){e.stopPropagation();var j=b.dataset.hapusMedia;
+if(j==='image'){var idx=mediaFoto.findIndex(function(x){return x&&x.id===b.dataset.id});if(idx>=0)mediaFoto[idx]=null;
+while(mediaFoto.length&&!mediaFoto[mediaFoto.length-1])mediaFoto.pop();}
 if(j==='video')mediaVideo=null;if(j==='audio')mediaAudio=null;renderMedia();}});}
 async function unggahMedia(file,jenis){var batas=jenis==='image'?20:jenis==='video'?100:30;
 if(file.size>batas*1024*1024)throw new Error(file.name+' melewati batas '+batas+' MB.');
@@ -984,19 +1136,23 @@ el('pmStatus').textContent='Mengunggah '+file.name+'…';
 var r=await fetch('/api/web/upload',{method:'POST',headers:{'X-Pinmedia-Web':'1','X-File-Name':encodeURIComponent(file.name),'Content-Type':file.type||'application/octet-stream'},credentials:'same-origin',body:file});
 var d=await r.json();if(!r.ok)throw new Error(d.error||'Upload gagal.');
 return {id:d.id,nama:file.name,size:file.size,preview:URL.createObjectURL(file)}}
-async function tanganiFiles(files,jenis){try{var a=aturanAktif(),maks=jenis==='image'?((a&&a.images&&a.images.max)||3):1;
-var daftar=[].slice.call(files).slice(0,Math.max(0,maks-(jenis==='image'?mediaFoto.length:0)));
-if(!daftar.length){el('pmStatus').textContent='Batas media mode ini sudah penuh.';return}
-for(var i=0;i<daftar.length;i++){var hasil=await unggahMedia(daftar[i],jenis);
-if(jenis==='image')mediaFoto.push(hasil);else if(jenis==='video')mediaVideo=hasil;else mediaAudio=hasil;renderMedia();}
-el('pmStatus').textContent='Media referensi siap.';}catch(e){el('pmStatus').textContent=e.message||'Upload gagal.'}}
-el('pmFileFoto').onchange=function(){tanganiFiles(this.files,'image');this.value=''};
-el('pmFileVideo').onchange=function(){tanganiFiles(this.files,'video');this.value=''};
-el('pmFileAudio').onchange=function(){tanganiFiles(this.files,'audio');this.value=''};
-[['pmDropFoto','image'],['pmDropVideo','video'],['pmDropAudio','audio']].forEach(function(x){var box=el(x[0]);
-box.addEventListener('dragover',function(e){e.preventDefault();box.classList.add('dragover')});
-box.addEventListener('dragleave',function(){box.classList.remove('dragover')});
-box.addEventListener('drop',function(e){e.preventDefault();box.classList.remove('dragover');tanganiFiles(e.dataTransfer.files,x[1])});});
+async function tanganiFiles(files,jenis,slot){try{
+var daftar=[].slice.call(files);
+if(!daftar.length)return;
+if(jenis==='image'){
+var a=aturanAktif(),maks=Math.min(3,((a&&a.images&&a.images.max)||3));
+var tujuan=(slot==null?slotFotoTarget:slot);
+if(tujuan>=maks){el('pmStatus').textContent='Mode ini memakai maksimal '+maks+' foto referensi.';return}
+var hasil=await unggahMedia(daftar[0],'image');
+mediaFoto[tujuan]=hasil;
+}else{
+var hasil2=await unggahMedia(daftar[0],jenis);
+if(jenis==='video')mediaVideo=hasil2;else mediaAudio=hasil2;
+}
+renderMedia();el('pmStatus').textContent='Media referensi siap.';}catch(e){el('pmStatus').textContent=e.message||'Upload gagal.'}}
+el('pmFileFoto').onchange=function(){tanganiFiles(this.files,'image',slotFotoTarget);this.value=''};
+el('pmFileVideo').onchange=function(){tanganiFiles(this.files,'video',0);this.value=''};
+el('pmFileAudio').onchange=function(){tanganiFiles(this.files,'audio',0);this.value=''};
 async function muat(coba){try{var r=await fetch('/api/web/me',{cache:'no-store',credentials:'same-origin'});if(!r.ok){if(new URLSearchParams(location.search).get('pm_auth')==='ok'&&(coba||0)<4){setTimeout(function(){muat((coba||0)+1)},700)}else{el('studio-web').classList.remove('pm-masuk','pm-admin');document.body.classList.remove('pm-masuk');document.body.classList.add('pm-tamu')}return}var d=await r.json();
 el('studio-web').classList.add('pm-masuk');el('studio-web').classList.remove('pm-admin');
 document.body.classList.add('pm-masuk');document.body.classList.remove('pm-tamu');
@@ -1018,8 +1174,14 @@ try{var pp=sessionStorage.getItem('pm_prompt');if(pp){el('pmPrompt').value=pp;se
 el('pmSaldo').textContent=fmt(d.saldo);el('pmPoin').textContent=fmt(d.poin||0);el('pmTopKredit').textContent=fmt(d.saldo);el('pmTopAvatar').textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();el('pmSideKredit').textContent=fmt(d.saldo);el('pmSidePoin').textContent=fmt(d.poin||0);el('pmSideAvatar').textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();
 el('pmDashKredit').textContent=fmt(d.saldo);el('pmDashPoin').textContent=fmt(d.poin||0);
 saldoWeb=d.saldo||0;
+telegramTerhubung=!!d.telegram_terhubung;
+var tg=el('pmKirimTelegram');tg.disabled=!telegramTerhubung;
+var tgPref=null;try{tgPref=localStorage.getItem('pm_kirim_telegram')}catch(e){}
+tg.checked=telegramTerhubung&&tgPref!=='0';
+el('pmTelegramStatus').textContent=telegramTerhubung?'Terhubung ke bot PIN MEDIA AI. Hasil selesai langsung dikirim ke Telegram kamu.':'Belum terhubung. Sambungkan akun bot di Profil Saya (kode /web dari @pinmediaai_bot) untuk mengaktifkan.';
+tg.onchange=function(){try{localStorage.setItem('pm_kirim_telegram',tg.checked?'1':'0')}catch(e){}};
 var m=await (await fetch('/api/web/catalog')).json();modelsWeb=m.models||[];katalogWeb=modelsWeb;hargaCache=modelsWeb;karakterTools=m.karakter||karakterTools;
-var awal=modelsWeb.filter(function(x){return x.key==='m_muse'})[0]||modelsWeb[0];
+var awal=modelsWeb.filter(function(x){return x.key==='g_nb3v17'})[0]||modelsWeb.filter(function(x){return jenisModel(x)==='gambar'})[0]||modelsWeb[0];
 if(awal)pilihModel(awal.key,false);
 var kunciPopuler=['m_kling3','m_seed25','m_veolite','g_nbp','m_omni','g_gpt26','m_wan','g_sd55'];
 var populer=kunciPopuler.map(function(k){return modelsWeb.filter(function(y){return y.key===k})[0]}).filter(Boolean);
@@ -1311,7 +1473,7 @@ el('pmKarFotoKeduaList').innerHTML='';el('pmKarStatus').textContent='Isi identit
 renderKarakterList();renderKarakterDetail();renderKarakterTools();el('pmKarNama').focus();};
 async function uploadFotoKarakter(file){if(!file)return;
 if(file.size>20*1024*1024){el('pmKarStatus').textContent='Foto karakter maksimal 20 MB.';return}
-var data=dataFormKarakter();if(data.nama.trim().length<2)data.nama=file.name.replace(/\.[^.]+$/,'').slice(0,80)||'Karakter Baru';
+var data=dataFormKarakter();if(data.nama.trim().length<2)data.nama=file.name.replace(/\\.[^.]+$/,'').slice(0,80)||'Karakter Baru';
 el('pmKarStatus').textContent='Mengunggah dan menyimpan foto karakter…';
 var headers={'X-Pinmedia-Web':'1','X-File-Name':encodeURIComponent(file.name),'Content-Type':file.type||'application/octet-stream'};
 Object.keys(data).forEach(function(k){headers['X-Character-'+k.charAt(0).toUpperCase()+k.slice(1)]=encodeURIComponent(data[k]||'')});
@@ -1361,7 +1523,7 @@ if(!k){el('pmKarGenStatus').textContent='Simpan / pilih karakter dulu.';return}
 el('pmKarGenStatus').textContent='Menyiapkan karakter untuk Studio…';
 var r=await apiPost('/api/web/characters/use',{character_id:k.id,tujuan:tujuan});
 if(!r.ok){el('pmKarGenStatus').textContent=r.data.error||'Karakter gagal disiapkan.';return}
-mediaFoto=r.data.media?[r.data.media]:[];mediaVideo=null;mediaAudio=null;
+mediaFoto=r.data.media?[r.data.media]:[];mediaVideo=null;mediaAudio=null;renderMedia();
 el('pmPrompt').value=r.data.prompt||'';el('pmPrompt').oninput();
 pilihModel(r.data.model,true);
 if(r.data.mode){modePilih=r.data.mode;renderMode();perbaruiOpsi()}
@@ -1433,7 +1595,7 @@ el('pmKeluar').onclick=keluar;
 document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('[data-logout]'):null;if(b){e.preventDefault();keluar();}});
 el('pmGen').onclick=async function(){var m=modelAktif(),a=aturanAktif();if(!m||!a)return;
 var img=a.images||{min:0,max:0};
-if(mediaFoto.length<img.min||mediaFoto.length>img.max){el('pmStatus').textContent='Mode ini butuh '+img.min+'-'+img.max+' foto referensi.';return}
+if(fotoTerisi().length<img.min||fotoTerisi().length>img.max){el('pmStatus').textContent='Mode ini butuh '+img.min+'-'+img.max+' foto referensi.';return}
 if(a.video&&a.video.required&&!mediaVideo){el('pmStatus').textContent='Mode ini wajib memakai video referensi.';return}
 if(a.audio&&a.audio.required&&!mediaAudio){el('pmStatus').textContent='Mode ini wajib memakai audio referensi.';return}
 if(a.prompt==='required'&&el('pmPrompt').value.trim().length<3){el('pmStatus').textContent='Tulis prompt minimal 3 karakter.';el('pmPrompt').focus();return}
@@ -1443,7 +1605,7 @@ var idem=Date.now()+'-'+Math.random().toString(36).slice(2);
 var body={model:modelPilih,prompt:el('pmPrompt').value,aspect_ratio:el('pmRasio').value||'9:16',
 mode:modePilih,duration:el('pmDurasi').value?+el('pmDurasi').value:null,
 resolution:el('pmResolusi').value||null,count:+el('pmJumlah').value||1,
-images:mediaFoto.map(function(x){return x.id}),
+images:fotoTerisi().map(function(x){return x.id}),send_to_telegram:!!(telegramTerhubung&&el('pmKirimTelegram').checked),
 video:mediaVideo?mediaVideo.id:null,audio:mediaAudio?mediaAudio.id:null,
 idempotency_key:idem};
 var r=await fetch('/api/web/generate',{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify(body)});
@@ -1451,7 +1613,7 @@ var d=await r.json();
 if(!r.ok){el('pmStatus').textContent=d.error||'Gagal.';el('pmHasil').textContent='Hasil generate tampil di sini.';perbaruiEstimasi();muat();return}
 saldoWeb=d.saldo;el('pmSaldo').textContent=fmt(d.saldo);el('pmTopKredit').textContent=fmt(d.saldo);el('pmSideKredit').textContent=fmt(d.saldo);
 var ids=d.order_ids||[d.order_id];
-el('pmStatus').textContent='Render berjalan ('+ids.length+' hasil), biasanya beberapa menit. Halaman boleh ditinggal — cek Riwayat.';
+el('pmStatus').textContent='Render berjalan ('+ids.length+' hasil), biasanya beberapa menit. Halaman boleh ditinggal — cek Riwayat.'+(d.kirim_telegram?' Hasil juga dikirim ke Telegram.':'');
 el('pmHasil').innerHTML='<div class="pm-hasil-grid">'+ids.map(function(id,i){return '<div class="pm-card" id="pmHasil-'+esc(id)+'">Hasil '+(i+1)+'<br><small style="color:#a89e8a">Sedang dirender…</small></div>'}).join('')+'</div>';
 var selesai={};
 var iv=setInterval(async function(){for(var i=0;i<ids.length;i++){var oid=ids[i];if(selesai[oid])continue;

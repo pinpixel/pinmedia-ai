@@ -377,8 +377,10 @@ def tutup_order(oid, status):
 
 def kirim_hasil(chat, url, jenis):
     # coba URL langsung, gagal -> unduh lalu unggah file
-    metode = "sendVideo" if jenis=="video" else "sendPhoto"
-    kunci = "video" if jenis=="video" else "photo"
+    metode = ("sendVideo" if jenis == "video" else
+              "sendAudio" if jenis in ("musik", "audio") else "sendPhoto")
+    kunci = ("video" if jenis == "video" else
+             "audio" if jenis in ("musik", "audio") else "photo")
     try:
         api(metode, {"chat_id":chat, kunci:url, "caption":"✅ Hasil generate PIN MEDIA AI", "reply_markup": tombol_lagi()}); return True
     except Exception:
@@ -386,7 +388,7 @@ def kirim_hasil(chat, url, jenis):
     try:
         import tempfile, os as _os
         data = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0"}), timeout=300).read()
-        ext = ".mp4" if jenis=="video" else ".jpg"
+        ext = ".mp4" if jenis == "video" else ".mp3" if jenis in ("musik", "audio") else ".jpg"
         with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as f:
             f.write(data); path=f.name
         with open(path,"rb") as fh:
@@ -396,6 +398,39 @@ def kirim_hasil(chat, url, jenis):
     except Exception:
         try: api("sendMessage", {"chat_id":chat, "text":f"✅ Generate selesai! Hasil: {url}"}); return True
         except Exception: return False
+def _kirim_hasil_telegram(oid):
+    """Kirim hasil order web ke Telegram pemilik, tepat sekali.
+
+    Hanya order yang saat generate mencentang toggle dan uid-nya
+    akun Telegram (uid positif hasil sambung bot). Gagal kirim
+    melepas klaim agar cek berikutnya mencoba lagi.
+    """
+    try:
+        o = dompet.ambil_order(db(), oid)
+        if not o or o["status"] != "succeeded" or not o.get("url"):
+            return False
+        if not o.get("kirim_telegram") or not o["uid"] or o["uid"] <= 0:
+            return False
+        if not TOKEN:
+            return False
+        if not dompet.klaim_kirim_telegram(db(), oid):
+            return False
+        jenis = o.get("jenis") or MODELS.get(o["cbkey"], ("", "video", 0, 0))[1]
+        if kirim_hasil(o["uid"], o["url"], jenis):
+            return True
+        dompet.lepas_klaim_telegram(db(), oid)
+        return False
+    except Exception:
+        try: dompet.lepas_klaim_telegram(db(), oid)
+        except Exception: pass
+        return False
+
+
+def _jadwalkan_kirim_telegram(oid):
+    threading.Thread(target=_kirim_hasil_telegram, args=(oid,),
+                     daemon=True).start()
+
+
 def pulihkan_order():
     # Saat start: lanjutkan order belum tuntas; yang kedaluwarsa di-refund.
     try:
@@ -435,6 +470,8 @@ def pulihkan_order():
                     dompet.selesai_order(db(), oid, url or "")
                     if chat and source == "bot":
                         kirim_hasil(chat, url, jenis)
+                    elif o.get("kirim_telegram"):
+                        _jadwalkan_kirim_telegram(oid)
                     return
                 if status_m in ("gagal", "failed", "error"):
                     if dompet.refund_order(db(), oid, "gagal") and chat and source == "bot":
@@ -1826,6 +1863,9 @@ def _cek_order_web(uid, oid):
             pass
     if status in ("dibuat", "processing") and dompet.order_kedaluwarsa(o):
         if dompet.refund_order(db(), oid, "timeout"): status = "failed"
+    if status == "succeeded" and url and o.get("kirim_telegram") \
+            and not o.get("telegram_terkirim"):
+        _jadwalkan_kirim_telegram(oid)
     tersimpan = False
     if status == "succeeded" and url:
         c = _web_db(db())
@@ -1839,6 +1879,8 @@ def _cek_order_web(uid, oid):
             "harga": o["harga"], "status": status,
             "url": url if status == "succeeded" else None,
             "tersimpan_storage": tersimpan,
+            "kirim_telegram": bool(o.get("kirim_telegram")),
+            "telegram_terkirim": bool(o.get("telegram_terkirim")),
             "saldo": saldo(uid), "poin": saldo_poin(uid)}
 
 def _pantau_order_web(uid, oid, cbkey, harga):
@@ -1915,6 +1957,9 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
         return 400, {"error": "Mode ini wajib memakai video referensi."}
     if (aturan.get("audio") or {}).get("required") and not audio:
         return 400, {"error": "Mode ini wajib memakai audio referensi."}
+    kirim_telegram = bool(opsi.get("send_to_telegram"))
+    if kirim_telegram and (not uid or uid <= 0):
+        return 400, {"error": "Akun Telegram belum terhubung. Sambungkan akun bot di Profil Saya dulu, atau matikan toggle kirim ke Telegram."}
     if not MULLER_KEY:
         return 503, {"error": "Server generate belum tersambung. Kredit tidak dipotong."}
     c = _web_db(db())
@@ -1949,7 +1994,7 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
     for i in range(jumlah):
         oid, status = dompet.buat_order(
             db(), uid, uid, cbkey, jenis, harga, prompt, source,
-            f"{idem}:{i}")
+            f"{idem}:{i}", kirim_telegram=kirim_telegram)
         if status == "sudah_ada":
             order_ids.append(oid); continue
         if status != "baru":
@@ -2000,7 +2045,8 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
     return 202, {"order_id": order_ids[0], "order_ids": order_ids,
                  "orders": hasil, "status": "processing",
                  "harga": total, "harga_per_hasil": harga,
-                 "jumlah": jumlah, "saldo": saldo(uid)}
+                 "jumlah": jumlah, "saldo": saldo(uid),
+                 "kirim_telegram": kirim_telegram}
 
 # ===== Studio Karakter (fungsi & tata letak ala studio karakter) =====
 # Sheet/variasi/swap memakai model gambar katalog yang mendukung foto
@@ -2306,7 +2352,10 @@ def _katalog_publik():
                           default=v[2])
         hasil.append({
             "key": k, "nama": WEB_MODELS.get(k, katalog.nama_tampil(k)),
-            "jenis": v[1], "harga": harga_mulai, "durasi": v[3],
+            "jenis": v[1],
+            "kelompok": ("motion" if k.startswith("m_mc") or k == "m_wanmotion"
+                         else "audio" if v[1] == "musik" else v[1]),
+            "harga": harga_mulai, "durasi": v[3],
             "web": True, "tier": katalog.tier(k),
             "deskripsi": meta.get("deskripsi") or "",
             "aspek": meta.get("aspek") or [],
@@ -3159,6 +3208,8 @@ class Handler(BaseHTTPRequestHandler):
                                  "storage": fitur.storage_usage(c, uid),
                                  "riwayat_kredit": [{"jumlah": r[0], "ket": r[1], "ts": r[2]} for r in rk],
                                  "saldo": saldo(uid), "poin": saldo_poin(uid),
+                                 "telegram_terhubung": bool(uid and uid > 0 and TOKEN),
+                                 "telegram_bot": "@pinmediaai_bot",
                                  "is_admin": _is_admin_web(uid),
                                  "qris_aktif": pembayaran.aktif()})
         elif u.path == "/api/web/points":

@@ -201,3 +201,24 @@ Cek tabel harga: `python3 katalog.py --cek`.
   `POST /api/web/characters/upload|photo|update|delete|cover|generate|use`.
   Deploy file: `main.py`, `dashboard.py`, `fitur.py` (jangan timpa
   `.env`/`bot.db`/`storage/`).
+
+## Studio Kreasi ala video studio (belum deploy)
+- Tata letak satu kolom: tab **Gambar / Video / Motion / Audio**
+  dengan jumlah model katalog nyata (saat ini 13/18/6/2 = 39),
+  tombol **Model AI** membuka popup pilihan model kelas
+  **Ekonomis** (standar x1,40) / **Premium** (x1,30) + cari model,
+  ikon brand asli, harga mulai, tanda model terpilih.
+- **3 slot referensi foto** selalu tampil; slot di luar batas mode
+  nonaktif. Upload per slot (ketuk/drag-drop), preview, hapus,
+  ganti; slot video/audio tampil sesuai mode. Urutan slot =
+  urutan foto yang dikirim ke supplier.
+- Toggle **Kirim hasil ke Telegram**: aktif hanya bila akun web
+  sudah tersambung ke bot (uid Telegram). Pilihan disimpan per
+  order (`orders.kirim_telegram`); hasil sukses dikirim bot
+  @pinmediaai_bot tepat sekali (`telegram_terkirim`, klaim atomik,
+  gagal kirim melepas klaim untuk dicoba lagi). Akun belum
+  tersambung: toggle nonaktif + petunjuk sambung kode /web.
+- Menu bawah HP: Beranda, Studio, Galeri, Aset, Profil, Menu.
+- Deploy file: `main.py`, `dashboard.py`, `dompet.py`
+  (+ `email_otp.py`/`fitur.py`/`katalog.py` bila belum ada di
+  Altare). Jangan timpa `.env`/`bot.db`/`storage/`.
