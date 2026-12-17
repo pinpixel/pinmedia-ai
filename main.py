@@ -327,7 +327,7 @@ def generate(chat, uid, cbkey, prompt):
     if stok < harga:
         kirim(chat, "⏳ Server generate sedang antre/stok menipis. Kreditmu tidak dipotong, coba lagi beberapa saat.", [[("⬅️ Menu Utama","menu")]])
         for a in ADMIN_IDS:
-            try: api("sendMessage", {"chat_id": a, "text": f"⚠️ Stok Muller menipis: {stok} kredit. Segera top-up stok."})
+            try: api("sendMessage", {"chat_id": a, "text": f"⚠️ Stok supplier internal menipis: {stok} kredit. Segera top-up stok."})
             except Exception: pass
         return
     # Order dibuat + kredit dipotong atomik SEBELUM Muller dimulai.
@@ -477,7 +477,7 @@ def generate_contoh_asli(chat):
     try: stok = mcp("cek_saldo", {}).get("balance", 0)
     except Exception: stok = 0
     if stok < total:
-        kirim(chat, f"⚠️ Contoh asli batal: stok Muller {stok:,} kredit, butuh ±{total:,} kredit (batas atas harga jual). Top-up stok dulu, tidak ada kredit terpotong.".replace(",","."), [[("⬅️ Menu Utama","menu")]]); return
+        kirim(chat, f"⚠️ Contoh asli batal: stok supplier internal {stok:,} kredit, butuh ±{total:,} kredit (batas atas harga jual). Top-up stok dulu, tidak ada kredit terpotong.".replace(",","."), [[("⬅️ Menu Utama","menu")]]); return
     kirim(chat, f"🎬 Generate contoh asli {len(CONTOH_ASLI)} model dimulai. Stok {stok:,}, estimasi maks {total:,} kredit.".replace(",","."))
     def kerja():
         hasil = _contoh_baca(); ok = gagal = 0
@@ -1083,7 +1083,7 @@ def main():
             elif data == "admin_harga":
                 tertahan = katalog.daftar_tertahan()
                 if not tertahan:
-                    kirim(chat, "🏷 Tidak ada perubahan harga besar yang ditahan. Katalog mengikuti Muller + margin.",
+                    kirim(chat, "🏷 Tidak ada perubahan harga besar yang ditahan. Katalog mengikuti biaya supplier internal + margin layanan.",
                           [[("⬅️ Admin", "admin")]])
                 else:
                     isi = "\n".join(f"• {k} ({v['model']}): biaya {_rp(v['biaya_lama'])} → {_rp(v['biaya_baru'])}, jual {_rp(v['jual_lama'])} → {_rp(v['jual_baru'])}"
@@ -1636,7 +1636,7 @@ def web_generate(uid, cbkey, prompt, aspect, idem):
         return 503, {"error": "Server generate tidak terjangkau. Kredit tidak dipotong."}
     if stok < harga:
         for a in ADMIN_IDS:
-            try: api("sendMessage", {"chat_id": a, "text": f"⚠️ Stok Muller menipis: {stok} kredit. Segera top-up stok."})
+            try: api("sendMessage", {"chat_id": a, "text": f"⚠️ Stok supplier internal menipis: {stok} kredit. Segera top-up stok."})
             except Exception: pass
         return 503, {"error": "Stok generate sedang menipis/antre. Kredit tidak dipotong, coba lagi nanti."}
     # Order dibuat + kredit dipotong atomik SEBELUM Muller dimulai.
@@ -2367,7 +2367,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"models": [
                 {"key": k, "nama": WEB_MODELS.get(k, v[0]), "jenis": v[1],
                  "harga": v[2], "durasi": v[3], "web": k in WEB_MODELS,
-                 "tier": katalog.tier(k), "markup": katalog.markup(k)}
+                 "tier": katalog.tier(k)}
                 for k, v in sorted(MODELS.items(), key=lambda kv: (kv[1][1], kv[1][2]))
                 if not k.startswith("f_")]})
         elif u.path == "/api/web/models":

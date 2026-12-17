@@ -301,7 +301,7 @@ Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1
 <div data-admin-panel="ringkasan"><h3>Ringkasan</h3><p class="pm-sub">Angka dari data asli web + bot.</p><div id="pmAdminRingkasan">Memuat...</div></div>
 <div data-admin-panel="order" style="display:none"><h3>Order &amp; Pembayaran</h3><p class="pm-sub">Order generate terbaru dan invoice top up.</p><div id="pmAdminOrder">Memuat...</div></div>
 <div data-admin-panel="pencairan" style="display:none"><h3>Pencairan Poin</h3><p class="pm-sub">Putuskan pengajuan cair: dibayar atau ditolak (poin kembali).</p><div id="pmAdminPencairan">Memuat...</div></div>
-<div data-admin-panel="harga" style="display:none"><h3>Harga &amp; Margin</h3><p class="pm-sub">Biaya Muller + markup standar ×1,40 / premium ×1,30, auto-update dari katalog Muller.</p><div id="pmAdminHarga">Memuat...</div></div>
+<div data-admin-panel="harga" style="display:none"><h3>Harga &amp; Margin</h3><p class="pm-sub">Biaya supplier internal + margin layanan, diperbarui otomatis. Hanya tampil di konsol admin.</p><div id="pmAdminHarga">Memuat...</div></div>
 <div data-admin-panel="pengguna" style="display:none"><h3>Pengguna</h3><p class="pm-sub">Akun web terdaftar dan saldo teratas.</p><div id="pmAdminPengguna">Memuat...</div></div>
 </div></div></div>
 <p id="pmPesan" style="padding:0 20px 16px;line-height:1.6;margin:0"></p></section>
@@ -311,7 +311,7 @@ function el(id){return document.getElementById(id)}
 function pesan(t){el('pmPesan').textContent=t||''}
 function fmt(n){return Number(n).toLocaleString('id-ID')}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function ikonModel(nama){var n=String(nama||'').toLowerCase(),d='mullerai.id';
+function ikonModel(nama){var n=String(nama||'').toLowerCase(),d='pinmedia.biz.id';
 if(n.indexOf('kling')>=0||n.indexOf('motion')>=0)d='klingai.com';
 else if(n.indexOf('wan')>=0||n.indexOf('happy')>=0)d='aliyun.com';
 else if(n.indexOf('veo')>=0||n.indexOf('omni')>=0||n.indexOf('lyria')>=0)d='deepmind.google';
@@ -375,7 +375,7 @@ el('pmRiwayat').innerHTML=orders.length?orders.map(barisOrder).join(''):'Belum a
 async function muatAset(){var orders=(await ambilOrders()).filter(function(o){return o.status==='succeeded'&&o.url});
 el('pmAset').innerHTML=orders.length?orders.map(function(o){return '<div class="pm-card"><b>'+esc(o.model)+'</b> · '+fmt(o.harga)+' kredit<br><a class="pm-link" href="'+esc(o.url)+'" target="_blank" rel="noopener">Buka / unduh hasil</a></div>'}).join(''):'Belum ada aset. Generate pertamamu di Studio Kreasi.';}
 async function muatHarga(){try{var d=await (await fetch('/api/web/catalog')).json();
-el('pmHarga').innerHTML='<p class="pm-sub">Standar ×1,40 · Premium ×1,30 dari biaya Muller, diperbarui otomatis.</p>'+d.models.map(function(x){return '<p class="pm-baris">'+ikonModel(x.nama)+esc(x.nama)+(x.durasi?' · '+x.durasi+' detik':'')+' — <b>'+fmt(x.harga)+' kredit</b> · '+esc(x.tier||'standar')+(x.web?' · <span style="color:#e6c887">bisa di web</span>':' · lewat bot')+'</p>'}).join('');
+el('pmHarga').innerHTML='<p class="pm-sub">Harga kredit PIN MEDIA, diperbarui otomatis. Harga final terlihat sebelum generate.</p>'+d.models.map(function(x){return '<p class="pm-baris">'+ikonModel(x.nama)+esc(x.nama)+(x.durasi?' · '+x.durasi+' detik':'')+' — <b>'+fmt(x.harga)+' kredit</b> · '+esc(x.tier||'standar')+(x.web?' · <span style="color:#e6c887">bisa di web</span>':' · lewat bot')+'</p>'}).join('');
 }catch(e){el('pmHarga').textContent='Katalog gagal dimuat.'}}
 async function muatPoin(){var d=await (await fetch('/api/web/points')).json();
 el('pmPoinSaldo').textContent=fmt(d.poin);el('pmPoinKredit').textContent=fmt(d.saldo);
@@ -441,10 +441,10 @@ el('pmAdminHarga').innerHTML='<h4>Harga tertahan ('+tk.length+')</h4>'
 +(tk.length?tk.map(function(k){var v=d.harga_tertahan[k];return '<p class="pm-baris">'+esc(k)+' ('+esc(v.model)+'): biaya '+fmt(v.biaya_lama)+' → '+fmt(v.biaya_baru)+', jual '+fmt(v.jual_lama)+' → '+fmt(v.jual_baru)+'</p>'}).join('')
 +'<div class="pm-row"><button id="pmSetujuiHarga" class="pm-btn">Setujui Semua Harga</button></div>'
 :'<p>Tidak ada perubahan besar tertahan.</p>')
-+'<h4>Katalog Muller + margin</h4>'
++'<h4>Katalog & margin internal</h4>'
 +Object.keys(kh).sort().map(function(k){var v=kh[k];
 return '<p class="pm-baris">'+esc(k)+' · '+esc(v.model)+' · '+esc(v.tier)+' ×'+Number(v.markup).toFixed(2).replace('.',',')
-+' · biaya Muller '+fmt(v.biaya_muller)+' → jual <b>'+fmt(v.harga_jual)+' kredit</b></p>'}).join('');
++' · biaya supplier internal '+fmt(v.biaya_supplier)+' → jual <b>'+fmt(v.harga_jual)+' kredit</b></p>'}).join('');
 var sh=el('pmSetujuiHarga');if(sh)sh.onclick=async function(){
 await fetch('/api/web/admin/approve-prices',{method:'POST',headers:H,body:'{}'});muatAdmin();};
 el('pmAdminPengguna').innerHTML='<h4>Akun web terdaftar</h4>'

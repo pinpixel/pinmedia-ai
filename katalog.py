@@ -109,12 +109,12 @@ def _bangun(biaya_per_kunci):
 
 
 def info_harga():
-    """Rincian biaya Muller + markup + harga jual per penawaran,
+    """Rincian biaya supplier internal + margin + harga jual,
     untuk konsol admin (Harga & margin)."""
     with _KUNCI:
         return {k: {"model": PENAWARAN[k][0], "jenis": PENAWARAN[k][1],
                     "durasi": PENAWARAN[k][2], "tier": tier(k),
-                    "biaya_muller": _biaya.get(k, PENAWARAN[k][3]),
+                    "biaya_supplier": _biaya.get(k, PENAWARAN[k][3]),
                     "markup": markup(k),
                     "harga_jual": harga_jual(
                         _biaya.get(k, PENAWARAN[k][3]), k)}
