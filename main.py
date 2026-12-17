@@ -2019,6 +2019,9 @@ def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
                               ("motion_scripts", "uid"),
                               ("faceless_scripts", "uid"),
                               ("web_api_keys", "uid"),
+                              ("web_webhooks", "uid"),
+                              ("web_webhook_deliveries", "uid"),
+                              ("web_upload_links", "uid"),
                               ("web_posts", "uid"),
                               ("web_likes", "uid"),
                               ("web_comments", "uid"),
@@ -2062,6 +2065,14 @@ def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
     if "web_profiles" in tabel and not c.execute(
             "SELECT 1 FROM web_profiles WHERE uid=?", (tujuan,)).fetchone():
         c.execute("UPDATE web_profiles SET uid=? WHERE uid=?", (tujuan, sumber))
+    elif "web_profiles" in tabel and "verified" in {
+            r[1] for r in c.execute("PRAGMA table_info(web_profiles)")}:
+        # Badge verifikasi tidak hilang saat akun digabung.
+        c.execute(
+            "UPDATE web_profiles SET verified=1,verified_at=COALESCE("
+            "verified_at,(SELECT verified_at FROM web_profiles WHERE uid=?)) "
+            "WHERE uid=? AND EXISTS(SELECT 1 FROM web_profiles "
+            "WHERE uid=? AND verified=1)", (sumber, tujuan, sumber))
     c.execute("UPDATE users SET pengajak=? WHERE pengajak=? AND id<>?",
               (tujuan, sumber, tujuan))
     # Sesi bot sementara: pindah hanya bila tujuan belum punya, agar
@@ -2586,6 +2597,46 @@ def _refund_order_web(oid, uid, harga, model):
     return dompet.refund_order(db(), oid, "gagal")
 def _selesai_order_web(oid, url):
     dompet.selesai_order(db(), oid, url)
+def _jadwalkan_webhook(delivery_ids):
+    for delivery_id in delivery_ids or []:
+        def _kerja(did=delivery_id):
+            try:
+                fitur.kirim_webhook_delivery(_web_db(db()), did)
+            except Exception:
+                pass
+        threading.Thread(target=_kerja, daemon=True).start()
+
+
+def _putaran_webhook():
+    while True:
+        try:
+            for delivery_id in fitur.webhook_delivery_jatuh_tempo(
+                    _web_db(db()), 20):
+                _jadwalkan_webhook([delivery_id])
+        except Exception:
+            pass
+        time.sleep(60)
+
+
+def _parse_deadline_supplier(nilai):
+    if nilai in (None, ""):
+        return None
+    try:
+        angka = int(float(nilai))
+        return angka // 1000 if angka > 10_000_000_000 else angka
+    except Exception:
+        pass
+    try:
+        from datetime import datetime, timezone
+        teks = str(nilai).replace("Z", "+00:00")
+        dt = datetime.fromisoformat(teks)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return int(dt.timestamp())
+    except Exception:
+        return None
+
+
 def _cek_order_web(uid, oid):
     o = dompet.ambil_order(db(), oid)
     if not o or o["uid"] != uid: return None
@@ -2621,6 +2672,21 @@ def _cek_order_web(uid, oid):
                 st = mcp("cek_order", {"id": str(o["muller_oid"])})
                 sm = str(st.get("status", "")).lower()
                 url_baru = st.get("url") or st.get("result_url") or st.get("hasil") or st.get("file_url") or (st.get("output") or {}).get("url", "")
+            # Queue/progress/deadline supplier (nama field bervariasi).
+            _qa = next((st.get(k) for k in
+                        ("queue_ahead", "queue_position", "queue",
+                         "antrean_di_depan") if st.get(k) is not None), None)
+            _prog = next((st.get(k) for k in
+                          ("progress", "percent", "percentage", "progres")
+                          if st.get(k) is not None), None)
+            _dl = _parse_deadline_supplier(next(
+                (st.get(k) for k in
+                 ("deadline", "deadline_at", "estimated_completion",
+                  "eta_at") if st.get(k) is not None), None))
+            dompet.perbarui_progres_order(
+                db(), oid, queue_ahead=_qa, progress=_prog,
+                supplier_status=sm, deadline=_dl)
+            o = dompet.ambil_order(db(), oid) or o
             if sm in ("selesai", "done", "completed", "success", "berhasil", "succeeded"):
                 if url_baru and str(url_baru).startswith("https://"):
                     _selesai_order_web(oid, url_baru); status = "succeeded"; url = url_baru
@@ -2648,6 +2714,15 @@ def _cek_order_web(uid, oid):
             "tersimpan_storage": tersimpan,
             "kirim_telegram": bool(o.get("kirim_telegram")),
             "telegram_terkirim": bool(o.get("telegram_terkirim")),
+            "dibuat": o.get("dibuat"),
+            "deadline": o.get("deadline"),
+            "queue_ahead": (o.get("queue_ahead")
+                            if o.get("queue_ahead") is not None else
+                            (dompet.antrean_di_depan(db(), oid)
+                             if status in ("dibuat", "processing") else 0)),
+            "progress": (100 if status == "succeeded" else
+                         o.get("progress")),
+            "supplier_status": o.get("supplier_status"),
             "saldo": saldo(uid), "poin": saldo_poin(uid)}
     if o.get("cbkey") in ("motion_grafis", "faceless_video"):
         try:
@@ -2661,6 +2736,16 @@ def _cek_order_web(uid, oid):
                     hasil["hashtags"] = json.loads(baris[1] or "[]")
                 except Exception:
                     hasil["hashtags"] = []
+        except Exception:
+            pass
+    if status in ("succeeded", "failed"):
+        try:
+            payload_hook = dict(hasil)
+            if str(payload_hook.get("url") or "").startswith("/media/"):
+                payload_hook["url"] = ("https://pinmedia.biz.id"
+                                       + payload_hook["url"])
+            _jadwalkan_webhook(fitur.antre_webhook_order(
+                _web_db(db()), uid, payload_hook))
         except Exception:
             pass
     return hasil
@@ -2745,6 +2830,25 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
     for _mid in list(images) + [x for x in (video, audio) if x]:
         if not _media_milik_user(c_media, uid, _mid):
             return 400, {"error": "Media referensi bukan milik akunmu. Upload ulang media itu."}
+    def _detik_potong(nama):
+        nilai = opsi.get(nama)
+        if nilai in (None, ""):
+            return None
+        if isinstance(nilai, bool):
+            raise ValueError(nama)
+        angka = float(nilai)
+        if not 0 <= angka <= 3600:
+            raise ValueError(nama)
+        return int(angka) if angka == int(angka) else angka
+    try:
+        video_start = _detik_potong("video_start")
+        audio_start = _detik_potong("audio_start")
+    except Exception:
+        return 400, {"error": "video_start/audio_start harus 0-3600 detik."}
+    if video_start and not video:
+        return 400, {"error": "video_start hanya untuk video referensi."}
+    if audio_start and not audio:
+        return 400, {"error": "audio_start hanya untuk audio referensi."}
     kirim_telegram = bool(opsi.get("send_to_telegram"))
     if kirim_telegram and (not uid or uid <= 0):
         return 400, {"error": "Akun Telegram belum terhubung. Sambungkan akun bot di Profil Saya dulu, atau matikan toggle kirim ke Telegram."}
@@ -2810,6 +2914,10 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
             body["video"] = video
         if audio:
             body["audio"] = audio
+        if video_start:
+            body["video_start"] = video_start
+        if audio_start:
+            body["audio_start"] = audio_start
         try:
             r = rest("POST", "/tasks", body,
                      {"Idempotency-Key": "pin-" + oid})
@@ -4535,7 +4643,8 @@ def _data_admin_web(paksa_stok=False):
         {"email": x[0], "nama": x[1], "uid": x[2], "created": x[3],
          "last_login": x[4], "via_google": bool(x[5]),
          "saldo": int(x[6] or 0), "poin": int(x[7] or 0),
-         "orders": int(x[8] or 0), "karya": int(x[9] or 0)}
+         "orders": int(x[8] or 0), "karya": int(x[9] or 0),
+         "verified": fitur.kreator_terverifikasi(c, x[2])}
         for x in c.execute(
             "SELECT a.email,a.nama,a.uid,a.created,a.last_login,a.google_sub,"
             "COALESCE(u.kredit,0),COALESCE(u.poin,0),"
@@ -4602,7 +4711,7 @@ LANDING = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e6c887'/%3E%3Cstop offset='1' stop-color='%23b98a3e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 51V13h16.3a13.4 13.4 0 1 1 0 26.8H26V51z' fill='white'/%3E%3Cpath d='M26 21.3v10.2h8a5.1 5.1 0 0 0 0-10.2z' fill='%238a6428'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#0c0a08">
+<meta name="theme-color" content="#100e0b">
 <title>PIN MEDIA AI — Studio Video &amp; Gambar AI</title>
 <meta name="description" content="Buat video, gambar, dan motion karakter AI dalam satu akun PIN MEDIA AI. Bayar pakai kredit, tanpa langganan wajib.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
@@ -4833,6 +4942,65 @@ img,video{max-width:100%}
  .hero-prompt{padding:8px}
 }
 @media(prefers-reduced-motion:reduce){.nav-sheet,.nav-scrim{transition:none}}
+
+/* Sistem font & warna final: kecil bersih, hitam hangat/ivory/emas,
+   kontras nyaman untuk landing, drawer, katalog, harga, dan FAQ. */
+:root{--bg:#100e0b;--panel:#171410;--panel2:#1e1a15;--line:#403627;
+ --ink:#f4eee1;--muted:#c6b99f;--faint:#c6b99f;--gold:#dab96f;
+ --gold-deep:#b98f45;--gold-bright:#eed49c;--on-gold:#211806}
+body{font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+ font-size:15px;line-height:1.6;letter-spacing:-.003em;
+ text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+::selection{background:var(--gold);color:var(--on-gold)}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;
+ font-weight:800;letter-spacing:-.025em}
+.hero-clean h1{font-size:clamp(2.35rem,8vw,3.55rem);line-height:1.08}
+.hero-clean h1 .accent{color:var(--gold-bright)}
+.hero-clean .sub{color:#f0e8d7;font-size:15px;line-height:1.65}
+.sec-head h2{font-size:clamp(1.65rem,4.5vw,2.25rem);line-height:1.18}
+.card h3,.model-card h3{font-size:1rem;line-height:1.4;letter-spacing:-.01em}
+.card p,.model-card p,.pack ul,.faq details p{color:var(--muted);
+ font-size:.92rem;line-height:1.65}
+.menu a,.nav-desktop a{color:var(--muted);font-size:.9rem;font-weight:650}
+.menu a:hover,.nav-desktop a:hover{color:var(--ink);background:#1e1a15}
+.btn{font-size:.92rem;font-weight:750;min-height:44px}
+.btn-gold{background:linear-gradient(120deg,var(--gold-bright),var(--gold));
+ color:var(--on-gold);box-shadow:0 8px 24px rgba(218,185,111,.22)}
+.btn-ghost{border-color:var(--line);color:var(--ink);background:#171410}
+.btn-studio{background:var(--ink);color:#211806;font-size:.9rem;font-weight:750}
+.brand small,.eyebrow,.promptbox label,.sec-head .kicker,
+.model-card .brand-name,.model-top .kat{color:var(--gold-bright);
+ font-size:.6875rem;font-weight:750;letter-spacing:.16em}
+.card,.model-card,.faq details{background:var(--panel);border-color:#2e2820}
+.model-card:hover{border-color:rgba(218,185,111,.58)}
+.promptbox{background:linear-gradient(170deg,#1e1a15,#14110d);border-color:var(--line)}
+.promptbox textarea,.hero-prompt textarea{color:var(--ink);font-size:1rem;line-height:1.6}
+.promptbox textarea::placeholder,.hero-prompt textarea::placeholder{color:#aa9d84;opacity:1}
+.chip{min-height:40px;color:var(--ink);border-color:var(--line);
+ background:rgba(23,20,16,.72);font-size:.875rem;font-weight:650}
+.chip.aktif{background:var(--ink);color:#211806}
+.btn-mulai{background:var(--ink);color:#211806;font-size:.95rem;font-weight:800}
+.stats,.hero .note,.model-note,footer{color:var(--muted);font-size:.9rem}
+.stats b,.big,.pack .nominal{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;
+ color:var(--gold-bright);font-weight:800;letter-spacing:-.025em}
+.nav-sheet{background:linear-gradient(180deg,#1d1913,#12100d);border-color:var(--line)}
+.nav-sheet h5{font-family:inherit;color:var(--muted);font-size:.6875rem;
+ font-weight:750;letter-spacing:.16em}
+.nav-sheet a,.nav-sheet button.auth-masuk{font-size:.94rem;font-weight:650;min-height:44px}
+.nav-sheet a:hover{background:#292219}
+.nav-profil small{color:var(--muted)}
+a:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visible{
+ outline:2px solid var(--gold-bright);outline-offset:2px}
+@media(max-width:760px){
+ body{font-size:14.5px}
+ .btn,.chip{min-height:44px}
+ .card p,.model-card p,.pack ul,.faq details p{font-size:.92rem}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;
+ animation-iteration-count:1!important;scroll-behavior:auto!important;
+ transition-duration:.01ms!important}
+}
 </style>
 </head>
 <body class="__PM_AUTH_CLASS__">
@@ -5503,41 +5671,48 @@ def _halaman_legal(slug):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0c0a08">
+<meta name="theme-color" content="#100e0b">
 <title>{judul} — PIN MEDIA AI</title>
 <meta name="description" content="{deskripsi}">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://pinmedia.biz.id/{slug}">
 <style>
 *{{box-sizing:border-box}}
-body{{margin:0;background:#0c0a08;color:#f3ecdd;
-font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
-font-size:15px;line-height:1.65}}
+body{{margin:0;background:#100e0b;color:#f4eee1;
+font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+font-size:15px;line-height:1.7;letter-spacing:-.003em;
+-webkit-font-smoothing:antialiased}}
+::selection{{background:#dab96f;color:#211806}}
 .wrap{{width:min(760px,100% - 32px);margin-inline:auto}}
-header{{border-bottom:1px solid #2c2619;background:#100e0a}}
+header{{border-bottom:1px solid #2e2820;background:#12100d}}
 .nav{{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;
 padding:14px 0}}
-.brand{{color:#f3ecdd;text-decoration:none;font-weight:800;
-letter-spacing:.03em;margin-right:auto}}
-.brand span{{color:#c9a45c}}
-.nav a{{color:#a89e8a;text-decoration:none;font-weight:600;font-size:.92rem}}
-.nav a:hover{{color:#c9a45c}}
+.brand{{color:#f4eee1;text-decoration:none;font-weight:800;
+letter-spacing:-.01em;margin-right:auto}}
+.brand span{{color:#eed49c}}
+.nav a{{color:#c6b99f;text-decoration:none;font-weight:650;font-size:.92rem;
+min-height:40px;display:inline-flex;align-items:center}}
+.nav a:hover{{color:#f4eee1}}
 main{{padding:34px 0 8px}}
-h1{{font-family:Georgia,serif;font-size:1.9rem;line-height:1.15;
-margin:0 0 6px}}
-.tanggal{{color:#a89e8a;font-size:.88rem;margin:0 0 24px}}
-h2{{font-size:1.05rem;margin:26px 0 6px;color:#e6c887}}
-p,ul{{margin:0 0 12px;color:#e8dfca}}
+h1{{font-size:1.85rem;font-weight:800;letter-spacing:-.025em;
+line-height:1.18;margin:0 0 6px}}
+.tanggal{{color:#c6b99f;font-size:.88rem;margin:0 0 24px}}
+h2{{font-size:1.05rem;font-weight:750;letter-spacing:-.01em;
+margin:26px 0 6px;color:#eed49c}}
+p,ul{{margin:0 0 12px;color:#e2d7c1}}
 ul{{padding-left:20px}}
 li{{margin-bottom:6px}}
-a{{color:#c9a45c}}
-.kontak-besar{{font-size:1.6rem;font-weight:800;margin:6px 0 12px}}
+a{{color:#eed49c;text-underline-offset:3px}}
+a:focus-visible{{outline:2px solid #eed49c;outline-offset:2px}}
+.kontak-besar{{font-size:1.55rem;font-weight:800;letter-spacing:-.02em;
+margin:6px 0 12px}}
 .kontak-besar a{{text-decoration:none}}
-footer{{border-top:1px solid #2c2619;margin-top:40px;padding:22px 0 34px;
-color:#a89e8a;font-size:.88rem}}
+footer{{border-top:1px solid #2e2820;margin-top:40px;padding:22px 0 34px;
+color:#c6b99f;font-size:.9rem}}
 footer nav{{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:10px}}
-footer a{{color:#a89e8a;text-decoration:none;font-weight:600}}
-footer a:hover{{color:#c9a45c}}
+footer a{{color:#c6b99f;text-decoration:none;font-weight:650}}
+footer a:hover{{color:#f4eee1}}
+@media(max-width:760px){{body{{font-size:14.5px}}h1{{font-size:1.65rem}}}}
 </style>
 </head>
 <body>
@@ -5578,6 +5753,149 @@ OG_IMAGE_SVG = """<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="6
 <text x="90" y="540" font-family="Arial,sans-serif" font-size="28" letter-spacing="4" fill="#e6c887">PINMEDIA.BIZ.ID</text>
 </svg>
 """
+
+def _halaman_upload_link(token):
+    token_aman = _re.sub(r"[^A-Za-z0-9_\-]", "", str(token or ""))[:200]
+    return """<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Upload Media — PIN MEDIA AI</title><style>
+body{margin:0;background:#14100c;color:#f5ead6;font-family:system-ui,sans-serif;
+display:grid;place-items:center;min-height:100vh;padding:20px;box-sizing:border-box}
+.kartu{max-width:440px;width:100%;background:#211a13;border:1px solid #8a6d3b;
+border-radius:18px;padding:24px}h1{font-size:20px;margin:0 0 8px}
+p{color:#cbbfa8;font-size:13px;line-height:1.5}input{width:100%;margin:14px 0}
+button{width:100%;padding:12px;border:0;border-radius:12px;background:#d4af37;
+color:#1c1508;font-weight:700;cursor:pointer}button:disabled{opacity:.5}
+#hasil{white-space:pre-wrap;word-break:break-all;font-size:12px}</style></head>
+<body><main class="kartu"><h1>Upload Media PIN MEDIA</h1>
+<p>Link ini sekali pakai dan kedaluwarsa otomatis. Pilih satu file
+sesuai jenis yang diminta pembuat link.</p>
+<input id="file" type="file"><button id="kirim">Upload Sekarang</button>
+<p id="hasil"></p></main><script>
+const token=__TOKEN__;
+document.getElementById('kirim').onclick=async()=>{
+ const f=document.getElementById('file').files[0];
+ const hasil=document.getElementById('hasil');
+ if(!f){hasil.textContent='Pilih file dulu.';return}
+ const btn=document.getElementById('kirim');btn.disabled=true;
+ hasil.textContent='Mengunggah...';
+ try{
+  const r=await fetch('/api/v1/upload/'+token,{method:'PUT',
+   headers:{'X-File-Name':encodeURIComponent(f.name)},body:f});
+  const d=await r.json().catch(()=>({}));
+  hasil.textContent=r.ok?('Berhasil. media_id: '+d.media_id):
+   ('Gagal: '+(d.error||r.status));
+ }catch(e){hasil.textContent='Gagal: '+e.message}
+ btn.disabled=false;
+};
+</script></body></html>""".replace("__TOKEN__", json.dumps(token_aman))
+
+
+MCP_TOOLS = [
+    {"name": "list_models", "description": "Daftar model PIN MEDIA AI dan harga kredit.",
+     "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "get_balance", "description": "Saldo kredit dan poin.",
+     "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "generate", "description": "Mulai generate gambar/video/audio. "
+     "video_start/audio_start memotong media referensi mulai detik itu.",
+     "inputSchema": {"type": "object", "required": ["model", "prompt"],
+      "properties": {
+        "model": {"type": "string"}, "prompt": {"type": "string"},
+        "mode": {"type": "string"}, "aspect_ratio": {"type": "string"},
+        "duration": {"type": "integer"}, "resolution": {"type": "string"},
+        "count": {"type": "integer", "minimum": 1, "maximum": 4},
+        "images": {"type": "array", "items": {"type": "string"}},
+        "video": {"type": "string"}, "audio": {"type": "string"},
+        "video_start": {"type": "number", "minimum": 0, "maximum": 3600},
+        "audio_start": {"type": "number", "minimum": 0, "maximum": 3600},
+        "idempotency_key": {"type": "string"}}}},
+    {"name": "get_order_status",
+     "description": "Status, queue, progress, deadline, dan hasil order.",
+     "inputSchema": {"type": "object", "required": ["order_id"],
+      "properties": {"order_id": {"type": "string"}}}},
+    {"name": "get_ledger",
+     "description": "Ledger rinci kredit atau poin dengan cursor.",
+     "inputSchema": {"type": "object", "properties": {
+        "jenis": {"type": "string", "enum": ["kredit", "poin"]},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 200},
+        "before_id": {"type": "integer"}}}},
+    {"name": "create_upload_link",
+     "description": "Buat link upload media sekali pakai 5-60 menit.",
+     "inputSchema": {"type": "object", "properties": {
+        "kind": {"type": "string", "enum": ["image", "video", "audio"]},
+        "expires_minutes": {"type": "integer", "minimum": 5,
+                            "maximum": 60}}}},
+]
+
+
+def _mcp_tangani(uid, payload):
+    """MCP dasar JSON-RPC 2.0 (tools saja, tanpa SSE/sampling)."""
+    if not isinstance(payload, dict):
+        return 400, {"jsonrpc": "2.0", "id": None,
+                     "error": {"code": -32600, "message": "Invalid Request"}}
+    metode = str(payload.get("method") or "")
+    id_req = payload.get("id")
+    params = payload.get("params") or {}
+    if metode.startswith("notifications/"):
+        return 202, None
+    def hasil(nilai):
+        return 200, {"jsonrpc": "2.0", "id": id_req, "result": nilai}
+    def galat(kode, pesan):
+        return 200, {"jsonrpc": "2.0", "id": id_req,
+                     "error": {"code": kode, "message": pesan}}
+    if metode == "initialize":
+        return hasil({
+            "protocolVersion": str(params.get("protocolVersion")
+                                   or "2025-03-26"),
+            "capabilities": {"tools": {}},
+            "serverInfo": {"name": "PIN MEDIA AI", "version": "1.0.0"}})
+    if metode == "ping":
+        return hasil({})
+    if metode == "tools/list":
+        return hasil({"tools": MCP_TOOLS})
+    if metode != "tools/call":
+        return galat(-32601, "Method not found")
+    nama = str(params.get("name") or "")
+    args = params.get("arguments") or {}
+    if not isinstance(args, dict):
+        return galat(-32602, "arguments harus object")
+    c = _web_db(db())
+    if nama == "list_models":
+        kode, data = 200, {"models": katalog.katalog_publik()}
+    elif nama == "get_balance":
+        kode, data = 200, {"saldo_kredit": saldo(uid),
+                           "poin": saldo_poin(uid)}
+    elif nama == "generate":
+        if not _rate_ok(f"developer-api:{uid}", 60, 3600):
+            kode, data = 429, {"error": "Batas Developer API per jam tercapai."}
+        else:
+            kode, data = web_generate(
+                uid, str(args.get("model") or ""), args.get("prompt"),
+                str(args.get("aspect_ratio") or "9:16"),
+                str(args.get("idempotency_key") or "")[:80], args,
+                source="developer-mcp")
+    elif nama == "get_order_status":
+        data = _cek_order_web(uid, str(args.get("order_id") or ""))
+        kode = 200 if data else 404
+        data = data or {"error": "Order tidak ditemukan."}
+    elif nama == "get_ledger":
+        data = dompet.daftar_ledger(
+            c, uid, args.get("jenis") or "kredit",
+            args.get("limit") or 50, args.get("before_id"))
+        kode = 200 if data else 400
+        data = data or {"error": "jenis ledger harus kredit atau poin."}
+    elif nama == "create_upload_link":
+        kode, data = fitur.buat_upload_link(
+            c, uid, args.get("kind") or "image",
+            args.get("expires_minutes") or 15)
+    else:
+        return galat(-32602, "Tool tidak dikenal: " + nama[:80])
+    return hasil({
+        "content": [{"type": "text",
+                     "text": json.dumps(data, ensure_ascii=False)}],
+        "structuredContent": data,
+        "isError": kode >= 400})
+
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
@@ -5646,7 +5964,7 @@ class Handler(BaseHTTPRequestHandler):
         if not auth.lower().startswith("bearer "):
             return None
         c = _web_db(db())
-        uid = fitur.uid_dari_api_key(c, auth[7:].strip())
+        uid = fitur.uid_dari_api_key(c, auth[7:].strip(), ip=self._ip())
         return _uid_kanonik(c, uid) if uid else None
     def _send_file(self, info, unduh=False):
         path = info["path"]; ukuran = os.path.getsize(path)
@@ -5689,6 +6007,53 @@ class Handler(BaseHTTPRequestHandler):
     def do_HEAD(self):
         self._head_only = True
         self.do_GET()
+    def do_PUT(self):
+        from urllib.parse import urlparse as _up_put, unquote as _unq_put
+        jalur = _up_put(self.path).path
+        if not jalur.startswith("/api/v1/upload/"):
+            self._send(404, "Not found", "text/plain"); return
+        token = _unq_put(jalur[len("/api/v1/upload/"):])
+        if not _rate_ok(f"upload-link:{self._ip()}", 30, 3600):
+            self._json(429, {"error": "Batas upload link per jam tercapai."}); return
+        c = _web_db(db())
+        info = fitur.info_upload_link(c, token)
+        if not info:
+            self._json(404, {"error": "Upload link tidak ditemukan."}); return
+        if info["kedaluwarsa"] or info["status"] == "used":
+            self._json(410, {"error": "Upload link sudah dipakai/kedaluwarsa."}); return
+        batas = {"image": 20, "video": 100, "audio": 50}[info["kind"]] * 1024 * 1024
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except Exception:
+            self._json(400, {"error": "Content-Length tidak valid."}); return
+        if n <= 0 or n > batas:
+            self._json(413, {"error": "File kosong/terlalu besar untuk jenis ini."}); return
+        raw = self.rfile.read(n)
+        if len(raw) != n:
+            self._json(400, {"error": "Body tidak lengkap."}); return
+        mime = fitur._sniff_media(raw[:32])
+        awalan = {"image": "image/", "video": "video/",
+                  "audio": "audio/"}[info["kind"]]
+        if not mime or not mime.startswith(awalan):
+            self._json(400, {"error": "Isi file tidak cocok dengan jenis link."}); return
+        if not fitur.klaim_upload_link(c, token):
+            self._json(409, {"error": "Upload link sedang/sudah dipakai."}); return
+        nama = _unq_put(self.headers.get("X-File-Name") or "media")[:120]
+        try:
+            if not MULLER_KEY:
+                raise RuntimeError("Layanan upload belum aktif.")
+            hasil_up = unggah_muller_info(raw, nama)
+            media_id = hasil_up.get("id")
+            if not media_id:
+                raise RuntimeError("Upload gagal: media_id kosong.")
+            _catat_media_upload(info["uid"], media_id, info["kind"])
+            fitur.selesai_upload_link(c, token, media_id, nama)
+            self._json(201, {"ok": True, "media_id": media_id,
+                             "kind": info["kind"]})
+        except Exception as e:
+            fitur.lepas_upload_link(c, token)
+            self._json(502, {"error": str(e)[:200] or "Upload gagal."})
+
     def do_GET(self):
         from urllib.parse import urlparse, parse_qs
         u = urlparse(self.path)
@@ -5747,7 +6112,7 @@ class Handler(BaseHTTPRequestHandler):
             if not info: self._send(404, "Not found", "text/plain")
             else: self._send_file(info, unduh=(parse_qs(u.query).get("download") or [""])[0] == "1")
         elif u.path == "/api/v1/openapi.json":
-            self._json(200, {"openapi": "3.1.0", "info": {"title": "PIN MEDIA AI Developer API", "version": "1.0.0"}, "servers": [{"url": "https://pinmedia.biz.id"}], "security": [{"bearerAuth": []}], "components": {"securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}}}, "paths": {"/api/v1/models": {"get": {"summary": "Daftar model dan harga kredit"}}, "/api/v1/balance": {"get": {"summary": "Saldo kredit dan poin"}}, "/api/v1/generate": {"post": {"summary": "Mulai generate", "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["model", "prompt"], "properties": {"model": {"type": "string"}, "prompt": {"type": "string"}, "mode": {"type": "string"}, "aspect_ratio": {"type": "string"}, "duration": {"type": "integer"}, "resolution": {"type": "string"}, "count": {"type": "integer", "minimum": 1, "maximum": 4}, "images": {"type": "array", "items": {"type": "string"}}, "video": {"type": "string"}, "audio": {"type": "string"}, "idempotency_key": {"type": "string"}}}}}}}}, "/api/v1/status/{order_id}": {"get": {"summary": "Status dan hasil order", "parameters": [{"name": "order_id", "in": "path", "required": True, "schema": {"type": "string"}}]}}}})
+            self._json(200, {"openapi": "3.1.0", "info": {"title": "PIN MEDIA AI Developer API", "version": "1.0.0"}, "servers": [{"url": "https://pinmedia.biz.id"}], "security": [{"bearerAuth": []}], "components": {"securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}}}, "paths": {"/api/v1/models": {"get": {"summary": "Daftar model dan harga kredit"}}, "/api/v1/balance": {"get": {"summary": "Saldo kredit dan poin"}}, "/api/v1/generate": {"post": {"summary": "Mulai generate", "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["model", "prompt"], "properties": {"model": {"type": "string"}, "prompt": {"type": "string"}, "mode": {"type": "string"}, "aspect_ratio": {"type": "string"}, "duration": {"type": "integer"}, "resolution": {"type": "string"}, "count": {"type": "integer", "minimum": 1, "maximum": 4}, "images": {"type": "array", "items": {"type": "string"}}, "video": {"type": "string"}, "audio": {"type": "string"}, "video_start": {"type": "number", "minimum": 0, "maximum": 3600, "description": "Potong video referensi mulai detik ini"}, "audio_start": {"type": "number", "minimum": 0, "maximum": 3600}, "idempotency_key": {"type": "string"}}}}}}}}, "/api/v1/status/{order_id}": {"get": {"summary": "Status, queue_ahead, progress, deadline, hasil order", "parameters": [{"name": "order_id", "in": "path", "required": True, "schema": {"type": "string"}}]}}, "/api/v1/ledger": {"get": {"summary": "Ledger kredit/poin (?jenis=kredit|poin&limit=&before_id=)"}}, "/api/v1/webhooks": {"get": {"summary": "Daftar webhook"}, "post": {"summary": "Buat webhook order.succeeded/order.failed; secret tampil sekali, verifikasi X-Pinmedia-Signature sha256=HMAC(timestamp.body)"}}, "/api/v1/webhooks/revoke": {"post": {"summary": "Cabut webhook {id}"}}, "/api/v1/webhooks/test": {"post": {"summary": "Kirim webhook.test {id}"}}, "/api/v1/upload-links": {"post": {"summary": "Buat upload link sekali pakai {kind,expires_minutes}; PUT file mentah ke upload_url"}}, "/mcp": {"post": {"summary": "MCP dasar JSON-RPC tools/list dan tools/call (Bearer API key yang sama)"}}}})
         elif u.path in ("/api/v1/models", "/api/v1/balance") or u.path.startswith("/api/v1/status"):
             uid_api = self._api_key_uid()
             if not uid_api:
@@ -5814,6 +6179,35 @@ class Handler(BaseHTTPRequestHandler):
                             "Cache-Control": "no-store"})
         elif u.path == "/contoh-asli.json": self._send(200, json.dumps(_contoh_baca()), "application/json")
         elif u.path == "/health": self._send(200, '{"status":"ok","service":"pinmedia-ai"}', "application/json")
+        elif u.path.startswith("/upload/"):
+            self._send(200, _halaman_upload_link(u.path[len("/upload/"):]),
+                       "text/html; charset=utf-8")
+        elif u.path in ("/api/web/ledger", "/api/web/webhooks"):
+            uid = _uid_dari_sesi(self._sesi_token())
+            if not uid: self._json(401, {"error": "Belum login."})
+            elif u.path == "/api/web/webhooks":
+                self._json(200, {"webhooks": fitur.daftar_webhook(_web_db(db()), uid)})
+            else:
+                qs = parse_qs(u.query)
+                data = dompet.daftar_ledger(
+                    _web_db(db()), uid, (qs.get("jenis") or ["kredit"])[0],
+                    (qs.get("limit") or [50])[0],
+                    (qs.get("before_id") or [None])[0])
+                self._json(200 if data else 400,
+                           data or {"error": "jenis ledger harus kredit atau poin."})
+        elif u.path in ("/api/v1/ledger", "/api/v1/webhooks"):
+            uid_api = self._api_key_uid()
+            if not uid_api: self._json(401, {"error": "API key tidak valid."})
+            elif u.path == "/api/v1/webhooks":
+                self._json(200, {"webhooks": fitur.daftar_webhook(_web_db(db()), uid_api)})
+            else:
+                qs = parse_qs(u.query)
+                data = dompet.daftar_ledger(
+                    _web_db(db()), uid_api, (qs.get("jenis") or ["kredit"])[0],
+                    (qs.get("limit") or [50])[0],
+                    (qs.get("before_id") or [None])[0])
+                self._json(200 if data else 400,
+                           data or {"error": "jenis ledger harus kredit atau poin."})
         elif u.path == "/api/web/me":
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."})
@@ -5840,6 +6234,7 @@ class Handler(BaseHTTPRequestHandler):
                                  "saldo": saldo(uid), "poin": saldo_poin(uid),
                                  "telegram_terhubung": bool(uid and uid > 0 and TOKEN),
                                  "telegram_bot": "@pinmediaai_bot",
+                                 "verified": fitur.kreator_terverifikasi(c, uid),
                                  "is_admin": status_admin["is_admin"],
                                  "admin_status": status_admin,
                                  "qris_aktif": pembayaran.aktif()})
@@ -5996,7 +6391,7 @@ class Handler(BaseHTTPRequestHandler):
             # Semua sumber (web + bot): akun yang baru tersambung harus
             # langsung melihat karya/riwayat lamanya, bukan kosong.
             fitur.jadwalkan_backfill(lambda: _web_db(db()), uid)
-            rows = c.execute("SELECT o.oid,o.cbkey,o.harga,o.status,o.url,o.source,o.jenis,o.prompt,o.dibuat,o.diperbarui,EXISTS(SELECT 1 FROM web_saved_assets s WHERE s.uid=o.uid AND s.oid=o.oid),EXISTS(SELECT 1 FROM stored_assets st WHERE st.oid=o.oid),(SELECT p.status FROM web_posts p WHERE p.oid=o.oid),(SELECT p.publish_at FROM web_posts p WHERE p.oid=o.oid),(SELECT COUNT(*) FROM web_likes l WHERE l.oid=o.oid) FROM orders o WHERE o.uid=? ORDER BY o.rowid DESC LIMIT 100", (uid,)).fetchall()
+            rows = c.execute("SELECT o.oid,o.cbkey,o.harga,o.status,o.url,o.source,o.jenis,o.prompt,o.dibuat,o.diperbarui,EXISTS(SELECT 1 FROM web_saved_assets s WHERE s.uid=o.uid AND s.oid=o.oid),EXISTS(SELECT 1 FROM stored_assets st WHERE st.oid=o.oid),(SELECT p.status FROM web_posts p WHERE p.oid=o.oid),(SELECT p.publish_at FROM web_posts p WHERE p.oid=o.oid),(SELECT COUNT(*) FROM web_likes l WHERE l.oid=o.oid),o.deadline,o.queue_ahead,o.progress,o.supplier_status FROM orders o WHERE o.uid=? ORDER BY o.rowid DESC LIMIT 100", (uid,)).fetchall()
             self._json(200, {"orders": [{"order_id": r[0],
                 "model": WEB_MODELS.get(r[1], katalog.nama_tampil(r[1])),
                 "model_key": r[1],
@@ -6005,7 +6400,9 @@ class Handler(BaseHTTPRequestHandler):
                 "source": r[5], "jenis": r[6] or (MODELS[r[1]][1] if r[1] in MODELS else None),
                 "prompt": r[7] or "", "dibuat": r[8], "diperbarui": r[9],
                 "disimpan": bool(r[10]), "tersimpan_storage": bool(r[11]),
-                "status_posting": r[12], "publish_at": r[13], "likes": r[14]} for r in rows]})
+                "status_posting": r[12], "publish_at": r[13], "likes": r[14],
+                "deadline": r[15], "queue_ahead": r[16],
+                "progress": r[17], "supplier_status": r[18]} for r in rows]})
         elif u.path == "/api/web/order":
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."}); return
@@ -6078,6 +6475,62 @@ class Handler(BaseHTTPRequestHandler):
                 str(data_api.get("aspect_ratio") or "9:16"),
                 str(data_api.get("idempotency_key") or "")[:80], data_api,
                 source="developer-rest")
+            self._json(kode_http, hasil); return
+        if self.path == "/mcp" or self.path.startswith("/api/v1/") or \
+                self.path in ("/api/web/webhooks", "/api/web/webhooks/revoke",
+                              "/api/web/webhooks/test",
+                              "/api/web/upload-links",
+                              "/api/web/admin/verify-creator"):
+            try: data_baru = json.loads(raw or b"{}")
+            except Exception: self._json(400, {"error": "JSON tidak valid."}); return
+            if not isinstance(data_baru, dict):
+                self._json(400, {"error": "JSON harus berupa object."}); return
+            if self.path.startswith("/api/web/"):
+                if not self._cek_csrf_origin():
+                    self._json(403, {"error": "Permintaan ditolak."}); return
+                uid_baru = _uid_dari_sesi(self._sesi_token())
+                if not uid_baru:
+                    self._json(401, {"error": "Belum login."}); return
+            else:
+                uid_baru = self._api_key_uid()
+                if not uid_baru:
+                    self._json(401, {"error": "API key tidak valid."}); return
+            c_baru = _web_db(db())
+            if self.path == "/mcp":
+                kode_http, hasil = _mcp_tangani(uid_baru, data_baru)
+                if hasil is None:
+                    self._send(kode_http, "", "application/json")
+                else:
+                    self._json(kode_http, hasil)
+                return
+            if self.path in ("/api/web/webhooks", "/api/v1/webhooks"):
+                kode_http, hasil = fitur.buat_webhook(
+                    c_baru, uid_baru, data_baru.get("url"),
+                    data_baru.get("events"))
+            elif self.path in ("/api/web/webhooks/revoke",
+                               "/api/v1/webhooks/revoke"):
+                kode_http, hasil = fitur.cabut_webhook(
+                    c_baru, uid_baru, data_baru.get("id"))
+            elif self.path in ("/api/web/webhooks/test",
+                               "/api/v1/webhooks/test"):
+                kode_http, hasil = fitur.antre_webhook_test(
+                    c_baru, uid_baru, data_baru.get("id"))
+                if kode_http < 300:
+                    _jadwalkan_webhook([hasil["delivery_id"]])
+            elif self.path in ("/api/web/upload-links",
+                               "/api/v1/upload-links"):
+                kode_http, hasil = fitur.buat_upload_link(
+                    c_baru, uid_baru, data_baru.get("kind") or "image",
+                    data_baru.get("expires_minutes") or 15)
+            elif self.path == "/api/web/admin/verify-creator":
+                if not _is_admin_web(uid_baru):
+                    self._json(403, {"error": "Khusus admin."}); return
+                kode_http, hasil = fitur.set_verifikasi_kreator(
+                    c_baru, data_baru.get("uid"),
+                    bool(data_baru.get("verified")),
+                    data_baru.get("note") or "")
+            else:
+                self._send(404, "Not found", "text/plain"); return
             self._json(kode_http, hasil); return
         if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/remake/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/referral/claim", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/formula/buy", "/api/web/reference/import", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/support-tickets", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/prompt-pribadi", "/api/web/prompt-pribadi/update", "/api/web/prompt-pribadi/delete", "/api/web/prompt-pribadi/favorite", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/faceless/scripts", "/api/web/faceless/revise", "/api/web/faceless/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust", "/api/web/admin/support-ticket-update") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
             self._send(404, "Not found", "text/plain"); return
@@ -6273,7 +6726,7 @@ class Handler(BaseHTTPRequestHandler):
             elif self.path == "/api/web/posts":
                 if not _rate_ok(f"posting:{uid}", 30, 3600):
                     self._json(429, {"error": "Batas posting per jam tercapai."}); return
-                kode_http, hasil = fitur.posting_karya(c, uid, data.get("order_id"), data.get("judul"), data.get("caption"), data.get("publish_at"), data.get("formula_prompt"), data.get("formula_guide"), data.get("formula_harga"), data.get("formula_kategori"))
+                kode_http, hasil = fitur.posting_karya(c, uid, data.get("order_id"), data.get("judul"), data.get("caption"), data.get("publish_at"), data.get("formula_prompt"), data.get("formula_guide"), data.get("formula_harga"), data.get("formula_kategori"), data.get("formula_media"))
                 if kode_http == 200:
                     fitur.jadwalkan_salinan(lambda: _web_db(db()), str(data.get("order_id")))
             elif self.path == "/api/web/formula/buy":
@@ -6309,7 +6762,7 @@ class Handler(BaseHTTPRequestHandler):
             elif self.path == "/api/web/api-keys":
                 if not _rate_ok(f"api-key:{uid}", 10, 3600):
                     self._json(429, {"error": "Batas buat API key per jam tercapai."}); return
-                kode_http, hasil = fitur.buat_api_key(c, uid, data.get("nama"))
+                kode_http, hasil = fitur.buat_api_key(c, uid, data.get("nama"), data.get("ip_allowlist"))
             elif self.path == "/api/web/api-keys/revoke":
                 try: _kid = int(data.get("id") or 0)
                 except Exception: _kid = 0
@@ -6629,6 +7082,7 @@ def jalankan_http():
 
 if __name__ == "__main__":
     threading.Thread(target=jalankan_http, daemon=True).start()
+    threading.Thread(target=_putaran_webhook, daemon=True).start()
     print("HTTP jalan di port", os.environ.get("PORT", "26097"))
     if os.environ.get("HTTP_ONLY") == "1":
         threading.Event().wait()

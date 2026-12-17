@@ -1107,6 +1107,154 @@ label>.pm-dd{margin-top:6px}
  #pmGen{flex:1 1 100%;min-width:0!important}
  .pm-simple-generate{gap:10px}
 }
+
+/* ===== Sistem tipografi & warna final: kecil, bersih, nyaman mata =====
+   Sans-serif ringkas untuk seluruh UI seperti studio modern; serif
+   hanya aksen logo/brand. Hitam hangat tidak pekat, ivory tidak
+   menyilaukan, emas dipakai sebagai aksen—bukan untuk semua teks.
+   Kontras teks utama >13:1, teks sekunder >8:1, emas >8:1 pada
+   permukaan gelap, dan teks gelap di atas emas >8:1. */
+.pm-wrap{
+ --pm-bg:#100e0b;--pm-surface:#171410;--pm-surface-2:#1e1a15;
+ --pm-surface-3:#292219;--pm-line:#403627;--pm-line-soft:#2e2820;
+ --pm-text:#f4eee1;--pm-text-2:#e2d7c1;--pm-muted:#c6b99f;
+ --pm-gold:#dab96f;--pm-gold-bright:#eed49c;--pm-on-gold:#211806;
+ --pm-danger:#f2b49d;--pm-success:#aad7ae;
+ background:var(--pm-bg);color:var(--pm-text);
+ font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+ font-size:14px;font-weight:400;line-height:1.55;letter-spacing:-.003em;
+ text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;
+ font-optical-sizing:auto;color-scheme:dark}
+.pm-wrap ::selection{background:var(--pm-gold);color:var(--pm-on-gold)}
+.pm-wrap :where(h3,h4,h5,b,strong){color:var(--pm-text)}
+.pm-wrap .pm-main h3,.pm-wrap .pm-main h4,.pm-wrap .pm-auth h3,
+.pm-wrap .pm-dash-hero h3,.pm-wrap .pm-studio-head h3,
+.pm-wrap .pm-kar-hero h3,.pm-wrap .pm-simple-head h3,
+.pm-wrap .pm-mg-hero h3,.pm-wrap .pm-tool h3,
+.pm-wrap .pm-model-sheet-head h4,.pm-wrap .pm-prof-head h3,
+.pm-wrap .pm-section-head h4{
+ font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif!important;
+ font-weight:750;letter-spacing:-.022em}
+.pm-main h3{font-size:1.28rem;line-height:1.25}
+.pm-main h4{font-size:1rem;line-height:1.35}
+.pm-dash-hero h3,.pm-studio-head h3,.pm-kar-hero h3{
+ font-size:clamp(1.35rem,3vw,1.6rem)!important;line-height:1.22}
+.pm-wrap [style*="color:#a89e8a"]{color:var(--pm-muted)!important}
+.pm-wrap [style*="color:#c9a45c"]{color:var(--pm-gold-bright)!important}
+.pm-wrap [style*="color:#e6c887"]{color:var(--pm-gold-bright)!important}
+.pm-wrap small{font-size:.75rem;line-height:1.45}
+.pm-sub,.pm-section-head p,.pm-studio-head p,.pm-simple-head p,
+.pm-guest-banner p,.pm-prof-bio,.pm-hasil-meta{color:var(--pm-muted)}
+.pm-sub{font-size:.9rem;line-height:1.6}
+.pm-brand b{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;
+ font-size:.98rem;font-weight:800;letter-spacing:-.015em}
+.pm-brand small,.pm-side h5,.pm-opsi label,.pm-kar-form label,
+.pm-simple-harga small{color:var(--pm-muted);font-size:.75rem;
+ font-weight:700;letter-spacing:.09em}
+.pm-side h5{font-size:.6875rem;letter-spacing:.13em}
+.pm-page-title{font-size:.92rem;font-weight:750;letter-spacing:-.01em}
+.pm-menu{font-size:.875rem;font-weight:600;line-height:1.35;min-height:40px;color:var(--pm-text)}
+.pm-main h3,.pm-main h4{color:var(--pm-text)}
+.pm-menu:hover{background:var(--pm-surface-2)}
+.pm-menu.aktif{background:var(--pm-surface-3);box-shadow:inset 0 0 0 1px var(--pm-line)}
+.pm-badge{font-size:.625rem;color:var(--pm-gold-bright);border-color:rgba(218,185,111,.62)}
+.pm-menu.aktif .pm-badge{background:rgba(238,212,156,.14);color:var(--pm-gold-bright)}
+.pm-top,.pm-side,.pm-bottom{background:rgba(16,14,11,.96);border-color:var(--pm-line-soft)}
+.pm-card,.pm-studio-card,.pm-simple-panel,.pm-hasil-panel,.pm-riwayat-render,
+.pm-katalog-card,.pm-order-card,.pm-social-card,.pm-karya,.pm-dash-karya,
+.pm-kar-card,.pm-kar-aset article,.pm-admin-toolbar,.pm-admin-aman,
+.pm-gudang-kartu,.pm-pt-kat,.pm-pt-simpan-kartu{
+ background:var(--pm-surface);border-color:var(--pm-line-soft)}
+.pm-dash-hero,.pm-kar-hero,.pm-guest-banner,.pm-promo{
+ background:radial-gradient(520px 220px at 88% -30%,rgba(218,185,111,.20),transparent 62%),
+ linear-gradient(145deg,#211b13,#14110d 62%,var(--pm-bg));
+ border-color:var(--pm-line)}
+.pm-quick button,.pm-dash-model,.pm-model-picker,.pm-model-row,.pm-model,
+.pm-chip,.pm-filter-tabs button,.pm-prof-filter button,.pm-kar-kat,
+.pm-kar-aksi button,.pm-kar-model button,.pm-kar-tools button,
+.pm-pt-tab,.pm-admin-chip,.pm-thumb,.pm-sumber-aset{
+ background:var(--pm-surface);border-color:var(--pm-line-soft);color:var(--pm-text)}
+.pm-quick button:hover,.pm-dash-model:hover,.pm-model-picker:hover,
+.pm-model-row:hover,.pm-kar-kat:hover,.pm-thumb:hover{
+ border-color:rgba(218,185,111,.58);background:var(--pm-surface-2)}
+.pm-input,.pm-dd-btn{background:#12100d;color:var(--pm-text);
+ border-color:var(--pm-line);font-size:.9375rem;line-height:1.5}
+.pm-input::placeholder{color:#aa9d84;opacity:1}
+.pm-input:focus,.pm-dd-btn:focus-visible{
+ outline:2px solid rgba(238,212,156,.78);outline-offset:1px;
+ border-color:var(--pm-gold)}
+.pm-wrap :where(button,a,input,textarea,select,summary,[tabindex]):focus-visible{
+ outline:2px solid var(--pm-gold-bright);outline-offset:2px}
+.pm-btn,.pm-guest-masuk,.pm-mode button.aktif,.pm-chip.aktif,
+.pm-studio-tabs button.aktif,.pm-filter-tabs button.aktif,
+.pm-prof-filter button.aktif,.pm-kar-tools button.aktif,
+.pm-kar-rasio button.aktif,.pm-pt-tab.aktif,.pm-admin-chip.aktif,
+.pm-bottom button.aktif{
+ background:linear-gradient(160deg,var(--pm-gold-bright),var(--pm-gold));
+ color:var(--pm-on-gold);border-color:var(--pm-gold)}
+.pm-btn,.pm-btn2{min-height:40px;font-size:.875rem;font-weight:750;line-height:1.35}
+.pm-btn2{background:var(--pm-surface-2);border-color:var(--pm-line);color:var(--pm-text)}
+.pm-btn2:hover{border-color:rgba(218,185,111,.62);background:var(--pm-surface-3)}
+.pm-btn:disabled,.pm-btn2:disabled,.pm-dd-btn:disabled{opacity:.68;cursor:not-allowed}
+.pm-link{color:var(--pm-gold-bright);text-underline-offset:3px}
+.pm-ic{color:var(--pm-gold)}
+.pm-menu:hover .pm-ic,.pm-menu.aktif .pm-ic{color:var(--pm-gold-bright)}
+.pm-credit-pill,.pm-studio-saldo,.pm-prof-id,.pm-admin-chip-stat,
+.pm-kar-ringkasan span{color:var(--pm-text-2);border-color:var(--pm-line);
+ background:var(--pm-surface)}
+.pm-credit-pill b,.pm-studio-saldo,.pm-simple-harga b,.pm-estimasi b,
+#pmBiaya{color:var(--pm-gold-bright)}
+.pm-angka,.pm-paket b,.pm-simple-harga b{
+ font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;
+ font-weight:800;letter-spacing:-.025em}
+.pm-model-picker small,.pm-model-row small,.pm-quick small,
+.pm-katalog-card p,.pm-order-body p,.pm-kar-card small,
+.pm-kar-aksi small,.pm-kar-model small,.pm-kar-aset small,
+.pm-gudang-isi,.pm-pt-kat small,.pm-pt-simpan-kartu p,
+.pm-admin-toolbar small,.pm-admin-kpi small,.pm-admin-cari-info,
+.pm-thumb small,.pm-sumber-aset small,.pm-mg-hero p,
+.pm-mg-gaya button span,.pm-mg-news small,.pm-rm-order p{
+ color:var(--pm-muted);font-size:.8125rem;line-height:1.5}
+.pm-dd-list{background:#1b1712;border-color:var(--pm-line)}
+.pm-dd-opsi{color:var(--pm-text-2);font-size:.875rem;min-height:40px}
+.pm-dd-opsi:hover,.pm-dd-opsi:focus-visible{background:var(--pm-surface-3);color:var(--pm-text)}
+.pm-dd-opsi.pilih{background:rgba(218,185,111,.18);color:var(--pm-text)}
+.pm-model-sheet{background:linear-gradient(170deg,#1d1913,#12100d);border-color:var(--pm-line)}
+.pm-code,.pm-mg-caption,.pm-tool-out{background:#0d0b09;border-color:var(--pm-line);color:var(--pm-text-2)}
+.pm-status,.pm-tier-badge,.pm-model-jenis{color:var(--pm-gold-bright);
+ border-color:rgba(218,185,111,.5);font-size:.6875rem}
+.pm-bottom button{color:var(--pm-muted);font-size:.6875rem;min-height:48px}
+.pm-bottom button.aktif{color:var(--pm-on-gold)}
+.pm-prof-stats small{font-size:.625rem;color:var(--pm-muted)}
+.pm-slot,.pm-upload{background:#12100d;border-color:var(--pm-line);color:var(--pm-muted)}
+.pm-slot b{color:var(--pm-text);font-size:.8125rem}
+.pm-slot small{font-size:.75rem;line-height:1.4}
+.pm-simple-label b,.pm-simple-ref-head b{font-size:.875rem}
+.pm-simple-label span,.pm-simple-ref-head span{color:var(--pm-muted);font-size:.75rem}
+#pmPrompt{background:#0d0b09;border-color:var(--pm-line);font-size:1rem;line-height:1.6}
+.pm-tool label,.pm-mg-grid label{color:var(--pm-text-2);font-size:.8125rem}
+.pm-mg-label,.pm-admin-seksi{color:var(--pm-gold-bright);font-size:.75rem}
+.pm-admin-alert{background:rgba(218,185,111,.10);border-color:rgba(218,185,111,.48)}
+.pm-admin-empty{color:var(--pm-muted);border-color:var(--pm-line)}
+@media(max-width:760px){
+ .pm-wrap{font-size:13.5px;line-height:1.55}
+ .pm-main h3{font-size:1.22rem}
+ .pm-menu,.pm-btn,.pm-btn2,.pm-chip,.pm-filter-tabs button,
+ .pm-studio-tabs button,.pm-pt-tab,.pm-admin-chip{min-height:44px}
+ .pm-input,.pm-dd-btn,.pm-dd-opsi{font-size:1rem}
+ .pm-sub{font-size:.9rem}
+ .pm-quick b{font-size:.78rem}
+ .pm-bottom button{font-size:.6875rem}
+}
+@media(prefers-reduced-motion:reduce){
+ .pm-wrap *,.pm-wrap *::before,.pm-wrap *::after{
+  animation-duration:.01ms!important;animation-iteration-count:1!important;
+  scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+@media(forced-colors:active){
+ .pm-wrap :where(button,a,input,textarea,select,summary):focus-visible{
+  outline:2px solid Highlight}
+}
 </style>
 <div class="pm-top">
 <button type="button" class="pm-app-burger" id="pmAppBurger" aria-label="Buka menu" aria-expanded="false"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -1164,7 +1312,7 @@ label>.pm-dd{margin-top:6px}
 <div id="pmStudio">
 <div class="pm-layout">
 <nav class="pm-side" aria-label="Menu dashboard">
-<div style="display:flex;align-items:center;gap:12px;padding:4px 8px 14px"><span class="pm-logo">PM</span><span><b style="font-family:Fraunces,Georgia,serif;font-size:1.13rem;letter-spacing:.02em">PIN MEDIA</b><small style="display:block;color:#a89e8a;font-size:.75rem">Studio AI · dashboard</small></span></div>
+<div style="display:flex;align-items:center;gap:12px;padding:4px 8px 14px"><span class="pm-logo">PM</span><span><b style="font-size:1rem;font-weight:800;letter-spacing:-.015em">PIN MEDIA</b><small style="display:block;color:#c6b99f;font-size:.75rem">Studio AI · dashboard</small></span></div>
 <div class="pm-card pm-saldo-card" style="background:#201b13;margin:0 0 6px">
 <p style="margin:0;font-size:.75rem;color:#a89e8a"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg> Saldo kredit</p>
 <p style="margin:4px 0 0;font-family:Fraunces,Georgia,serif;font-size:1.5rem"><span id="pmSideKredit">-</span> <small style="font-family:inherit;font-size:.9rem;color:#a89e8a">kredit</small></p>

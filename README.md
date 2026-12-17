@@ -578,3 +578,23 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   memuat hasil + aksi di panel Hasil Render.
 - Deploy file: `dashboard.py`, `main.py`, `README.md`. Gabung
   satu restart antrean lain. Jangan timpa `.env`/`bot.db`/`storage/`.
+
+## Tipografi & warna nyaman mata (belum deploy)
+- Seluruh UI memakai sans-serif kecil bersih (Plus Jakarta Sans/Inter/
+  system-ui): isi dashboard 14px desktop dan 13,5px mobile, menu
+  14px, label sekunder minimal 12px, badge 10px, input mobile 16px.
+  Serif hanya aksen logo/hero; judul menu, kartu, Studio, Admin,
+  Galeri, Prompt Tool, dan profil tidak lagi serif.
+- Palet hitam hangat `#100e0b`, permukaan `#171410`/`#1e1a15`,
+  ivory `#f4eee1`, teks sekunder `#c6b99f`, emas `#dab96f`, emas
+  terang `#eed49c`, teks di atas emas `#211806`. Kontras teks utama
+  >13:1, sekunder >8:1, emas >8:1, dan teks gelap di atas emas
+  >8:1 pada permukaan utama.
+- Landing, drawer, katalog, harga, FAQ, dashboard semua menu,
+  dropdown, popup, Studio, Admin, dan halaman legal memakai sistem
+  yang sama. Target sentuh mobile utama 44px, fokus keyboard emas
+  terang, placeholder terbaca, `prefers-reduced-motion`, dan
+  `forced-colors` didukung.
+- Deploy file: `dashboard.py`, `main.py`, `README.md`. Gabung satu
+  restart antrean lain. Jangan timpa `.env`/`bot.db`/`storage/`.
+  Belum deploy, jelaskan dulu.
