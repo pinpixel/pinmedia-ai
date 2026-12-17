@@ -456,7 +456,19 @@ def pulihkan_order():
             for _ in range(240):
                 time.sleep(30)
                 try:
-                    if cbkey.startswith(("m_mc", "f_")) or source == "bot-rest":
+                    if cbkey == "motion_grafis":
+                        st = rest("GET", "/motion/" + str(moid))
+                        status_m = str(st.get("status", "")).lower()
+                        url = st.get("video_url") or (st.get("output") or {}).get("url", "")
+                        if status_m in ("completed", "succeeded", "success", "done"):
+                            c = _web_db(db())
+                            c.execute("UPDATE motion_scripts SET status='completed', "
+                                      "caption=?, hashtags=?, updated=? WHERE order_oid=?",
+                                      (str(st.get("caption") or "")[:2000],
+                                       json.dumps(st.get("hashtags") or [])[:2000],
+                                       int(time.time()), oid))
+                            c.commit()
+                    elif cbkey.startswith(("m_mc", "f_")) or source == "bot-rest":
                         st = rest("GET", "/tasks/" + str(moid))
                         status_m = str(st.get("status", "")).lower()
                         url = (st.get("output") or {}).get("url", "")
@@ -473,7 +485,7 @@ def pulihkan_order():
                     elif o.get("kirim_telegram"):
                         _jadwalkan_kirim_telegram(oid)
                     return
-                if status_m in ("gagal", "failed", "error"):
+                if status_m in ("gagal", "failed", "error", "rejected"):
                     if dompet.refund_order(db(), oid, "gagal") and chat and source == "bot":
                         try: api("sendMessage", {"chat_id": chat, "text": f"❌ Generate gagal, {harga:,} kreditmu sudah dikembalikan.".replace(",",".")})
                         except Exception: pass
@@ -867,7 +879,7 @@ def main():
                 c.execute("INSERT OR REPLACE INTO gen_sesi(id,cbkey,tahap,foto) VALUES(?,?,?,?)", (uid, "faceless", "topik", jenis)); c.commit()
                 kirim(chat, f"Jenis: {jenis}\n2️⃣ Tulis tema videonya dalam satu kalimat.\n\nContoh:\n• 5 kebiasaan pagi orang produktif\n• Kenapa madu tidak pernah basi\n• Berani memulai walau belum siap", [[("❌ Batal","faceless")]])
             elif data == "motion":
-                kirim(chat, f"✨ MOTION GRAFIS\n💰 {saldo(uid):,} Kredit\n\nVideo animasi: tulisan bergerak, kartu & grafik, ikon 3D, logo aplikasi, suara narasi, dan teks per kata. Info di naskah dicari dulu dari internet, jadi topik terbaru pun nyambung. Cocok untuk konten edukasi, teknologi, tutorial, dan perbandingan.\n\n1️⃣ Pilih gaya di bawah (tidak yakin? pilih Otomatis):\n30 dtk — 1.250 kredit".replace(",","."),
+                kirim(chat, f"✨ MOTION GRAFIS\n💰 {saldo(uid):,} Kredit\n\nVideo animasi: tulisan bergerak, kartu & grafik, ikon 3D, logo aplikasi, suara narasi, dan teks per kata. Info di naskah dicari dulu dari internet, jadi topik terbaru pun nyambung. Cocok untuk konten edukasi, teknologi, tutorial, dan perbandingan.\n\n1️⃣ Pilih gaya di bawah (tidak yakin? pilih Otomatis):\n30 dtk — mulai 1.400 kredit".replace(",","."),
                   [[("Otomatis (dipilih AI)","mg_Otomatis")],[("Flat Teknologi · tutorial aplikasi, AI, workflow","mg_Flat Teknologi")],[("Isometrik 3D · cara kerja, proses, sains, bisnis","mg_Isometrik 3D")],[("Grafik & Angka · data, laporan, perbandingan angka","mg_Grafik Angka")],[("Papan Tulis Kapur · pelajaran, sejarah","mg_Papan Tulis Kapur")],[("Spidol Papan Putih · tips, cara kerja, penjelasan bisnis","mg_Spidol Papan Putih")],[("Teks Berita · berita viral, info terkini","mg_Teks Berita")],[("Neon Malam · promo, kuliner, hiburan","mg_Neon Malam")],[("Piksel Retro · fakta unik, gaming, anak muda","mg_Piksel Retro")],[("Kartun · tokoh imut menjelaskan","mg_Kartun")],[("Kartun Cerita · kisah & sejarah bertutur","mg_Kartun Cerita")],[("Stickman · orang lidi lucu menjelaskan","mg_Stickman")],[("⬅️ Menu Utama", "menu")]])
             elif data.startswith("mg_"):
                 gaya = data[3:]
@@ -1281,6 +1293,19 @@ def _web_db(c):
     c.execute("CREATE TABLE IF NOT EXISTS user_merges(id INTEGER PRIMARY KEY AUTOINCREMENT, source_uid INTEGER, target_uid INTEGER, kredit INTEGER, poin INTEGER, orders INTEGER, alasan TEXT, created INTEGER)")
     c.execute("CREATE TABLE IF NOT EXISTS web_profiles(uid INTEGER PRIMARY KEY, bio TEXT, paket TEXT DEFAULT 'Basic', updated INTEGER)")
     c.execute("CREATE TABLE IF NOT EXISTS web_saved_assets(uid INTEGER, oid TEXT, created INTEGER, PRIMARY KEY(uid,oid))")
+    # Draft Motion Grafis: naskah gratis dulu, kredit baru dipotong
+    # saat user menyetujui render. supplier_id tidak pernah dirender
+    # ke browser; harga jual dikunci saat draft dibuat.
+    c.execute("""CREATE TABLE IF NOT EXISTS motion_scripts(
+        id TEXT PRIMARY KEY, uid INTEGER, supplier_id TEXT, topic TEXT,
+        style TEXT, duration INTEGER, ai TEXT, voice TEXT,
+        news_context INTEGER DEFAULT 0, title TEXT, script_json TEXT,
+        estimated_seconds INTEGER, harga_supplier INTEGER,
+        harga_jual INTEGER, free_revisions INTEGER DEFAULT 0,
+        status TEXT DEFAULT 'draft', order_oid TEXT,
+        caption TEXT, hashtags TEXT, created INTEGER, updated INTEGER)""")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_motion_scripts_uid "
+              "ON motion_scripts(uid, created)")
     for kol, tipe in (("google_sub", "TEXT"), ("nama", "TEXT")):
         try: c.execute(f"ALTER TABLE web_accounts ADD COLUMN {kol} {tipe}")
         except Exception: pass
@@ -1374,6 +1399,7 @@ def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
                               ("web_accounts", "uid"),
                               ("web_sessions", "uid"), ("web_codes", "uid"),
                               ("web_characters", "uid"),
+                              ("motion_scripts", "uid"),
                               ("stored_assets", "uid")):
         if nama_tabel in tabel:
             c.execute(f"UPDATE {nama_tabel} SET {kolom}=? WHERE {kolom}=?",
@@ -1846,7 +1872,26 @@ def _cek_order_web(uid, oid):
     status, url = o["status"], o.get("url")
     if status in ("dibuat", "processing") and o.get("muller_oid"):
         try:
-            if str(o.get("source") or "").startswith(("web", "developer")) or str(o.get("cbkey", "")).startswith(("m_mc", "f_", "a_", "g_upscale")):
+            if o.get("cbkey") == "motion_grafis":
+                # Motion Grafis bukan /tasks: status di /motion/{id},
+                # hasil MP4 di video_url + caption/hashtags siap pakai.
+                st = rest("GET", "/motion/" + str(o["muller_oid"]))
+                sm = str(st.get("status", "")).lower()
+                url_baru = st.get("video_url") or (st.get("output") or {}).get("url", "")
+                if sm in ("completed", "succeeded", "success", "done"):
+                    c = _web_db(db())
+                    c.execute("UPDATE motion_scripts SET status='completed', "
+                              "caption=?, hashtags=?, updated=? WHERE order_oid=?",
+                              (str(st.get("caption") or "")[:2000],
+                               json.dumps(st.get("hashtags") or [])[:2000],
+                               int(time.time()), oid))
+                    c.commit()
+                elif sm in ("failed", "gagal", "error", "rejected"):
+                    c = _web_db(db())
+                    c.execute("UPDATE motion_scripts SET status='failed', updated=? "
+                              "WHERE order_oid=?", (int(time.time()), oid))
+                    c.commit()
+            elif str(o.get("source") or "").startswith(("web", "developer")) or str(o.get("cbkey", "")).startswith(("m_mc", "f_", "a_", "g_upscale")):
                 st = rest("GET", "/tasks/" + str(o["muller_oid"]))
                 sm = str(st.get("status", "")).lower()
                 url_baru = (st.get("output") or {}).get("url", "")
@@ -1874,7 +1919,7 @@ def _cek_order_web(uid, oid):
             url = "/media/" + oid
         else:
             fitur.jadwalkan_salinan(lambda: _web_db(db()), oid)
-    return {"order_id": oid, "model": WEB_MODELS.get(o["cbkey"], katalog.nama_tampil(o["cbkey"])),
+    hasil = {"order_id": oid, "model": WEB_MODELS.get(o["cbkey"], katalog.nama_tampil(o["cbkey"])),
             "model_key": o["cbkey"], "jenis": o.get("jenis"),
             "harga": o["harga"], "status": status,
             "url": url if status == "succeeded" else None,
@@ -1882,6 +1927,20 @@ def _cek_order_web(uid, oid):
             "kirim_telegram": bool(o.get("kirim_telegram")),
             "telegram_terkirim": bool(o.get("telegram_terkirim")),
             "saldo": saldo(uid), "poin": saldo_poin(uid)}
+    if o.get("cbkey") == "motion_grafis":
+        try:
+            c = _web_db(db())
+            baris = c.execute("SELECT caption, hashtags FROM motion_scripts "
+                              "WHERE order_oid=?", (oid,)).fetchone()
+            if baris:
+                hasil["caption"] = baris[0] or ""
+                try:
+                    hasil["hashtags"] = json.loads(baris[1] or "[]")
+                except Exception:
+                    hasil["hashtags"] = []
+        except Exception:
+            pass
+    return hasil
 
 def _pantau_order_web(uid, oid, cbkey, harga):
     for _ in range(480):
@@ -2047,6 +2106,498 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
                  "harga": total, "harga_per_hasil": harga,
                  "jumlah": jumlah, "saldo": saldo(uid),
                  "kirim_telegram": kirim_telegram}
+
+# ===== Motion Grafis (template animasi dari satu tema) =====
+# Alur sama seperti studio supplier: tema -> naskah GRATIS (kredit
+# belum dipotong) -> revisi terbatas -> user setujui -> kredit
+# dipotong -> render MP4 (tulisan bergerak, kartu banding, grafik &
+# angka, ikon 3D, logo aplikasi, jendela aplikasi + kursor, suara
+# narasi, teks per kata). Cukup API supplier yang sama yang sudah
+# dipakai Studio Kreasi (POST /motion/scripts dst); tidak perlu API
+# lain dan tidak render lokal di browser/server kita.
+# Nama/biaya supplier tidak pernah dirender ke user: yang tampil
+# hanya harga jual PIN MEDIA (standar x1,40, dibulatkan ke 10).
+MOTION_GAYA = {
+    "otomatis": ("Otomatis (dipilih AI)", "Gaya dipilih AI sesuai isi tema. Paling aman kalau belum yakin."),
+    "flat": ("Flat Teknologi", "Tutorial aplikasi, AI, dan workflow. Jendela aplikasi + kursor."),
+    "isometrik": ("Isometrik 3D", "Cara kerja, proses, sains, dan bisnis dalam adegan 3D miring."),
+    "grafik": ("Grafik & Angka", "Data, laporan, dan perbandingan angka yang bergerak."),
+    "kapur": ("Papan Tulis Kapur", "Pelajaran dan sejarah seperti ditulis kapur di papan."),
+    "spidol": ("Spidol Papan Putih", "Tips dan penjelasan bisnis seperti whiteboard spidol."),
+    "berita": ("Teks Berita", "Berita viral dan info terkini, kata kunci diblok kuning."),
+    "neon": ("Neon Malam", "Promo, kuliner, dan hiburan dengan cahaya neon malam."),
+    "piksel": ("Piksel Retro", "Fakta unik dan gaming gaya gim retro 16-bit."),
+    "kartun": ("Kartun", "Satu tokoh kartun menjelaskan tema, tokoh dipilih AI."),
+    "kartun_cewek": ("Kartun Cewek", "Tokoh kartun perempuan menjelaskan tema."),
+    "kartun_cowok": ("Kartun Cowok", "Tokoh kartun laki-laki menjelaskan tema."),
+    "kartun_hijab": ("Kartun Hijab", "Tokoh kartun berhijab menjelaskan tema."),
+    "cerita": ("Kartun Cerita", "Dokumenter kartun bertutur: sejarah, kisah perusahaan & tokoh."),
+    "stickman": ("Stickman", "Orang lidi lucu ala animasi papan tulis menjelaskan tema."),
+}
+MOTION_SUARA = {
+    "arnold": ("Arnold", "Pria, berat-tenang"),
+    "hendra": ("Hendra", "Pria, cepat-bersemangat"),
+    "dewi": ("Dewi", "Wanita, lembut-pelan"),
+    "ayu": ("Ayu", "Wanita, ceria"),
+    "budi": ("Budi", "Pria, narator cerita"),
+}
+MOTION_PENULIS = {
+    "gemini": "Penulis Cepat",
+    "haiku": "Penulis Standar",
+    "sonnet": "Penulis Detail",
+    "opus": "Penulis Premium",
+}
+# Cadangan bila GET /motion/options supplier tidak terjangkau:
+# paket durasi & harga dasar mengikuti dokumentasi supplier
+# (contoh resmi 60 dtk penulis standar = 1.500) dan gaya cerita
+# +500. Harga final tetap dari draft supplier saat naskah dibuat.
+MOTION_PAKET_CADANGAN = {
+    30: {"result_seconds": [20, 30], "media_total": 3, "media_video": 1,
+         "price": {"gemini": 1000, "haiku": 1000, "sonnet": 1500, "opus": 2000}},
+    60: {"result_seconds": [45, 60], "media_total": 5, "media_video": 2,
+         "price": {"gemini": 1500, "haiku": 1500, "sonnet": 2000, "opus": 2500}},
+    120: {"result_seconds": [90, 120], "media_total": 8, "media_video": 3,
+          "price": {"gemini": 2500, "haiku": 2500, "sonnet": 3000, "opus": 3500}},
+}
+_MOTION_OPSI_CACHE = {"ts": 0, "data": None}
+_MOTION_OPSI_LOCK = threading.Lock()
+
+
+def _motion_harga_jual(biaya_supplier):
+    return katalog.harga_jual(int(biaya_supplier or 0))
+
+
+def _motion_ambil_opsi_supplier():
+    """GET /motion/options supplier (cache 1 jam). None bila gagal."""
+    kini = time.time()
+    with _MOTION_OPSI_LOCK:
+        if _MOTION_OPSI_CACHE["data"] and kini - _MOTION_OPSI_CACHE["ts"] < 3600:
+            return _MOTION_OPSI_CACHE["data"]
+    if not MULLER_KEY:
+        return None
+    try:
+        data = rest("GET", "/motion/options")
+        if not isinstance(data, dict) or not data:
+            return None
+    except Exception:
+        return None
+    with _MOTION_OPSI_LOCK:
+        _MOTION_OPSI_CACHE.update(ts=kini, data=data)
+    return data
+
+
+def _motion_paket(data):
+    """Normalisasi paket durasi supplier -> {durasi: {...harga dasar}}."""
+    paket = {}
+    mentah = {}
+    if isinstance(data, dict):
+        mentah = (data.get("duration_packages") or data.get("durations")
+                  or data.get("packages") or {})
+    if isinstance(mentah, dict):
+        for kunci, nilai in mentah.items():
+            try:
+                durasi = int(kunci)
+            except Exception:
+                continue
+            if durasi not in (30, 60, 120) or not isinstance(nilai, dict):
+                continue
+            harga = nilai.get("price") or nilai.get("prices") or {}
+            if isinstance(harga, (int, float)):
+                harga = {ai: int(harga) for ai in MOTION_PENULIS}
+            batas = nilai.get("media_limit") or {}
+            paket[durasi] = {
+                "result_seconds": nilai.get("result_seconds")
+                or MOTION_PAKET_CADANGAN[durasi]["result_seconds"],
+                "media_total": int(batas.get("total")
+                                   or MOTION_PAKET_CADANGAN[durasi]["media_total"]),
+                "media_video": int(batas.get("video")
+                                   or MOTION_PAKET_CADANGAN[durasi]["media_video"]),
+                "price": {ai: int(harga.get(ai)
+                                  or MOTION_PAKET_CADANGAN[durasi]["price"][ai])
+                          for ai in MOTION_PENULIS},
+            }
+    for durasi, cadangan in MOTION_PAKET_CADANGAN.items():
+        paket.setdefault(durasi, dict(cadangan))
+    return paket
+
+
+def _motion_tambahan(data):
+    """Tambahan harga dasar gaya & konteks terbaru dari opsi supplier."""
+    gaya_extra = {"cerita": 500}
+    berita_extra = {}
+    if isinstance(data, dict):
+        mentah = data.get("style_extra_price") or {}
+        if isinstance(mentah, dict):
+            for kunci, nilai in mentah.items():
+                if kunci in MOTION_GAYA:
+                    try:
+                        gaya_extra[kunci] = int(nilai)
+                    except Exception:
+                        pass
+        gaya_mentah = data.get("styles") or {}
+        if isinstance(gaya_mentah, dict):
+            for kunci, nilai in gaya_mentah.items():
+                if kunci in MOTION_GAYA and isinstance(nilai, dict):
+                    for kolom in ("extra_price", "price_extra", "extra"):
+                        if nilai.get(kolom) is not None:
+                            try:
+                                gaya_extra[kunci] = int(nilai[kolom])
+                            except Exception:
+                                pass
+        berita = data.get("news_context") or {}
+        if isinstance(berita, dict):
+            harga = (berita.get("price") or berita.get("extra_price")
+                     or berita.get("prices") or berita.get("extra") or {})
+            if isinstance(harga, dict):
+                for ai, nilai in harga.items():
+                    if ai in MOTION_PENULIS:
+                        try:
+                            berita_extra[ai] = int(nilai)
+                        except Exception:
+                            pass
+            elif isinstance(harga, (int, float)):
+                berita_extra = {ai: int(harga) for ai in MOTION_PENULIS}
+    return gaya_extra, berita_extra
+
+
+def motion_opsi_publik():
+    """Opsi Motion Grafis untuk UI: hanya harga jual, tanpa supplier."""
+    data = _motion_ambil_opsi_supplier()
+    paket = _motion_paket(data)
+    gaya_extra, berita_extra = _motion_tambahan(data)
+    durasi_list = []
+    for durasi in (30, 60, 120):
+        p = paket[durasi]
+        durasi_list.append({
+            "duration": durasi,
+            "label": f"{durasi} detik",
+            "result_seconds": p["result_seconds"],
+            "media_total": p["media_total"],
+            "media_video": p["media_video"],
+            "harga": {ai: _motion_harga_jual(p["price"][ai])
+                      for ai in MOTION_PENULIS},
+        })
+    return {
+        "gaya": [{"key": k, "label": v[0], "deskripsi": v[1],
+                  "tambahan": _motion_harga_jual(gaya_extra[k]) - _motion_harga_jual(0)
+                  if gaya_extra.get(k) else 0,
+                  "pakai_media": k not in ("kartun", "kartun_cewek",
+                                           "kartun_cowok", "kartun_hijab",
+                                           "cerita", "stickman"),
+                  "konteks_terbaru": k != "stickman"}
+                 for k, v in MOTION_GAYA.items()],
+        "suara": [{"key": k, "label": v[0], "deskripsi": v[1]}
+                  for k, v in MOTION_SUARA.items()],
+        "penulis": [{"key": k, "label": v} for k, v in MOTION_PENULIS.items()],
+        "durasi": durasi_list,
+        "konteks_terbaru_tersedia": bool(berita_extra),
+        "konteks_terbaru_tambahan": {
+            ai: (_motion_harga_jual(berita_extra[ai]) if berita_extra.get(ai) else 0)
+            for ai in MOTION_PENULIS},
+        "revisi_gratis": int((data or {}).get("free_revisions") or 2),
+        "media": {"foto_maks_mb": 10, "video_maks_mb": 100,
+                  "video_maks_detik": 10},
+        "catatan": ("Naskah dibuat gratis dan bisa direvisi. Kredit baru "
+                    "dipotong setelah kamu menyetujui render. Render gagal "
+                    "= kredit kembali otomatis."),
+    }
+
+
+def _motion_estimasi(durasi, ai, gaya, news_context):
+    data = _motion_ambil_opsi_supplier()
+    paket = _motion_paket(data)
+    gaya_extra, berita_extra = _motion_tambahan(data)
+    dasar = paket[durasi]["price"][ai] + int(gaya_extra.get(gaya) or 0)
+    if news_context:
+        if not berita_extra.get(ai):
+            return None
+        dasar += int(berita_extra[ai])
+    return dasar, _motion_harga_jual(dasar)
+
+
+def _motion_baris_ke_dict(baris):
+    (mid, uid, supplier_id, topic, style, duration, ai, voice, news,
+     title, script_json, est, harga_sup, harga_jual, revisi, status,
+     order_oid, caption, hashtags, created, updated) = baris
+    try:
+        naskah = json.loads(script_json or "[]")
+    except Exception:
+        naskah = []
+    try:
+        tagar = json.loads(hashtags or "[]")
+    except Exception:
+        tagar = []
+    return {"id": mid, "topic": topic, "style": style,
+            "style_label": MOTION_GAYA.get(style, (style,))[0],
+            "duration": duration, "ai": ai, "voice": voice,
+            "news_context": bool(news), "title": title or "",
+            "script": naskah, "estimated_seconds": est,
+            "harga": harga_jual, "free_revisions_left": revisi,
+            "status": status, "order_id": order_oid,
+            "caption": caption or "", "hashtags": tagar}
+
+
+_MOTION_KOLOM = ("id,uid,supplier_id,topic,style,duration,ai,voice,"
+                 "news_context,title,script_json,estimated_seconds,"
+                 "harga_supplier,harga_jual,free_revisions,status,"
+                 "order_oid,caption,hashtags,created,updated")
+
+
+def _motion_ambil(c, uid, mid):
+    baris = c.execute(f"SELECT {_MOTION_KOLOM} FROM motion_scripts "
+                      "WHERE id=? AND uid=?", (mid, uid)).fetchone()
+    return baris
+
+
+def _motion_simpan_draft(c, uid, mid, kirim, r):
+    harga_sup = int(r.get("price") or 0)
+    harga_jual = _motion_harga_jual(harga_sup) if harga_sup else kirim["harga_jual"]
+    kini = int(time.time())
+    gaya = str(r.get("style") or kirim["style"])
+    if gaya not in MOTION_GAYA:
+        gaya = kirim["style"]
+    c.execute(
+        "INSERT INTO motion_scripts(id,uid,supplier_id,topic,style,duration,"
+        "ai,voice,news_context,title,script_json,estimated_seconds,"
+        "harga_supplier,harga_jual,free_revisions,status,created,updated) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'draft',?,?)",
+        (mid, uid, str(r.get("id") or ""), kirim["topic"], gaya,
+         kirim["duration"], kirim["ai"], kirim["voice"],
+         1 if kirim["news_context"] else 0, str(r.get("title") or "")[:300],
+         json.dumps(r.get("script") or [])[:20000],
+         int(r.get("estimated_seconds") or 0), harga_sup, harga_jual,
+         int(r.get("free_revisions_left")
+             if r.get("free_revisions_left") is not None else 2),
+         kini, kini))
+    c.commit()
+    return _motion_baris_ke_dict(_motion_ambil(c, uid, mid))
+
+
+def motion_buat_naskah(uid, data):
+    """Buat draft naskah Motion Grafis. Kredit BELUM dipotong."""
+    data = data or {}
+    topic = " ".join(str(data.get("topic") or "").split())
+    if not 3 <= len(topic) <= 500:
+        return 400, {"error": "Tema harus 3-500 karakter, cukup satu kalimat."}
+    gaya = str(data.get("style") or "otomatis")
+    if gaya not in MOTION_GAYA:
+        return 400, {"error": "Gaya/template tidak tersedia."}
+    try:
+        durasi = int(data.get("duration") or 30)
+    except Exception:
+        return 400, {"error": "Durasi tidak valid."}
+    if durasi not in (30, 60, 120):
+        return 400, {"error": "Durasi harus 30, 60, atau 120 detik."}
+    ai = str(data.get("ai") or "haiku")
+    if ai not in MOTION_PENULIS:
+        return 400, {"error": "Penulis naskah tidak tersedia."}
+    suara = str(data.get("voice") or "arnold")
+    if suara not in MOTION_SUARA:
+        return 400, {"error": "Suara narasi tidak tersedia."}
+    if gaya == "cerita" and suara not in ("budi", "ayu"):
+        return 400, {"error": "Gaya Kartun Cerita memakai suara Budi atau Ayu."}
+    news = bool(data.get("news_context"))
+    if news and ai == "gemini":
+        return 400, {"error": "Konteks Terbaru memakai Penulis Standar/Detail/Premium."}
+    if news and gaya == "stickman":
+        return 400, {"error": "Gaya Stickman belum mendukung Konteks Terbaru."}
+    media_mentah = data.get("media") or []
+    if not isinstance(media_mentah, list):
+        return 400, {"error": "Media tidak valid."}
+    media, jumlah_video = [], 0
+    for item in media_mentah:
+        if isinstance(item, dict):
+            mid_media, kind = item.get("id"), str(item.get("kind") or "")
+        else:
+            mid_media, kind = item, ""
+        if not _media_id_valid(mid_media):
+            return 400, {"error": "Media referensi tidak valid. Upload ulang."}
+        media.append(mid_media)
+        if kind == "video":
+            jumlah_video += 1
+    paket = _motion_paket(_motion_ambil_opsi_supplier())[durasi]
+    if len(media) > paket["media_total"] or jumlah_video > paket["media_video"]:
+        return 400, {"error": (f"Durasi {durasi} detik memakai maks "
+                               f"{paket['media_total']} media "
+                               f"({paket['media_video']} video).")}
+    if media and gaya in ("kartun", "kartun_cewek", "kartun_cowok",
+                          "kartun_hijab", "cerita", "stickman"):
+        return 400, {"error": "Gaya ini belum memakai foto/video/logo sendiri."}
+    estimasi = _motion_estimasi(durasi, ai, gaya, news)
+    if estimasi is None:
+        return 503, {"error": "Konteks Terbaru sedang tidak bisa dihargai. "
+                              "Matikan pilihan itu atau coba lagi nanti."}
+    if not MULLER_KEY:
+        return 503, {"error": "Server Motion Grafis belum tersambung. "
+                              "Kredit tidak dipotong."}
+    if not _rate_ok(f"motion-naskah:{uid}", 10, 3600):
+        return 429, {"error": "Batas buat naskah per jam tercapai. Coba lagi nanti."}
+    body = {"topic": topic, "duration": durasi, "style": gaya,
+            "ai": ai, "voice": suara, "news_context": news}
+    if media:
+        body["media"] = media
+    try:
+        r = rest("POST", "/motion/scripts", body)
+    except Exception:
+        return 502, {"error": "Naskah gagal dibuat. Kredit tidak dipotong, coba lagi."}
+    if not r.get("id") or not r.get("script"):
+        return 502, {"error": "Naskah gagal dibuat. Kredit tidak dipotong, coba lagi."}
+    kirim = {"topic": topic, "style": gaya, "duration": durasi, "ai": ai,
+             "voice": suara, "news_context": news,
+             "harga_jual": estimasi[1]}
+    c = _web_db(db())
+    hasil = _motion_simpan_draft(c, uid, "mg-" + _uuid.uuid4().hex[:20],
+                                 kirim, r)
+    hasil["saldo"] = saldo(uid)
+    return 201, hasil
+
+
+def motion_revisi_naskah(uid, data):
+    data = data or {}
+    mid = str(data.get("id") or "")
+    instruksi = " ".join(str(data.get("instruction") or "").split())
+    if not 3 <= len(instruksi) <= 500:
+        return 400, {"error": "Instruksi revisi harus 3-500 karakter."}
+    c = _web_db(db())
+    baris = _motion_ambil(c, uid, mid)
+    if not baris:
+        return 404, {"error": "Draft naskah tidak ditemukan."}
+    draft = _motion_baris_ke_dict(baris)
+    if draft["status"] != "draft":
+        return 409, {"error": "Naskah sudah disetujui, tidak bisa direvisi."}
+    if draft["free_revisions_left"] <= 0:
+        return 409, {"error": "Jatah revisi gratis sudah habis."}
+    if not _rate_ok(f"motion-revisi:{uid}", 20, 3600):
+        return 429, {"error": "Batas revisi per jam tercapai."}
+    try:
+        r = rest("POST", f"/motion/scripts/{baris[2]}/revise",
+                 {"instruction": instruksi})
+    except Exception:
+        return 502, {"error": "Revisi gagal. Kredit tidak dipotong, coba lagi."}
+    if not r.get("script"):
+        return 502, {"error": "Revisi gagal. Kredit tidak dipotong, coba lagi."}
+    harga_sup = int(r.get("price") or baris[12] or 0)
+    c.execute("UPDATE motion_scripts SET title=?, script_json=?, "
+              "estimated_seconds=?, harga_supplier=?, harga_jual=?, "
+              "free_revisions=?, updated=? WHERE id=? AND uid=?",
+              (str(r.get("title") or draft["title"])[:300],
+               json.dumps(r.get("script") or [])[:20000],
+               int(r.get("estimated_seconds") or draft["estimated_seconds"] or 0),
+               harga_sup, _motion_harga_jual(harga_sup),
+               int(r.get("free_revisions_left")
+                   if r.get("free_revisions_left") is not None
+                   else max(0, draft["free_revisions_left"] - 1)),
+               int(time.time()), mid, uid))
+    c.commit()
+    hasil = _motion_baris_ke_dict(_motion_ambil(c, uid, mid))
+    hasil["saldo"] = saldo(uid)
+    return 200, hasil
+
+
+def motion_setujui_render(uid, data):
+    """Setujui draft -> potong kredit user -> render supplier.
+
+    Urutan aman: order lokal dibuat + kredit dipotong atomik DULU,
+    baru approve supplier. Approve gagal -> refund tepat sekali.
+    Approve ulang draft yang sama tidak memotong dua kali.
+    """
+    data = data or {}
+    mid = str(data.get("id") or "")
+    kirim_telegram = bool(data.get("send_to_telegram"))
+    if kirim_telegram and (not uid or uid <= 0):
+        return 400, {"error": "Akun Telegram belum terhubung. Sambungkan "
+                              "akun bot di Profil Saya dulu, atau matikan "
+                              "toggle kirim ke Telegram."}
+    c = _web_db(db())
+    baris = _motion_ambil(c, uid, mid)
+    if not baris:
+        return 404, {"error": "Draft naskah tidak ditemukan."}
+    draft = _motion_baris_ke_dict(baris)
+    if draft["order_id"]:
+        hasil = _cek_order_web(uid, draft["order_id"])
+        if hasil:
+            hasil.update({"id": mid, "title": draft["title"],
+                          "script": draft["script"]})
+            return 200, hasil
+    if draft["status"] != "draft":
+        return 409, {"error": "Draft ini sudah tidak bisa dirender."}
+    harga = int(draft["harga"] or 0)
+    if harga <= 0:
+        return 503, {"error": "Harga render belum tersedia. Kredit tidak dipotong."}
+    if saldo(uid) < harga:
+        return 402, {"error": f"Saldo {saldo(uid):,} kredit; butuh {harga:,} "
+                              "kredit. Top up dulu ya.".replace(",", "."),
+                     "saldo": saldo(uid), "harga": harga}
+    if not MULLER_KEY:
+        return 503, {"error": "Server Motion Grafis belum tersambung. "
+                              "Kredit tidak dipotong."}
+    try:
+        stok = mcp("cek_saldo", {}).get("balance", 0)
+    except Exception:
+        return 503, {"error": "Server render tidak terjangkau. Kredit tidak dipotong."}
+    if baris[12] and stok < int(baris[12]):
+        for a in ADMIN_IDS:
+            try:
+                api("sendMessage", {"chat_id": a, "text":
+                    f"⚠️ Stok supplier internal menipis: {stok} kredit. "
+                    "Segera top-up stok."})
+            except Exception:
+                pass
+        return 503, {"error": "Stok render sedang menipis/antre. "
+                              "Kredit tidak dipotong, coba lagi nanti."}
+    oid, status = dompet.buat_order(
+        db(), uid, uid, "motion_grafis", "video", harga,
+        draft["topic"], "web-motion", f"motion:{mid}",
+        kirim_telegram=kirim_telegram)
+    if status == "sudah_ada":
+        c.execute("UPDATE motion_scripts SET order_oid=?, status='processing', "
+                  "updated=? WHERE id=?", (oid, int(time.time()), mid))
+        c.commit()
+        hasil = _cek_order_web(uid, oid)
+        hasil.update({"id": mid, "title": draft["title"],
+                      "script": draft["script"]})
+        return 200, hasil
+    if status != "baru":
+        return 402, {"error": "Saldo tidak cukup. Kredit tidak dipotong.",
+                     "saldo": saldo(uid), "harga": harga}
+    c.execute("UPDATE motion_scripts SET order_oid=?, status='processing', "
+              "updated=? WHERE id=?", (oid, int(time.time()), mid))
+    c.commit()
+    try:
+        r = rest("POST", f"/motion/scripts/{baris[2]}/approve", {})
+        supplier_id = str(r.get("id") or baris[2])
+    except Exception:
+        dompet.refund_order(db(), oid, "gagal mulai")
+        c.execute("UPDATE motion_scripts SET status='draft', order_oid=NULL, "
+                  "updated=? WHERE id=?", (int(time.time()), mid))
+        c.commit()
+        return 502, {"error": "Render gagal dimulai, kredit sudah dikembalikan.",
+                     "saldo": saldo(uid)}
+    dompet.tandai_processing(db(), oid, supplier_id)
+    threading.Thread(target=_pantau_order_web,
+                     args=(uid, oid, "motion_grafis", harga),
+                     daemon=True).start()
+    hasil = _cek_order_web(uid, oid)
+    hasil.update({"id": mid, "title": draft["title"],
+                  "script": draft["script"],
+                  "estimated_seconds": draft["estimated_seconds"]})
+    return 202, hasil
+
+
+def motion_status(uid, mid):
+    c = _web_db(db())
+    baris = _motion_ambil(c, uid, mid)
+    if not baris:
+        return 404, {"error": "Draft naskah tidak ditemukan."}
+    draft = _motion_baris_ke_dict(baris)
+    if draft["order_id"]:
+        hasil = _cek_order_web(uid, draft["order_id"])
+        if hasil:
+            draft.update(hasil)
+            draft["id"] = mid
+    draft["saldo"] = saldo(uid)
+    return 200, draft
+
 
 # ===== Studio Karakter (fungsi & tata letak ala studio karakter) =====
 # Sheet/variasi/swap memakai model gambar katalog yang mendukung foto
@@ -3339,6 +3890,16 @@ class Handler(BaseHTTPRequestHandler):
         elif u.path in ("/api/web/catalog", "/api/web/models"):
             self._json(200, {"models": _katalog_publik(),
                              "karakter": _katalog_karakter()})
+        elif u.path == "/api/web/motion/options":
+            # Guest boleh melihat template/gaya & harga; buat naskah
+            # dan render tetap wajib login.
+            self._json(200, motion_opsi_publik())
+        elif u.path == "/api/web/motion/status":
+            uid = _uid_dari_sesi(self._sesi_token())
+            if not uid: self._json(401, {"error": "Belum login."}); return
+            kode_http, hasil = motion_status(
+                uid, (parse_qs(u.query).get("id") or [""])[0])
+            self._json(kode_http, hasil)
         elif u.path == "/api/web/characters":
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."}); return
@@ -3401,7 +3962,7 @@ class Handler(BaseHTTPRequestHandler):
                 str(data_api.get("idempotency_key") or "")[:80], data_api,
                 source="developer-rest")
             self._json(kode_http, hasil); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/moderation"):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/moderation"):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
@@ -3610,6 +4171,15 @@ class Handler(BaseHTTPRequestHandler):
                 kode_http, hasil = _generate_karakter(uid, data)
             else:
                 kode_http, hasil = _pakai_karakter(uid, data)
+            self._json(kode_http, hasil); return
+        if self.path in ("/api/web/motion/scripts", "/api/web/motion/revise",
+                         "/api/web/motion/approve"):
+            if self.path == "/api/web/motion/scripts":
+                kode_http, hasil = motion_buat_naskah(uid, data)
+            elif self.path == "/api/web/motion/revise":
+                kode_http, hasil = motion_revisi_naskah(uid, data)
+            else:
+                kode_http, hasil = motion_setujui_render(uid, data)
             self._json(kode_http, hasil); return
         if self.path == "/api/web/profile":
             c = _web_db(db())
