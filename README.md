@@ -96,7 +96,13 @@ belum disamakan dengan web.
 - Web: tab **Poin & Top Up** di Studio Web (saldo poin di header,
   tukar, cair, riwayat, tombol nominal top up bila QRIS aktif) lewat
   API `/api/web/points`, `/api/web/points/exchange`,
-  `/api/web/points/payout`, `/api/web/topup`.
+  `/api/web/points/payout`, `/api/web/topup`. `/api/web/points` juga
+  memberi `link_referral_web` (`https://pinmedia.biz.id/?ref=<uid>`),
+  `total_bawaan`, dan `pengajak_saya` (bool). Klaim referral web:
+  `POST /api/web/referral/claim {ref}` (sesi + CSRF, rate limit) —
+  hanya akun web baru ≤7 hari yang belum punya pengajak; akun bot
+  tanpa `web_accounts` ditolak, self/siklus ditolak, klaim ulang
+  idempotent tanpa ubah.
 - Admin panel dasar: bot `/admin` dan tab **Admin** di web (khusus
   `ADMIN_IDS` Telegram atau email di env `ADMIN_EMAILS`) — ringkasan
   saldo beredar, saldo teratas, order terbaru, pencairan menunggu
@@ -187,8 +193,15 @@ belum disamakan dengan web.
 ## SEO & indeks Google
 - `GET /robots.txt` — izinkan halaman publik, blokir `/api/`, `/auth/`,
   `/webhook/`, `/health`; menunjuk ke sitemap.
-- `GET /sitemap.xml` — satu URL kanonis `https://pinmedia.biz.id/`
-  (anchor/dashboard bukan URL terpisah, tidak dimasukkan).
+- `GET /sitemap.xml` — URL kanonis `https://pinmedia.biz.id/` plus
+  halaman legal publik `/syarat`, `/privasi`, `/refund`, `/kontak`
+  (HTML mandiri hitam hangat/emas, tertaut dari footer landing;
+  anchor/dashboard bukan URL terpisah, tidak dimasukkan). Isi legal
+  mengikuti sistem nyata (1 kredit = Rp1, poin referral 10%, cair
+  mulai Rp50.000, top up manual, QRIS dinyatakan belum aktif sampai
+  gateway aktif — teksnya mengikuti `pembayaran.aktif()`, kontak
+  WhatsApp 0856-4030-0109; noreply@pinmedia.biz.id bukan untuk
+  balasan) tanpa nama pihak pemroses di balik layar.
 - Landing: meta title/description, `robots index,follow`, canonical
   `https://pinmedia.biz.id/`, Open Graph + Twitter Card
   (`/og-image.svg` 1200x630), JSON-LD Organization + WebSite.

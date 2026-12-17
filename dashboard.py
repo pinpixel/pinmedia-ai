@@ -858,6 +858,24 @@ textarea.pm-input{min-height:0}
 .pm-mg-draft-list{display:flex;flex-direction:column;gap:7px;margin-top:9px}
 .pm-mg-draft-list button{text-align:left;border:1px solid #3a2f1d;background:#14100a;color:#f3ead8;border-radius:11px;padding:9px 11px;cursor:pointer;font:inherit}
 .pm-mg-draft-list small{display:block;color:#b7a888;margin-top:2px}
+/* Panel alat lokal: Faceless / Prompt AI / Remake / Gudang / Referral */
+.pm-tool{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.pm-tool .pm-card{padding:16px;margin:0}
+.pm-tool h3{font-size:1.15rem}
+.pm-tool .pm-sub{font-size:.86rem;margin-bottom:10px}
+.pm-tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.pm-tool label{display:flex;flex-direction:column;gap:6px;font-size:.8rem;color:#d8c9a3;font-weight:600}
+.pm-tool .pm-input{padding:10px 11px;font-size:.88rem;border-radius:11px}
+.pm-tool textarea.pm-input{line-height:1.55;resize:vertical}
+.pm-tool .pm-btn,.pm-tool .pm-btn2{padding:10px 16px;font-size:.88rem;border-radius:13px}
+.pm-tool-out{background:#0d0a06;border-color:#3a2f1d}
+.pm-tool-status{color:#e8d5a8;font-size:.84rem;line-height:1.55;margin:8px 0 0;min-height:1.2em}
+.pm-ref-link{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pm-ref-link input{flex:1 1 260px;min-width:0;padding:10px 11px;font-size:.88rem}
+.pm-ref-link .pm-btn{padding:10px 16px;font-size:.88rem;border-radius:13px}
+.pm-ref-stat{display:flex;gap:18px;flex-wrap:wrap;font-size:.86rem;color:#cdbd9d;margin-top:10px}
+.pm-ref-stat b{color:#f3ecdd;word-break:break-all}
+@media(max-width:560px){.pm-tool-grid{grid-template-columns:1fr 1fr}}
 </style>
 <div class="pm-top">
 <button type="button" class="pm-app-burger" id="pmAppBurger" aria-label="Buka menu" aria-expanded="false"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -1272,24 +1290,82 @@ textarea.pm-input{min-height:0}
 <h3>AI Editing</h3><p class="pm-sub">Pilih operasi, lalu upload media dan atur prompt di Studio. Harga model terlihat sebelum generate.</p>
 <div class="pm-grid" id="pmEditingGrid"></div></div>
 <div data-panel="prompt" data-page="buat-prompt-ai" role="region" aria-label="Halaman Buat Prompt Ai" style="display:none">
-<h3>Buat Prompt AI</h3>
-<p class="pm-sub">Alat bantu lokal: isi subjek, gaya, dan suasana — prompt rapi disusun untukmu, lalu dipakai di Studio.</p>
-<div style="display:flex;flex-direction:column;gap:10px;max-width:520px">
-<input id="pmPrSubjek" class="pm-input" maxlength="200" placeholder="Subjek (mis. kucing oren memakai jas)">
-<input id="pmPrGaya" class="pm-input" maxlength="120" placeholder="Gaya (sinematik, anime, foto produk)">
-<input id="pmPrSuasana" class="pm-input" maxlength="200" placeholder="Suasana / detail (cahaya emas, latar kota)">
-<button class="pm-btn" id="pmPrBuat">Susun &amp; Pakai di Studio</button></div>
+<div class="pm-tool">
+<div class="pm-card pm-mg-hero"><h3>Buat Prompt AI</h3>
+<p>Susun prompt siap pakai untuk video, gambar, motion, atau musik. Gratis dan lokal di browser — Guest boleh menyusun dan menyalin, generate-nya di Studio Kreasi setelah masuk.</p>
+<div class="pm-mg-steps"><span><b>1</b> Jenis &amp; rasio</span><span><b>2</b> Subjek &amp; gaya</span><span><b>3</b> Salin / pakai di Studio</span></div></div>
+<div class="pm-card"><p class="pm-mg-label">1 · Jenis output &amp; rasio</p>
+<div class="pm-tool-grid">
+<label>Jenis output<select id="pmPrJenis" class="pm-input"><option value="video">Video</option><option value="gambar">Gambar</option><option value="motion">Motion</option><option value="musik">Musik</option></select></label>
+<label>Rasio<select id="pmPrRasio" class="pm-input"><option value="9:16">9:16 vertikal</option><option value="16:9">16:9 landscape</option><option value="1:1">1:1 persegi</option><option value="4:5">4:5 potret</option><option value="3:4">3:4 potret</option></select></label>
+<label>Gaya<select id="pmPrGaya" class="pm-input"><option value="sinematik">Sinematik</option><option value="foto realistis">Foto realistis</option><option value="anime">Anime</option><option value="3D render">3D render</option><option value="foto produk premium">Foto produk premium</option><option value="ilustrasi flat">Ilustrasi flat</option><option value="dokumenter">Dokumenter</option><option value="pop / lo-fi">Pop / lo-fi (musik)</option></select></label>
+<label style="grid-column:1/-1">Subjek / ide utama<input id="pmPrSubjek" class="pm-input" maxlength="200" placeholder="mis. kucing oren memakai jas di kafe Jakarta"></label>
+<label>Suasana / detail<input id="pmPrSuasana" class="pm-input" maxlength="200" placeholder="cahaya emas, latar kota, hujan rintik"></label>
+<label>Negative prompt<input id="pmPrNegative" class="pm-input" maxlength="200" placeholder="mis. buram, teks acak, watermark"></label>
+</div>
+<div class="pm-row"><button type="button" class="pm-btn" id="pmPrBuat">Susun Prompt</button></div></div>
+<div class="pm-card" id="pmPrHasilBox" style="display:none"><p class="pm-mg-label">2 · Hasil prompt</p>
+<label>Prompt<textarea id="pmPrHasil" class="pm-input pm-tool-out" rows="5"></textarea></label>
+<label style="margin-top:10px">Negative prompt<textarea id="pmPrHasilNegative" class="pm-input pm-tool-out" rows="2"></textarea></label>
+<div class="pm-row"><button type="button" class="pm-btn" id="pmPrPakai">Pakai di Studio</button><button type="button" class="pm-btn2" id="pmPrSalin">Salin prompt</button></div>
+<p class="pm-tool-status" id="pmPrStatus" role="status"></p></div>
+</div>
 </div>
 
 <div data-panel="faceless" data-page="video-faceless" role="region" aria-label="Halaman Video Faceless" style="display:none">
-<h3>Video Faceless</h3>
-<p class="pm-sub">Tulis topik/naskah pendek, kami susun prompt video tanpa wajah untuk Studio Kreasi.</p>
-<div style="display:flex;flex-direction:column;gap:10px;max-width:520px">
-<textarea id="pmFlTopik" class="pm-input" rows="3" maxlength="500" placeholder="Topik atau naskah (mis. 3 fakta unik tentang kopi)"></textarea>
-<button class="pm-btn" id="pmFlBuat">Buat Prompt Video di Studio</button></div>
+<div class="pm-tool">
+<div class="pm-card pm-mg-hero"><h3>Video Faceless</h3>
+<p>Composer konten tanpa wajah: pilih niche, hook, dan gaya visual — hasilnya prompt video, caption, dan hashtag siap posting. Gratis dan lokal; Guest boleh menyusun, generate di Studio Video setelah masuk.</p>
+<div class="pm-mg-steps"><span><b>1</b> Niche &amp; topik</span><span><b>2</b> Hook &amp; gaya visual</span><span><b>3</b> Prompt + caption + hashtag</span></div></div>
+<div class="pm-card"><p class="pm-mg-label">1 · Niche &amp; topik</p>
+<div class="pm-tool-grid">
+<label>Niche<select id="pmFlNiche" class="pm-input"><option value="edukasi">Edukasi / fakta</option><option value="bisnis &amp; UMKM">Bisnis &amp; UMKM</option><option value="kuliner">Kuliner</option><option value="kesehatan">Kesehatan</option><option value="teknologi &amp; AI">Teknologi &amp; AI</option><option value="keuangan">Keuangan</option><option value="motivasi">Motivasi</option><option value="sejarah">Sejarah</option><option value="horor &amp; misteri">Horor &amp; misteri</option></select></label>
+<label>Hook pembuka<select id="pmFlHook" class="pm-input"><option value="pertanyaan">Pertanyaan penasaran</option><option value="angka">Angka / fakta mengejutkan</option><option value="mitos">Mitos dibantah</option><option value="kesalahan">Kesalahan umum</option><option value="cerita">Langsung di tengah cerita</option></select></label>
+<label style="grid-column:1/-1">Topik / naskah pendek<textarea id="pmFlTopik" class="pm-input" rows="3" maxlength="500" placeholder="mis. 3 fakta unik tentang kopi yang jarang diketahui"></textarea></label>
+</div></div>
+<div class="pm-card"><p class="pm-mg-label">2 · Gaya visual, rasio, durasi &amp; CTA</p>
+<div class="pm-tool-grid">
+<label>Gaya visual<select id="pmFlGaya" class="pm-input"><option value="B-roll sinematik">B-roll sinematik</option><option value="animasi 3D lucu">Animasi 3D lucu</option><option value="ilustrasi flat bergerak">Ilustrasi flat bergerak</option><option value="stock footage realistis">Stock footage realistis</option><option value="whiteboard / coretan tangan">Whiteboard / coretan tangan</option><option value="aesthetic lo-fi">Aesthetic lo-fi</option></select></label>
+<label>Rasio<select id="pmFlRasio" class="pm-input"><option value="9:16">9:16 vertikal</option><option value="16:9">16:9 landscape</option><option value="1:1">1:1 persegi</option></select></label>
+<label>Durasi<select id="pmFlDurasi" class="pm-input"><option value="15">±15 detik</option><option value="30" selected>±30 detik</option><option value="60">±60 detik</option><option value="90">±90 detik</option></select></label>
+<label>CTA penutup<input id="pmFlCta" class="pm-input" maxlength="120" placeholder="mis. Simpan video ini, part 2 besok"></label>
+</div>
+<div class="pm-row"><button type="button" class="pm-btn" id="pmFlBuat">Susun Paket Faceless</button></div></div>
+<div class="pm-card" id="pmFlHasilBox" style="display:none"><p class="pm-mg-label">3 · Hasil: prompt, caption &amp; hashtag</p>
+<label>Prompt video<textarea id="pmFlHasilPrompt" class="pm-input pm-tool-out" rows="5"></textarea></label>
+<label style="margin-top:10px">Caption<textarea id="pmFlHasilCaption" class="pm-input pm-tool-out" rows="3"></textarea></label>
+<label style="margin-top:10px">Hashtag<textarea id="pmFlHasilHashtag" class="pm-input pm-tool-out" rows="2"></textarea></label>
+<div class="pm-row"><button type="button" class="pm-btn" id="pmFlPakai">Pakai di Studio Video</button><button type="button" class="pm-btn2" id="pmFlMotion">Kirim tema ke Motion Grafis</button><button type="button" class="pm-btn2" id="pmFlSalin">Salin semua</button></div>
+<p class="pm-tool-status" id="pmFlStatus" role="status"></p></div>
+</div>
 </div>
 
-<div data-panel="remake" data-page="remake-video" role="region" aria-label="Halaman Remake Video" style="display:none"><div class="pm-card"><h3>Remake Video</h3><p class="pm-sub">Buat ulang video acuan dengan model video yang mendukung mode video-ke-video atau referensi gerakan. Upload video dan foto karakter bila diminta model.</p><button class="pm-btn" data-studio-jenis="video">Buka Studio Video</button> <button class="pm-btn2" data-studio-jenis="motion">Motion Control</button></div></div>
+<div data-panel="remake" data-page="remake-video" role="region" aria-label="Halaman Remake Video" style="display:none">
+<div class="pm-tool">
+<div class="pm-card pm-mg-hero"><h3>Remake Video</h3>
+<p>Buat ulang video acuan dengan karakter, gaya, latar, atau gerakan baru. Susun prompt-nya di sini (gratis, lokal), lalu upload video/foto acuan di Studio dan generate setelah masuk.</p>
+<div class="pm-mg-steps"><span><b>1</b> Pilih jenis remake</span><span><b>2</b> Deskripsikan acuan &amp; target</span><span><b>3</b> Upload acuan di Studio, generate</span></div></div>
+<div class="pm-card"><p class="pm-mg-label">1 · Jenis remake</p>
+<div class="pm-tool-grid">
+<label>Jenis remake<select id="pmRmJenis" class="pm-input"><option value="karakter">Ganti karakter</option><option value="gaya">Ganti gaya visual</option><option value="latar">Ganti latar</option><option value="gerakan">Ikuti gerakan acuan</option></select></label>
+<label>Rasio<select id="pmRmRasio" class="pm-input"><option value="9:16">9:16 vertikal</option><option value="16:9">16:9 landscape</option><option value="1:1">1:1 persegi</option></select></label>
+<label>Durasi<select id="pmRmDurasi" class="pm-input"><option value="5">±5 detik</option><option value="10" selected>±10 detik</option><option value="15">±15 detik</option><option value="30">±30 detik</option></select></label>
+</div></div>
+<div class="pm-card"><p class="pm-mg-label">2 · Acuan &amp; target baru</p>
+<div class="pm-tool-grid">
+<label style="grid-column:1/-1">Prompt / deskripsi video acuan<textarea id="pmRmAcuan" class="pm-input" rows="3" maxlength="500" placeholder="mis. perempuan menari di jalan kota, kamera mengikuti dari depan"></textarea></label>
+<label>Target baru<input id="pmRmTarget" class="pm-input" maxlength="200" placeholder="mis. robot lucu / gaya anime / pantai Bali"></label>
+<label>Negative prompt<input id="pmRmNegative" class="pm-input" maxlength="200" placeholder="mis. wajah berubah, gerakan patah"></label>
+</div>
+<div class="pm-row"><button type="button" class="pm-btn" id="pmRmBuat">Susun Prompt Remake</button></div>
+<p class="pm-sub" style="margin:0">Langkah 3 di Studio: upload video acuan (dan foto karakter bila diminta model), cek harga, lalu Generate.</p></div>
+<div class="pm-card" id="pmRmHasilBox" style="display:none"><p class="pm-mg-label">3 · Hasil prompt remake</p>
+<label>Prompt<textarea id="pmRmHasil" class="pm-input pm-tool-out" rows="5"></textarea></label>
+<label style="margin-top:10px">Negative prompt<textarea id="pmRmHasilNegative" class="pm-input pm-tool-out" rows="2"></textarea></label>
+<div class="pm-row"><button type="button" class="pm-btn" id="pmRmStudio">Pakai di Studio Video</button><button type="button" class="pm-btn2" id="pmRmMotion">Pakai di Motion Control</button><button type="button" class="pm-btn2" id="pmRmSalin">Salin prompt</button></div>
+<p class="pm-tool-status" id="pmRmStatus" role="status"></p></div>
+</div>
+</div>
 <div data-panel="motion" data-page="motion-grafis" role="region" aria-label="Halaman Motion Grafis" style="display:none">
 <div class="pm-mg">
 <div class="pm-card pm-mg-hero">
@@ -1378,8 +1454,15 @@ textarea.pm-input{min-height:0}
 </div>
 
 <div data-panel="gudang" data-page="gudang-prompt" role="region" aria-label="Halaman Gudang Prompt" style="display:none">
-<h3>Gudang Prompt</h3><p class="pm-sub">Prompt siap pakai. Klik untuk mengisi Studio Kreasi.</p>
+<div class="pm-tool">
+<div class="pm-card pm-mg-hero"><h3>Gudang Prompt</h3>
+<p>Prompt siap pakai per kategori. Cari atau saring, klik kartu untuk mengisi Studio Kreasi — gratis dilihat Guest, generate setelah masuk.</p></div>
+<div class="pm-card"><div class="pm-tool-grid">
+<label>Cari prompt<input id="pmGudangCari" class="pm-input" type="search" placeholder="Cari judul, kategori, isi prompt…"></label>
+<label>Kategori<select id="pmGudangKategori" class="pm-input"><option value="semua">Semua kategori</option><option value="Produk">Produk</option><option value="Kuliner">Kuliner</option><option value="Karakter">Karakter</option><option value="Alam &amp; Kota">Alam &amp; Kota</option><option value="Bisnis">Bisnis</option><option value="Edukasi">Edukasi</option><option value="Musik">Musik</option><option value="Motion">Motion</option></select></label>
+</div><p class="pm-tool-status" id="pmGudangJumlah" role="status"></p></div>
 <div id="pmGudang" class="pm-grid"></div>
+</div>
 </div>
 
 <div data-panel="galeri" data-page="galeri-kreator" role="region" aria-label="Halaman Galeri Kreator" style="display:none">
@@ -1392,7 +1475,12 @@ textarea.pm-input{min-height:0}
 <div data-panel="afiliasi" data-page="kreator-afiliasi" role="region" aria-label="Halaman Kreator Afiliasi" style="display:none">
 <h3>Kreator &amp; Afiliasi</h3>
 <p class="pm-sub"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg> Saldo poin <b id="pmPoinSaldo">-</b> (1 poin = Rp1) • <svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg> Kredit <b id="pmPoinKredit">-</b><br>
-Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1:1, atau cairkan ke rupiah mulai Rp50.000. Link afiliasi pribadi saat ini lewat bot Telegram.</p>
+Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1:1, atau cairkan ke rupiah mulai Rp50.000. Link afiliasi pribadi bisa dibagikan lewat web maupun bot Telegram — keduanya masuk ke akun yang sama.</p>
+<div class="pm-card" style="padding:16px"><p class="pm-mg-label">Link referral web</p>
+<p class="pm-sub" style="font-size:.86rem;margin-bottom:10px">Bagikan link ini: teman yang daftar lewat web dari link kamu tercatat sebagai bawaanmu, dan kamu dapat poin dari top up &amp; generate berhasil mereka. Link lewat bot Telegram tetap bisa dipakai juga.</p>
+<div class="pm-ref-link"><input id="pmRefLink" class="pm-input" type="text" readonly placeholder="Memuat link referral…"><button type="button" class="pm-btn" id="pmRefSalin">Salin link</button></div>
+<div class="pm-ref-stat"><span>Total bawaan: <b id="pmRefTotal">-</b> orang</span><span id="pmRefBotBox" style="display:none">Link bot: <b id="pmRefBot"></b></span></div>
+<p class="pm-tool-status" id="pmRefStatus" role="status"></p></div>
 <div class="pm-row">
 <input id="pmTukarJumlah" class="pm-input" style="width:160px" type="number" min="1" placeholder="Jumlah poin">
 <button id="pmTukar" class="pm-btn">Tukar ke Kredit</button>
@@ -1554,6 +1642,23 @@ if(t===pesanTerakhir&&box.textContent===t){/* pesan sama: cukup perpanjang, jang
 else{pesanTerakhir=t;box.textContent=t}
 pesanTimer=setTimeout(function(){pesanTerakhir='';box.textContent=''},(detik||5)*1000)}
 var sudahMasuk=false;
+var uidWeb=null,refKlaimSelesai=false,refKlaimBerjalan=false;
+function refValid(v){return typeof v==='string'&&/^[0-9]{1,20}$/.test(v)}
+(function tangkapRef(){try{var q=new URLSearchParams(location.search);if(!q.has('ref'))return;var v=q.get('ref')||'';
+if(refValid(v)){try{localStorage.setItem('pm_ref',v)}catch(e){}}
+q.delete('ref');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash)}catch(e){}})();
+async function klaimReferral(){if(refKlaimSelesai||refKlaimBerjalan||!sudahMasuk)return;
+var ref=null;try{ref=localStorage.getItem('pm_ref')}catch(e){}
+if(!refValid(ref||'')){if(ref){try{localStorage.removeItem('pm_ref')}catch(e){}}return}
+refKlaimBerjalan=true;
+try{var r=await fetch('/api/web/referral/claim',{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify({ref:ref})});
+refKlaimSelesai=true;try{localStorage.removeItem('pm_ref')}catch(e){}
+var d={};try{d=await r.json()}catch(e){}
+if(r.ok&&d&&(d.pesan||d.message))pesan(d.pesan||d.message,6);
+}catch(e){/* error jaringan: pm_ref disimpan, dicoba lagi saat sesi dimuat ulang */}
+refKlaimBerjalan=false}
+function salinTeks(teks,statusEl,okPesan){function gagal(){if(statusEl)statusEl.textContent='Gagal menyalin otomatis — salin manual dari kolom hasil ya.'}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(teks).then(function(){if(statusEl)statusEl.textContent=okPesan||'Tersalin.'},gagal)}else gagal()}
 var MENU_PRIBADI={riwayat:1,aset:1,posting:1,autopost:1,afiliasi:1,topup:1,devapi:1,profil:1};
 function authTerbuka(){return el('studio-web').classList.contains('pm-login-buka')}
 function wajibMasuk(aksi){if(sudahMasuk)return false;
@@ -2020,7 +2125,7 @@ el('pmDashPopuler').innerHTML=populer.map(function(x){return '<div class="pm-car
 document.querySelectorAll('.pmPopulerPakai').forEach(function(b){b.onclick=function(){pilihModel(b.dataset.k,true)}});
 }
 async function muat(coba){try{var r=await fetch('/api/web/me',{cache:'no-store',credentials:'same-origin'});if(!r.ok){if(new URLSearchParams(location.search).get('pm_auth')==='ok'&&(coba||0)<4){setTimeout(function(){muat((coba||0)+1)},700)}else{sudahMasuk=false;saldoWeb=0;el('studio-web').classList.remove('pm-masuk','pm-admin');el('studio-web').classList.add('pm-tamu');document.body.classList.remove('pm-masuk');document.body.classList.add('pm-tamu');el('pmSapaNama').textContent=', Guest';await muatKatalog();if(!authTerbuka())ruteDariHash(true)}return}var d=await r.json();
-sudahMasuk=true;
+sudahMasuk=true;uidWeb=d.uid||null;klaimReferral();
 try{var qq=new URLSearchParams(location.search);
 if(qq.get('pm_auth')){qq.delete('pm_auth');
 history.replaceState(null,'',location.pathname+(qq.toString()?'?'+qq.toString():'')+location.hash)}}catch(e){}
@@ -2145,7 +2250,7 @@ el('pmHarga').querySelectorAll('[data-harga-karakter]').forEach(function(b){b.on
 async function muatHarga(){try{if(!hargaCache.length||!karakterTools){var d=await (await fetch('/api/web/catalog')).json();hargaCache=d.models||[];modelsWeb=hargaCache;karakterTools=d.karakter||karakterTools;}
 renderHarga();}catch(e){el('pmHarga').textContent='Katalog gagal dimuat.'}}
 ['pmHargaCari','pmHargaJenis','pmHargaTier','pmHargaUrut'].forEach(function(id){el(id).oninput=renderHarga;el(id).onchange=renderHarga});
-async function muatPoin(){var d=await (await fetch('/api/web/points')).json();
+async function muatPoin(){var d=await (await fetch('/api/web/points')).json();renderReferral(d);
 el('pmPoinSaldo').textContent=fmt(d.poin);el('pmPoinKredit').textContent=fmt(d.saldo);
 el('pmSaldo').textContent=fmt(d.saldo);el('pmPoin').textContent=fmt(d.poin);
 el('pmDashKredit').textContent=fmt(d.saldo);el('pmDashPoin').textContent=fmt(d.poin);
@@ -2276,14 +2381,32 @@ var d2=await r.json();if(!r.ok){alert(d2.error||'Penggabungan gagal.');return}
 alert('Akun tergabung. Saldo uid '+tujuan+': '+fmt(d2.saldo)+' kredit.');muatAdmin();muat();};});
 }
 var PROMPTS=[
-['Video produk sinematik','video','Video produk sinematik, pencahayaan studio lembut, kamera bergerak perlahan mengelilingi produk, latar bersih elegan, detail tajam'],
-['Foto produk premium','gambar','Foto produk premium di atas permukaan marmer, cahaya jendela lembut, bayangan halus, komposisi minimalis mewah'],
-['Kota masa depan','video','Kota masa depan saat senja, kendaraan terbang, lampu neon hangat, kamera drone menyusuri jalan, sinematik'],
-['Potret karakter','gambar','Potret karakter detail tinggi, ekspresi percaya diri, pencahayaan Rembrandt, latar studio gelap elegan'],
-['Kuliner menggugah','video','Video kuliner close-up, uap mengepul, saus dituang perlahan, cahaya hangat, sangat menggugah selera'],
-['Pemandangan alam','gambar','Pemandangan pegunungan saat fajar, kabut tipis di lembah, cahaya emas pertama, fotografi alam profesional']];
-el('pmGudang').innerHTML=PROMPTS.map(function(p,i){return '<button class="pm-model" data-gudang="'+i+'"><b>'+esc(p[0])+'</b><br><small>'+esc(p[1])+' · klik untuk pakai</small></button>'}).join('');
-document.querySelectorAll('[data-gudang]').forEach(function(b){b.onclick=function(){var p=PROMPTS[+b.dataset.gudang];keStudio(p[2],p[1]);}});
+['Video produk sinematik','video','Video produk sinematik, pencahayaan studio lembut, kamera bergerak perlahan mengelilingi produk, latar bersih elegan, detail tajam','Produk'],
+['Foto produk premium','gambar','Foto produk premium di atas permukaan marmer, cahaya jendela lembut, bayangan halus, komposisi minimalis mewah','Produk'],
+['Unboxing produk UMKM','video','Video unboxing produk UMKM vertikal, tangan membuka kemasan perlahan, close-up tekstur produk, cahaya jendela hangat, teks harga muncul di akhir','Produk'],
+['Kuliner menggugah','video','Video kuliner close-up, uap mengepul, saus dituang perlahan, cahaya hangat, sangat menggugah selera','Kuliner'],
+['Foto menu restoran','gambar','Foto menu restoran dari atas, piring utama di tengah, properti kayu dan daun segar, cahaya alami, warna makanan kaya','Kuliner'],
+['Potret karakter','gambar','Potret karakter detail tinggi, ekspresi percaya diri, pencahayaan Rembrandt, latar studio gelap elegan','Karakter'],
+['Karakter anime berjalan','video','Karakter anime berjalan di jalan kota saat senja, rambut tertiup angin, kamera mengikuti dari samping, warna hangat','Karakter'],
+['Kota masa depan','video','Kota masa depan saat senja, kendaraan terbang, lampu neon hangat, kamera drone menyusuri jalan, sinematik','Alam & Kota'],
+['Pemandangan alam','gambar','Pemandangan pegunungan saat fajar, kabut tipis di lembah, cahaya emas pertama, fotografi alam profesional','Alam & Kota'],
+['Iklan jasa lokal','video','Video iklan jasa lokal 15 detik, pemilik usaha tersenyum melayani pelanggan, teks layanan dan nomor kontak muncul bersih di akhir','Bisnis'],
+['Poster promo toko','gambar','Poster promo toko modern, produk hero di tengah, ruang kosong untuk teks diskon di atas, warna kontras cerah','Bisnis'],
+['Fakta sains faceless','video','Video faceless vertikal fakta sains, animasi ilustrasi bergerak, teks besar per poin, transisi cepat, tanpa wajah','Edukasi'],
+['Infografis belajar','gambar','Infografis edukasi bersih, ikon flat berwarna lembut, judul besar di atas, tiga poin berurutan dengan ruang teks lega','Edukasi'],
+['Jingle produk ceria','musik','Jingle pop ceria 30 detik tentang produk lokal, vokal perempuan bahasa Indonesia, hook mudah diingat, beat ringan','Musik'],
+['Lo-fi untuk belajar','musik','Musik lo-fi instrumental santai, piano lembut dan vinyl crackle, tempo pelan, cocok untuk belajar dan bekerja','Musik'],
+['Logo motion elegan','motion','Motion grafis logo elegan, garis emas menggambar logo di latar hitam hangat, partikel halus, teks nama brand muncul per huruf','Motion'],
+['Teks promo bergerak','motion','Motion grafis teks promo, kata besar muncul per kata mengikuti beat, kartu harga meluncur masuk, latar gradasi gelap','Motion']];
+function renderGudang(){var q=(el('pmGudangCari').value||'').toLowerCase(),kat=el('pmGudangKategori').value;
+var daftar=PROMPTS.map(function(p,i){return {p:p,i:i}}).filter(function(x){
+return (kat==='semua'||x.p[3]===kat)&&(!q||(x.p[0]+' '+x.p[1]+' '+x.p[3]+' '+x.p[2]).toLowerCase().indexOf(q)>=0)});
+el('pmGudangJumlah').textContent=daftar.length+' dari '+PROMPTS.length+' prompt'+(kat!=='semua'?' · kategori '+kat:'')+(q?' · pencarian "'+el('pmGudangCari').value+'"':'');
+el('pmGudang').innerHTML=daftar.length?daftar.map(function(x){return '<button type="button" class="pm-model" data-gudang="'+x.i+'"><b>'+esc(x.p[0])+'</b><br><small>'+esc(x.p[3])+' · '+esc(x.p[1])+' · klik untuk pakai</small></button>'}).join(''):'<p class="pm-sub">Tidak ada prompt yang cocok. Coba kata atau kategori lain.</p>';
+document.querySelectorAll('[data-gudang]').forEach(function(b){b.onclick=function(){var p=PROMPTS[+b.dataset.gudang];keStudio(p[2],p[1]);}});}
+el('pmGudangCari').oninput=renderGudang;
+el('pmGudangKategori').onchange=renderGudang;
+renderGudang();
 
 /* ===== Studio Karakter ===== */
 var karakterCache=[],karakterAktifId=null,karakterAksi='pembuat',karakterModelKey='g_nb3v17',karakterFotoKedua=null,karakterTools=null,karakterPoll=null;
@@ -2520,12 +2643,68 @@ el('pmKarPakaiGambar').onclick=function(){pakaiKarakter('gambar')};
 el('pmKarPakaiVideo').onclick=function(){pakaiKarakter('video')};
 el('pmKarPakaiMotion').onclick=function(){pakaiKarakter('motion')};
 
-el('pmPrBuat').onclick=function(){
-var p=[el('pmPrSubjek').value,el('pmPrGaya').value,el('pmPrSuasana').value,'detail tinggi, komposisi rapi, kualitas profesional'].filter(Boolean).join(', ');
-keStudio(p||'Pemandangan indah, cahaya emas, sinematik','video');};
-el('pmFlBuat').onclick=function(){
-var t=el('pmFlTopik').value||'fakta menarik';
-keStudio('Video faceless vertikal tentang '+t+', visual B-roll relevan tanpa wajah, teks besar mudah dibaca, transisi cepat, gaya konten viral','video');};
+/* ===== Composer lokal: Faceless, Prompt AI, Remake (gratis, guest boleh) ===== */
+function kataHashtag(teks){return String(teks||'').toLowerCase().replace(/[^a-z0-9\\s]/g,' ').split(/\\s+/).filter(function(w){return w.length>2}).slice(0,4).map(function(w){return '#'+w}).join(' ')}
+function susunFaceless(o){o=o||{};var niche=o.niche||'edukasi',topik=String(o.topik||'').trim()||'fakta menarik yang jarang diketahui',rasio=o.rasio||'9:16',durasi=o.durasi||'30',gaya=o.gaya||'B-roll sinematik',cta=String(o.cta||'').trim()||'Simpan video ini dan ikuti untuk lanjutannya';
+var hookTeks={pertanyaan:'Buka dengan pertanyaan yang memancing penasaran di 2 detik pertama',angka:'Buka dengan angka atau fakta mengejutkan di 2 detik pertama',mitos:'Buka dengan mitos populer lalu bantah di 2 detik pertama',kesalahan:'Buka dengan kesalahan umum penonton di 2 detik pertama',cerita:'Buka langsung di tengah cerita, tanpa intro panjang'}[o.hook]||'Buka dengan hook kuat di 2 detik pertama';
+var prompt='Video faceless '+rasio+' durasi \u00b1'+durasi+' detik, niche '+niche+', topik: '+topik+'. Tanpa wajah dan tanpa presenter: visual '+gaya+', B-roll relevan berganti tiap 2-3 detik, teks besar mudah dibaca, subtitle kata demi kata. '+hookTeks+', lalu sampaikan poin utama satu per satu dengan contoh visual konkret, ritme cepat tapi jelas, transisi halus, pencahayaan bersih, detail tajam. Tutup dengan ajakan: "'+cta+'". Narasi bahasa Indonesia natural bila model mendukung audio.';
+var caption=topik.charAt(0).toUpperCase()+topik.slice(1)+' \u2014 tonton sampai habis, bagian terakhir yang paling penting. '+cta+'.';
+var hashtag=(kataHashtag(niche+' '+topik)+' #faceless #kontenai #pinmedia').trim();
+return {prompt:prompt,caption:caption,hashtag:hashtag,tema:topik}}
+function susunPrompt(o){o=o||{};var jenis=o.jenis||'video',rasio=o.rasio||'9:16',subjek=String(o.subjek||'').trim()||'pemandangan indah saat senja',gaya=o.gaya||'sinematik',suasana=String(o.suasana||'').trim(),neg=String(o.negative||'').trim();
+var inti=subjek+', gaya '+gaya+(suasana?', '+suasana:'');
+var prompt,negBawaan;
+if(jenis==='gambar'){prompt='Gambar '+rasio+', '+inti+', komposisi rapi, pencahayaan terarah, detail tinggi, kualitas profesional';negBawaan='buram, distorsi, teks acak, watermark, kualitas rendah'}
+else if(jenis==='motion'){prompt='Motion grafis '+rasio+', '+inti+', elemen grafis bergerak halus, teks animasi bersih dan mudah dibaca, transisi mengikuti ritme, latar kontras rapi';negBawaan='teks tidak terbaca, gerakan patah, elemen bertabrakan, watermark'}
+else if(jenis==='musik'){prompt='Musik gaya '+gaya+', tema: '+subjek+(suasana?', suasana '+suasana:'')+', struktur intro-verse-chorus yang jelas, hook mudah diingat, produksi bersih, vokal bahasa Indonesia natural bila ada lirik';negBawaan='noise, vokal fals, distorsi, lirik tidak jelas'}
+else{prompt='Video '+rasio+', '+inti+', gerakan kamera halus, pencahayaan sinematik, gerak natural, detail tajam, tanpa distorsi';negBawaan='buram, wajah berubah, tangan cacat, teks acak, watermark'}
+return {prompt:prompt,negative:neg||negBawaan,jenis:jenis,rasio:rasio}}
+function susunRemake(o){o=o||{};var rasio=o.rasio||'9:16',durasi=o.durasi||'10',acuan=String(o.acuan||'').trim()||'video acuan yang diupload',target=String(o.target||'').trim(),neg=String(o.negative||'').trim();
+var instruksi={karakter:'ganti karakter utama menjadi '+(target||'karakter baru dari foto referensi')+', pertahankan gerakan, timing, dan komposisi video acuan',
+gaya:'ubah gaya visual menjadi '+(target||'gaya sinematik baru')+', pertahankan subjek, gerakan, dan alur video acuan',
+latar:'ganti latar menjadi '+(target||'latar baru yang bersih dan elegan')+', pertahankan subjek dan gerakannya, pencahayaan menyatu natural dengan latar baru',
+gerakan:'pertahankan gerakan dan timing persis seperti video acuan, terapkan pada '+(target||'karakter pada foto referensi')}[o.jenis]||'buat ulang video acuan dengan perubahan yang diminta';
+var prompt='Remake video '+rasio+' durasi \u00b1'+durasi+' detik. Acuan: '+acuan+'. Instruksi remake: '+instruksi+'. Gerak natural dan konsisten, wajah serta tangan stabil, detail tajam, tanpa watermark.';
+return {prompt:prompt,negative:neg||'wajah berubah, gerakan patah, distorsi tubuh, teks acak, watermark',rasio:rasio}}
+window.pmComposer={faceless:susunFaceless,prompt:susunPrompt,remake:susunRemake};
+function keStudioRasio(prompt,jenis,rasio){keStudio(prompt,jenis);
+if(rasio){var s=el('pmRasio');for(var i=0;i<s.options.length;i++){if(s.options[i].value===rasio){s.value=rasio;if(s.onchange)s.onchange();break}}}}
+function gabungNegative(prompt,negative){return prompt+(negative?'\\nNegative prompt: '+negative:'')}
+var flHasil=null,prHasil=null,rmHasil=null;
+function buatFaceless(){flHasil=susunFaceless({niche:el('pmFlNiche').value,topik:el('pmFlTopik').value,hook:el('pmFlHook').value,gaya:el('pmFlGaya').value,rasio:el('pmFlRasio').value,durasi:el('pmFlDurasi').value,cta:el('pmFlCta').value});
+el('pmFlHasilPrompt').value=flHasil.prompt;el('pmFlHasilCaption').value=flHasil.caption;el('pmFlHasilHashtag').value=flHasil.hashtag;
+el('pmFlHasilBox').style.display='block';el('pmFlStatus').textContent='Paket disusun lokal & gratis. Generate di Studio Video wajib masuk; caption + hashtag siap ditempel saat posting.';return flHasil}
+el('pmFlBuat').onclick=buatFaceless;
+el('pmFlPakai').onclick=function(){var h=flHasil||buatFaceless();h.prompt=el('pmFlHasilPrompt').value;keStudioRasio(h.prompt,'video',el('pmFlRasio').value)};
+el('pmFlMotion').onclick=function(){var h=flHasil||buatFaceless();el('pmMgTema').value=h.tema;buka('motion');setTimeout(function(){el('pmMgTema').focus()},80)};
+el('pmFlSalin').onclick=function(){var h=flHasil||buatFaceless();salinTeks('PROMPT:\\n'+el('pmFlHasilPrompt').value+'\\n\\nCAPTION:\\n'+el('pmFlHasilCaption').value+'\\n\\n'+el('pmFlHasilHashtag').value,el('pmFlStatus'),'Prompt, caption & hashtag tersalin.')};
+function buatPrompt(){prHasil=susunPrompt({jenis:el('pmPrJenis').value,rasio:el('pmPrRasio').value,subjek:el('pmPrSubjek').value,gaya:el('pmPrGaya').value,suasana:el('pmPrSuasana').value,negative:el('pmPrNegative').value});
+el('pmPrHasil').value=prHasil.prompt;el('pmPrHasilNegative').value=prHasil.negative;
+el('pmPrHasilBox').style.display='block';el('pmPrStatus').textContent='Prompt disusun lokal & gratis. Pakai di Studio untuk generate (wajib masuk), atau salin untuk dipakai di mana saja.';return prHasil}
+el('pmPrBuat').onclick=buatPrompt;
+el('pmPrPakai').onclick=function(){var h=prHasil||buatPrompt();keStudioRasio(gabungNegative(el('pmPrHasil').value,el('pmPrHasilNegative').value),el('pmPrJenis').value,el('pmPrJenis').value==='musik'?'':el('pmPrRasio').value)};
+el('pmPrSalin').onclick=function(){if(!prHasil)buatPrompt();salinTeks(gabungNegative(el('pmPrHasil').value,el('pmPrHasilNegative').value),el('pmPrStatus'),'Prompt tersalin.')};
+function buatRemake(){rmHasil=susunRemake({jenis:el('pmRmJenis').value,acuan:el('pmRmAcuan').value,target:el('pmRmTarget').value,negative:el('pmRmNegative').value,rasio:el('pmRmRasio').value,durasi:el('pmRmDurasi').value});
+el('pmRmHasil').value=rmHasil.prompt;el('pmRmHasilNegative').value=rmHasil.negative;
+el('pmRmHasilBox').style.display='block';el('pmRmStatus').textContent='Prompt remake siap. Di Studio, upload video acuan (dan foto karakter bila perlu) lalu Generate — wajib masuk.';return rmHasil}
+el('pmRmBuat').onclick=buatRemake;
+el('pmRmStudio').onclick=function(){if(!rmHasil)buatRemake();keStudioRasio(gabungNegative(el('pmRmHasil').value,el('pmRmHasilNegative').value),'video',el('pmRmRasio').value)};
+el('pmRmMotion').onclick=function(){if(!rmHasil)buatRemake();keStudioRasio(gabungNegative(el('pmRmHasil').value,el('pmRmHasilNegative').value),'motion',el('pmRmRasio').value)};
+el('pmRmSalin').onclick=function(){if(!rmHasil)buatRemake();salinTeks(gabungNegative(el('pmRmHasil').value,el('pmRmHasilNegative').value),el('pmRmStatus'),'Prompt remake tersalin.')};
+/* ===== Referral web di panel Kreator & Afiliasi ===== */
+function renderReferral(d){d=d||{};var info=d.referral||{};
+var link=d.link_referral_web||info.link_referral_web||info.link_web||'';
+var uid=d.uid||info.uid||uidWeb;
+if(!link&&uid)link=location.origin+location.pathname+'?ref='+Math.abs(uid);
+el('pmRefLink').value=link||'';
+el('pmRefLink').placeholder=link?'':'Link referral belum tersedia, muat ulang halaman ini.';
+var total=[d.total_bawaan,d.referral_total,d.jumlah_bawaan,d.bawaan,info.total_bawaan,info.total,info.jumlah_bawaan].filter(function(x){return x!=null&&x!==''})[0];
+el('pmRefTotal').textContent=total==null?'-':fmt(total);
+var bot=d.link_referral_bot||info.link_referral_bot||info.link_bot||'';
+el('pmRefBotBox').style.display=bot?'inline':'none';el('pmRefBot').textContent=bot;}
+el('pmRefSalin').onclick=function(){var link=el('pmRefLink').value;
+if(!link){el('pmRefStatus').textContent='Link referral belum tersedia.';return}
+el('pmRefLink').select();salinTeks(link,el('pmRefStatus'),'Link referral web tersalin. Bagikan ke temanmu ya.')}
 el('pmMasuk').onclick=async function(){pesan('Memeriksa kode...');
 var r=await fetch('/api/web/login',{method:'POST',headers:H,body:JSON.stringify({code:el('pmKode').value.trim()})});
 var d=await r.json();if(!r.ok){pesan(d.error||'Kode salah.',7);return}

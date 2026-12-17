@@ -391,11 +391,16 @@ def _varian_dari_pricing(baris):
             not v["tersedia"], v["biaya_supplier"], v["durasi"] or 0,
             str(v["resolusi"] or "")))
         if not daftar:
+            # Sinkron pricing berhasil tetapi model ini tidak punya
+            # baris harga tetap yang valid (hilang dari pricing,
+            # hanya per-detik, atau harga 0): jangan tampil bisa
+            # dibeli dengan harga seed. Sebelum sinkron pertama
+            # varian() tetap memakai seed agar katalog awal jalan.
             daftar = [{
                 "mode": "default", "modes": ["default"],
                 "durasi": durasi_awal or None, "resolusi": None,
                 "biaya_supplier": _biaya.get(kunci, awal),
-                "tersedia": True, "perkiraan": jenis == "gambar",
+                "tersedia": False, "perkiraan": jenis == "gambar",
             }]
         hasil[kunci] = daftar
     return hasil
@@ -411,16 +416,25 @@ def varian(kunci):
                    "durasi": durasi or None, "resolusi": None,
                    "biaya_supplier": _biaya.get(kunci, 0),
                    "tersedia": True, "perkiraan": jenis == "gambar"}]
+    # Status model dari /models yang jelas mati menutup semua
+    # varian, walau baris pricing lama masih bilang tersedia.
+    status_mati = str((_metadata.get(kunci) or {}).get("status") or "") \
+        .lower() in ("unavailable", "disabled", "maintenance",
+                     "offline", "inactive", "deprecated",
+                     "coming_soon")
     hasil = []
     for v in daftar:
         biaya = int(v.get("biaya_supplier") or 0)
+        harga = harga_jual(biaya, kunci)
         hasil.append({
             "mode": v.get("mode") or "default",
             "modes": v.get("modes") or ["default"],
             "durasi": v.get("durasi"),
             "resolusi": v.get("resolusi"),
-            "harga": harga_jual(biaya, kunci),
-            "tersedia": bool(v.get("tersedia", True)),
+            "harga": harga,
+            # Harga 0 tidak pernah tampil bisa dibeli.
+            "tersedia": bool(v.get("tersedia", True)) and harga > 0
+                        and not status_mati,
             "perkiraan": bool(v.get("perkiraan")),
         })
     return hasil
@@ -454,15 +468,27 @@ def pilih_varian(kunci, mode=None, durasi=None, resolusi=None):
             skor += 2
         if resolusi and v.get("resolusi") == resolusi:
             skor += 2
-        if v.get("tersedia", True):
-            skor += 1
         kandidat.append((skor, -int(v.get("biaya_supplier") or 0), v))
     if not kandidat:
         return None
+    # Varian tersedia selalu menang atas varian mati, walau yang
+    # mati cocok persis durasi/resolusi (UI mengurutkan sama, jadi
+    # estimasi dan potongan tetap dari varian yang sama). Harga 0
+    # dan status model mati ikut dianggap tidak tersedia.
+    status_mati = str((_metadata.get(kunci) or {}).get("status") or "") \
+        .lower() in ("unavailable", "disabled", "maintenance",
+                     "offline", "inactive", "deprecated",
+                     "coming_soon")
+    for _skor, _neg, v in kandidat:
+        v["harga"] = harga_jual(int(v.get("biaya_supplier") or 0), kunci)
+        v["tersedia"] = bool(v.get("tersedia", True)) \
+            and v["harga"] > 0 and not status_mati
+    hidup = [x for x in kandidat if x[2]["tersedia"]]
+    if hidup:
+        kandidat = hidup
     kandidat.sort(key=lambda x: (x[0], x[1]), reverse=True)
     v = dict(kandidat[0][2])
     v["mode"] = mode
-    v["harga"] = harga_jual(int(v.get("biaya_supplier") or 0), kunci)
     return v
 
 

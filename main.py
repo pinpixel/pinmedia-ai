@@ -3444,12 +3444,114 @@ def _is_admin_web(uid):
                 and str(row[1] or "").startswith("!"))
 def _data_poin_web(uid):
     c = db()
-    return {"saldo": saldo(uid), "poin": saldo_poin(uid),
+    saldo_kredit = saldo(uid)
+    saldo_poin_user = saldo_poin(uid)
+    row = c.execute("SELECT pengajak FROM users WHERE id=?",
+                    (uid,)).fetchone()
+    total_bawaan = c.execute(
+        "SELECT COUNT(*) FROM users WHERE pengajak=?", (uid,)).fetchone()[0]
+    return {"saldo": saldo_kredit, "poin": saldo_poin_user,
             "cair_minimal": dompet.CAIR_MINIMAL,
             "qris_aktif": pembayaran.aktif(),
             "qris": pembayaran.status_publik(),
+            "link_referral_web": f"https://pinmedia.biz.id/?ref={uid}",
+            "total_bawaan": int(total_bawaan or 0),
+            "pengajak_saya": bool(row and row[0]),
             "riwayat_poin": dompet.riwayat_poin(c, uid, 10),
             "pencairan": dompet.pencairan_user(c, uid, 5)}
+def _klaim_referral_web(uid, ref, c=None, kini=None):
+    """Hubungkan pengajak untuk akun web baru (maks. 7 hari sejak daftar).
+
+    Satu pengajak seumur akun: klaim ulang tidak mengubah apa pun dan
+    tetap sukses (idempotent). Akun bot tanpa web_accounts tidak bisa
+    klaim lewat web. Aturan poin referral tidak diubah di sini.
+    Return (kode_http, dict)."""
+    if isinstance(ref, bool) or ref is None:
+        return 400, {"error": "Link referral tidak valid."}
+    if isinstance(ref, int):
+        ref_uid = ref
+    elif isinstance(ref, str) and _re.fullmatch(r"-?\d{1,19}", ref.strip()):
+        ref_uid = int(ref.strip())
+    else:
+        return 400, {"error": "Link referral tidak valid."}
+    if not (-(2 ** 63) <= ref_uid <= 2 ** 63 - 1):
+        return 400, {"error": "Link referral tidak valid."}
+    try:
+        uid = int(uid)
+    except Exception:
+        return 401, {"error": "Belum login."}
+    kini = int(time.time()) if kini is None else int(kini)
+    c = _web_db(db()) if c is None else c
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        uid = _uid_kanonik(c, uid)
+        row = c.execute("SELECT pengajak FROM users WHERE id=?",
+                        (uid,)).fetchone()
+        if not row:
+            c.execute("ROLLBACK")
+            return 404, {"error": "Akun tidak ditemukan."}
+        if row[0]:
+            # Sudah punya pengajak: sukses tanpa ubah (dobel klik /
+            # retry aman, termasuk bila akun kini sudah >7 hari).
+            c.execute("COMMIT")
+            return 200, {"ok": True, "pengajak_saya": True,
+                         "sudah_terhubung": True,
+                         "link_referral_web":
+                             f"https://pinmedia.biz.id/?ref={uid}",
+                         "pesan": "Akunmu sudah terhubung ke pengajak."}
+        ref_uid = _uid_kanonik(c, ref_uid)
+        if ref_uid == uid:
+            c.execute("ROLLBACK")
+            return 400, {"error": "Tidak bisa memakai link referral sendiri."}
+        if not c.execute("SELECT 1 FROM users WHERE id=?",
+                         (ref_uid,)).fetchone():
+            c.execute("ROLLBACK")
+            return 400, {"error": "Link referral tidak valid."}
+        dibuat = c.execute(
+            "SELECT MIN(created) FROM web_accounts WHERE uid=?",
+            (uid,)).fetchone()[0]
+        if dibuat is None:
+            c.execute("ROLLBACK")
+            return 403, {"error": "Referral web hanya untuk akun yang "
+                                  "terdaftar di web."}
+        if kini - int(dibuat) > 7 * 86400:
+            c.execute("ROLLBACK")
+            return 403, {"error": "Referral hanya bisa diklaim dalam "
+                                  "7 hari pertama sejak daftar di web."}
+        # Anti-siklus sederhana: ikuti rantai pengajak ref; bila
+        # kembali ke uid (atau berputar), tolak.
+        terlihat, simpul = set(), ref_uid
+        for _ in range(100):
+            if simpul == uid or simpul in terlihat:
+                c.execute("ROLLBACK")
+                return 400, {"error": "Link referral tidak valid."}
+            terlihat.add(simpul)
+            berikut = c.execute(
+                "SELECT pengajak FROM users WHERE id=?",
+                (simpul,)).fetchone()
+            if not berikut or not berikut[0]:
+                break
+            simpul = _uid_kanonik(c, berikut[0])
+        else:
+            c.execute("ROLLBACK")
+            return 400, {"error": "Link referral tidak valid."}
+        cur = c.execute(
+            "UPDATE users SET pengajak=? WHERE id=? "
+            "AND (pengajak IS NULL OR pengajak=0)", (ref_uid, uid))
+        if cur.rowcount != 1:
+            c.execute("ROLLBACK")
+            return 409, {"error": "Akunmu sudah terhubung ke pengajak."}
+        c.execute("COMMIT")
+        return 200, {"ok": True, "pengajak_saya": True,
+                     "sudah_terhubung": False,
+                     "link_referral_web":
+                         f"https://pinmedia.biz.id/?ref={uid}",
+                     "pesan": "Referral terhubung. Pengajakmu mendapat "
+                              "poin 10% dari nilai top up kamu."}
+    except Exception:
+        try: c.execute("ROLLBACK")
+        except Exception: pass
+        raise
 def _data_admin_web():
     r = dompet.ringkasan_admin(db())
     c = _web_db(db())
@@ -4031,6 +4133,10 @@ img,video{max-width:100%}
       <a href="#cara-kerja">Cara kerja</a>
       <a href="#harga">Harga</a>
       <a href="#faq">FAQ</a>
+      <a href="/syarat">Syarat &amp; Ketentuan</a>
+      <a href="/privasi">Kebijakan Privasi</a>
+      <a href="/refund">Refund</a>
+      <a href="/kontak">Kontak</a>
       <a class="auth-tamu" href="#studio-web" data-open-auth="masuk">Masuk</a>
       <button class="auth-masuk" type="button" data-logout>Log out</button>
     </nav>
@@ -4149,7 +4255,321 @@ SITEMAP_XML = """<?xml version="1.0" encoding="UTF-8"?>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
+  <url>
+    <loc>https://pinmedia.biz.id/syarat</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://pinmedia.biz.id/privasi</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://pinmedia.biz.id/refund</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://pinmedia.biz.id/kontak</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
 </urlset>
+"""
+
+# --- Halaman legal publik (siap merchant): HTML mandiri, tanpa JS ---
+def _teks_qris_legal():
+    if pembayaran.aktif():
+        return ("QRIS otomatis aktif untuk nominal yang tersedia di studio; "
+                "kredit masuk setelah pembayaran terkonfirmasi sistem. "
+                "Top up manual tetap tersedia untuk nominal dan paket "
+                "yang ditandai manual.")
+    return ("QRIS otomatis belum aktif sampai gateway pembayaran selesai "
+            "disiapkan dan diaktifkan. Untuk saat ini top up dilakukan "
+            "manual: buat invoice di studio, transfer sesuai instruksi, "
+            "lalu kirim bukti ke admin untuk diverifikasi sebelum kredit "
+            "atau paket aktif.")
+
+_HALAMAN_LEGAL = {
+    "syarat": (
+        "Syarat & Ketentuan",
+        "Syarat penggunaan PIN MEDIA AI: kredit, poin referral, top up, "
+        "konten terlarang, dan hak atas karya pengguna.",
+        """
+<h2>1. Layanan</h2>
+<p>PIN MEDIA AI (pinmedia.biz.id) adalah studio pembuatan konten dengan
+kecerdasan buatan, antara lain video, gambar, musik, dan motion karakter.
+Saldo kredit dan poin yang sama dapat dipakai di web dan bot Telegram
+resmi <a href="https://t.me/pinmediaai_bot" rel="noopener">@pinmediaai_bot</a>
+setelah akun tersambung. Dengan membuat akun atau memakai layanan, kamu
+menyetujui syarat ini, <a href="/privasi">Kebijakan Privasi</a>, dan
+<a href="/refund">Kebijakan Refund</a>.</p>
+<h2>2. Akun</h2>
+<p>Kamu wajib memakai email aktif milikmu sendiri. Email sekali pakai
+(temp mail) ditolak sistem. Jaga kerahasiaan password, kode OTP, dan kode
+login bot; aktivitas dari akunmu adalah tanggung jawabmu. Satu orang
+tidak boleh membuat banyak akun untuk menyalahgunakan referral, promo,
+atau batas layanan. Kami dapat membatasi atau menutup akun yang
+melanggar syarat ini atau hukum yang berlaku.</p>
+<h2>3. Kredit dan harga generate</h2>
+<p>1 kredit = Rp1. Harga kredit tiap model dan pilihan tampil di studio
+sebelum kamu menekan tombol generate, dan kredit dipotong sesuai harga
+yang tampil itu. Hasil AI bersifat probabilistik: kemiripan, gerakan,
+teks, dan detail hasil tidak dijamin persis seperti prompt atau contoh.
+Periksa hasil sebelum dipakai untuk keperluan komersial atau publik.</p>
+<p>Bila generate gagal karena kesalahan sistem, kredit yang terpotong
+untuk generate itu kembali otomatis. Kredit yang sudah terpakai untuk
+generate yang berhasil tidak dapat di-refund tunai, kecuali terbukti ada
+kesalahan sistem; rincian ada di <a href="/refund">Kebijakan Refund</a>.</p>
+<h2>4. Top up dan pembayaran</h2>
+<p>Top up manual tersedia mulai Rp5.000 dengan nominal yang tampil di
+studio. __QRIS__ Jangan transfer ke rekening atau nomor di luar instruksi
+invoice dan admin resmi. Kredit atau paket hanya aktif setelah
+pembayaran terverifikasi; bukti transfer palsu atau pembayaran dari
+sumber yang tidak sah dapat membuat saldo dibatalkan dan akun dibatasi.</p>
+<h2>5. Poin dan referral</h2>
+<p>1 poin = Rp1. Pengajak mendapat poin referral sebesar 10% dari nilai
+top up pengguna yang ia ajak, setelah top up itu terverifikasi. Poin
+juga dapat diperoleh dari generate yang berhasil sesuai ketentuan yang
+tampil di studio. Poin dapat ditukar menjadi kredit 1:1 atau diajukan
+untuk dicairkan ke rupiah mulai Rp50.000; pengajuan pencairan diperiksa
+admin sebelum dibayar.</p>
+<p>Link referral web hanya dapat diklaim oleh akun web baru dalam
+7 hari pertama sejak daftar, satu pengajak untuk satu akun, dan tidak
+dapat diganti setelah terhubung. Referral ke diri sendiri, akun ganda,
+atau cara curang lain tidak berhak atas poin; poin dari transaksi yang
+di-refund dapat ditarik kembali.</p>
+<h2>6. Konten terlarang</h2>
+<p>Dilarang memakai layanan untuk membuat, mengunggah, atau menyebarkan
+konten yang: melanggar hukum; mengeksploitasi atau membahayakan anak;
+pornografi atau konten intim seseorang tanpa persetujuan, termasuk
+deepfake; penipuan, impersonasi, atau informasi menyesatkan yang
+merugikan; kekerasan ekstrem atau terorisme; melanggar hak cipta, merek,
+privasi, atau hak orang lain; spam, malware, atau upaya membobol dan
+mengganggu sistem. Konten yang melanggar dapat dihapus dan akunnya
+dibatasi tanpa pemberitahuan bila risikonya mendesak.</p>
+<h2>7. Hak atas karya</h2>
+<p>Kamu mempertahankan hak yang kamu miliki atas media dan teks yang
+kamu unggah. Sepanjang diizinkan hukum dan hak pihak lain atas bahan
+masukan, hasil generate adalah milikmu untuk dipakai, termasuk untuk
+keperluan komersial, dan PIN MEDIA AI tidak mengklaim kepemilikan atas
+hasil itu. Kamu memberi kami izin terbatas untuk menyimpan, memproses,
+dan menampilkan masukan serta hasil hanya sejauh diperlukan menjalankan
+layanan dan fitur yang kamu pilih, misalnya mempublikasikan karya ke
+galeri. Kamu bertanggung jawab memastikan bahan masukan dan pemakaian
+hasil tidak melanggar hak orang lain.</p>
+<h2>8. Ketersediaan dan perubahan</h2>
+<p>Model, harga, fitur, dan batas pemakaian dapat berubah; harga yang
+berlaku adalah yang tampil sebelum generate atau sebelum invoice dibuat.
+Layanan dapat terganggu untuk pemeliharaan atau gangguan pihak ketiga.
+Sejauh diizinkan hukum, tanggung jawab kami terbatas pada kredit atau
+poin yang terbukti salah potong karena kesalahan sistem.</p>
+<h2>9. Kontak dan hukum</h2>
+<p>Pertanyaan dan keluhan disampaikan lewat <a href="/kontak">halaman
+kontak</a>. Syarat ini tunduk pada hukum Republik Indonesia.</p>
+"""),
+    "privasi": (
+        "Kebijakan Privasi",
+        "Data yang dikumpulkan PIN MEDIA AI, tujuan pemakaian, email "
+        "sekali pakai yang ditolak, dan cara meminta penghapusan data.",
+        """
+<h2>1. Data yang kami kumpulkan</h2>
+<ul>
+<li><b>Data akun:</b> alamat email, nama tampilan bila kamu isi, dan ID
+akun internal. Password akun email disimpan sebagai hash, bukan teks
+asli; kode OTP juga disimpan sebagai hash.</li>
+<li><b>Media dan karya:</b> foto, video, audio, dan teks prompt yang
+kamu unggah atau tulis, hasil generate, serta judul/caption bila kamu
+mempublikasikan karya.</li>
+<li><b>Data transaksi:</b> riwayat kredit dan poin, invoice, nominal,
+status pembayaran, dan data yang kamu isi untuk invoice (misalnya nama,
+email, atau nomor telepon bila diminta pada metode pembayaran tertentu).
+Kami tidak meminta PIN, password perbankan, atau kode OTP bankmu.</li>
+<li><b>Log teknis:</b> catatan aktivitas akun dan sistem, termasuk waktu
+login, order generate, alamat IP atau hash IP untuk keamanan dan batas
+permintaan, serta cookie sesi login.</li>
+</ul>
+<h2>2. Tujuan pemakaian</h2>
+<p>Data dipakai untuk membuat dan mengamankan akun, menjalankan
+generate, menyimpan karya dan saldo, memproses top up, poin, referral,
+dan pencairan, mencegah penyalahgunaan, serta menjawab keluhan. Karya
+yang kamu pilih untuk dipublikasikan ke galeri dapat dilihat pengguna
+lain; karya yang tidak dipublikasikan tidak kami tampilkan ke publik.</p>
+<h2>3. Email sekali pakai</h2>
+<p>Alamat email sekali pakai (temp mail), termasuk subdomainnya,
+ditolak saat pendaftaran dan permintaan OTP. Pakai email aktif milikmu
+agar akun, saldo, dan pemulihan akses tetap aman.</p>
+<h2>4. Pihak ketiga</h2>
+<p>Agar layanan berjalan, data seperlunya diproses oleh penyedia
+infrastruktur, pengiriman email, pembayaran, dan pemrosesan AI yang kami
+gunakan. Media dan prompt yang kamu kirim untuk generate diteruskan ke
+layanan pemrosesan AI untuk menghasilkan karya yang kamu minta. Kami
+tidak menjual data pribadi pengguna.</p>
+<h2>5. Keamanan dan penyimpanan</h2>
+<p>Sesi web memakai cookie HttpOnly dan token sesi disimpan sebagai
+hash. Data disimpan selama akun aktif dan selama diperlukan untuk
+transaksi, keamanan, serta kewajiban hukum; catatan transaksi dapat
+tetap disimpan setelah akun ditutup bila diwajibkan hukum atau untuk
+menyelesaikan sengketa pembayaran.</p>
+<h2>6. Hak kamu</h2>
+<p>Kamu dapat meminta akses, koreksi, atau penghapusan data pribadi dan
+penutupan akun lewat <a href="/kontak">halaman kontak</a>. Kami akan
+memverifikasi kepemilikan akun sebelum memproses permintaan, dan
+penghapusan dapat dibatasi untuk data yang wajib disimpan menurut
+hukum.</p>
+<h2>7. Email otomatis</h2>
+<p>Email dari noreply@pinmedia.biz.id adalah pengiriman otomatis
+(misalnya kode OTP) dan tidak menerima balasan. Untuk bantuan, pakai
+WhatsApp resmi di <a href="/kontak">halaman kontak</a>.</p>
+"""),
+    "refund": (
+        "Kebijakan Refund",
+        "Kebijakan refund PIN MEDIA AI: generate gagal kredit kembali, "
+        "kredit terpakai, top up manual, QRIS, dan pencairan poin.",
+        """
+<h2>1. Generate gagal</h2>
+<p>Bila generate gagal karena kesalahan sistem, kredit yang terpotong
+untuk generate tersebut kembali otomatis ke saldo akunmu. Kamu tidak
+perlu mengajukan refund untuk kegagalan yang sudah tercatat gagal di
+riwayat.</p>
+<h2>2. Kredit yang sudah terpakai</h2>
+<p>Kredit yang sudah terpakai untuk generate yang berhasil tidak dapat
+di-refund tunai dan tidak dapat ditukar kembali menjadi uang, kecuali
+terbukti ada kesalahan sistem, misalnya potongan ganda atau hasil tidak
+pernah terkirim padahal status tercatat berhasil. Hasil yang kurang
+sesuai selera, prompt yang salah ketik, atau pilihan model yang keliru
+bukan kesalahan sistem.</p>
+<h2>3. Saldo kredit belum terpakai</h2>
+<p>Saldo kredit adalah saldo layanan (1 kredit = Rp1) dan pada dasarnya
+tidak dicairkan menjadi uang tunai. Pengecualian hanya untuk kesalahan
+sistem, kewajiban hukum, atau persetujuan tertulis admin setelah
+verifikasi, misalnya pembayaran ganda yang terbukti.</p>
+<h2>4. Top up manual dan QRIS</h2>
+<p>__QRIS__ Bila kamu sudah transfer untuk invoice manual tetapi kredit
+belum aktif, kirim bukti transfer, nominal, waktu transfer, dan email
+akun ke admin lewat <a href="/kontak">halaman kontak</a> agar dapat
+diverifikasi. Transfer ke rekening atau nomor di luar instruksi invoice
+dan admin resmi berada di luar tanggung jawab kami. Pembayaran yang
+terbukti ganda atau salah karena kesalahan sistem akan dikreditkan atau
+dikembalikan sesuai hasil verifikasi.</p>
+<h2>5. Poin dan pencairan</h2>
+<p>Poin referral adalah 10% dari nilai top up pengguna yang kamu ajak,
+dalam bentuk poin (1 poin = Rp1), bukan uang tunai yang langsung masuk.
+Poin dapat ditukar menjadi kredit 1:1 atau diajukan untuk dicairkan
+mulai Rp50.000. Pengajuan pencairan diperiksa admin; bila ditolak, poin
+yang ditahan kembali ke saldo. Poin dari top up yang kemudian di-refund
+dapat ditarik kembali, termasuk bila saldo poin menjadi minus.</p>
+<h2>6. Cara mengajukan</h2>
+<p>Hubungi WhatsApp resmi di <a href="/kontak">halaman kontak</a> dengan
+email akun, waktu kejadian, nominal, dan bukti pendukung. Jangan pernah
+mengirim password, kode OTP, atau PIN. Setiap pengajuan diperiksa dari
+catatan sistem sebelum keputusan diambil.</p>
+"""),
+    "kontak": (
+        "Kontak",
+        "Kontak resmi PIN MEDIA AI lewat WhatsApp 0856-4030-0109 untuk "
+        "bantuan akun, top up, refund, dan pencairan poin.",
+        """
+<h2>WhatsApp resmi</h2>
+<p class="kontak-besar"><a href="https://wa.me/6285640300109"
+rel="noopener">0856-4030-0109</a></p>
+<p>Pakai nomor ini untuk bantuan akun, verifikasi top up manual,
+keluhan generate, refund, pencairan poin, dan permintaan data pribadi.
+Agar cepat diperiksa, sertakan email akunmu, waktu kejadian, dan bukti
+pendukung yang relevan. Jangan pernah mengirim password, kode OTP, atau
+PIN kepada siapa pun, termasuk yang mengaku admin.</p>
+<h2>Email otomatis</h2>
+<p>noreply@pinmedia.biz.id hanya dipakai sistem untuk mengirim email
+otomatis seperti kode OTP. Alamat itu bukan untuk balasan dan pesan ke
+sana tidak dibaca admin; gunakan WhatsApp resmi di atas.</p>
+<h2>Kanal resmi lain</h2>
+<p>Situs: <a href="https://pinmedia.biz.id/">pinmedia.biz.id</a><br>
+Bot Telegram: <a href="https://t.me/pinmediaai_bot"
+rel="noopener">@pinmediaai_bot</a></p>
+<h2>Halaman terkait</h2>
+<p><a href="/syarat">Syarat &amp; Ketentuan</a> ·
+<a href="/privasi">Kebijakan Privasi</a> ·
+<a href="/refund">Kebijakan Refund</a></p>
+"""),
+}
+
+def _halaman_legal(slug):
+    data = _HALAMAN_LEGAL.get(slug)
+    if not data:
+        return None
+    judul, deskripsi, isi = data
+    isi = isi.replace("__QRIS__", _teks_qris_legal())
+    return f"""<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c0a08">
+<title>{judul} — PIN MEDIA AI</title>
+<meta name="description" content="{deskripsi}">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://pinmedia.biz.id/{slug}">
+<style>
+*{{box-sizing:border-box}}
+body{{margin:0;background:#0c0a08;color:#f3ecdd;
+font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+font-size:15px;line-height:1.65}}
+.wrap{{width:min(760px,100% - 32px);margin-inline:auto}}
+header{{border-bottom:1px solid #2c2619;background:#100e0a}}
+.nav{{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;
+padding:14px 0}}
+.brand{{color:#f3ecdd;text-decoration:none;font-weight:800;
+letter-spacing:.03em;margin-right:auto}}
+.brand span{{color:#c9a45c}}
+.nav a{{color:#a89e8a;text-decoration:none;font-weight:600;font-size:.92rem}}
+.nav a:hover{{color:#c9a45c}}
+main{{padding:34px 0 8px}}
+h1{{font-family:Georgia,serif;font-size:1.9rem;line-height:1.15;
+margin:0 0 6px}}
+.tanggal{{color:#a89e8a;font-size:.88rem;margin:0 0 24px}}
+h2{{font-size:1.05rem;margin:26px 0 6px;color:#e6c887}}
+p,ul{{margin:0 0 12px;color:#e8dfca}}
+ul{{padding-left:20px}}
+li{{margin-bottom:6px}}
+a{{color:#c9a45c}}
+.kontak-besar{{font-size:1.6rem;font-weight:800;margin:6px 0 12px}}
+.kontak-besar a{{text-decoration:none}}
+footer{{border-top:1px solid #2c2619;margin-top:40px;padding:22px 0 34px;
+color:#a89e8a;font-size:.88rem}}
+footer nav{{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:10px}}
+footer a{{color:#a89e8a;text-decoration:none;font-weight:600}}
+footer a:hover{{color:#c9a45c}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+<a class="brand" href="/">PIN MEDIA <span>AI</span></a>
+<a href="/syarat">Syarat</a><a href="/privasi">Privasi</a>
+<a href="/refund">Refund</a><a href="/kontak">Kontak</a>
+</div></header>
+<main class="wrap">
+<h1>{judul}</h1>
+<p class="tanggal">Terakhir diperbarui: 17 Desember 2026 ·
+pinmedia.biz.id</p>
+{isi}
+</main>
+<footer><div class="wrap">
+<nav aria-label="Halaman legal">
+<a href="/syarat">Syarat &amp; Ketentuan</a>
+<a href="/privasi">Kebijakan Privasi</a>
+<a href="/refund">Refund</a><a href="/kontak">Kontak</a>
+</nav>
+<p>© 2026 PIN MEDIA AI · WhatsApp resmi
+<a href="https://wa.me/6285640300109" rel="noopener">0856-4030-0109</a></p>
+</div></footer>
+</body>
+</html>
 """
 OG_IMAGE_SVG = """<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
@@ -4285,6 +4705,13 @@ class Handler(BaseHTTPRequestHandler):
         elif u.path == "/sitemap.xml":
             self._send(200, SITEMAP_XML, "application/xml; charset=utf-8",
                        {"Cache-Control": "public, max-age=3600"})
+        elif u.path.rstrip("/") in ("/syarat", "/privasi", "/refund",
+                                    "/kontak") and u.path != "/":
+            if u.path.endswith("/"):
+                self._redirect(u.path.rstrip("/"))
+            else:
+                self._send(200, _halaman_legal(u.path[1:]),
+                           extra={"Cache-Control": "public, max-age=300"})
         elif u.path == "/hero-cine.webp":
             try:
                 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero-cine.webp"), "rb") as _hf:
@@ -4606,7 +5033,7 @@ class Handler(BaseHTTPRequestHandler):
                 str(data_api.get("idempotency_key") or "")[:80], data_api,
                 source="developer-rest")
             self._json(kode_http, hasil); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/referral/claim", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
@@ -4898,6 +5325,17 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(kode_http, hasil); return
             self._json(kode_http, hasil,
                        {"Set-Cookie": self._cookie_sesi(token)}); return
+        if self.path == "/api/web/referral/claim":
+            if (not _rate_ok(f"referral-claim:{uid}", 10, 3600)
+                    or not _rate_ok("referral-claim-ip:" + self._ip(),
+                                    20, 3600)):
+                self._json(429, {"error": "Terlalu banyak percobaan "
+                                          "referral. Coba lagi nanti."})
+                return
+            kode_http, hasil = _klaim_referral_web(uid, data.get("ref"))
+            if kode_http == 200:
+                hasil = dict(_data_poin_web(uid), **hasil)
+            self._json(kode_http, hasil); return
         if self.path == "/api/web/points/exchange":
             try: jumlah = int(data.get("jumlah") or 0)
             except Exception: jumlah = 0
