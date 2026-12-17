@@ -51,6 +51,16 @@ MULLER_KEY = os.environ.get("MULLER_API_KEY", "")
 GOOGLE_CLIENT_ID = "".join(os.environ.get("GOOGLE_CLIENT_ID", "").split())
 GOOGLE_CLIENT_SECRET = "".join(os.environ.get("GOOGLE_CLIENT_SECRET", "").split())
 GOOGLE_REDIRECT_URI = os.environ.get("GOOGLE_REDIRECT_URI", "https://pinmedia.biz.id/auth/google/callback").strip()
+# OTP email resmi: pengirim noreply@pinmedia.biz.id lewat SMTP server
+# (diisi CEO di .env Altare: SMTP_HOST, SMTP_PORT, SMTP_USERNAME,
+# SMTP_PASSWORD; opsional SMTP_FROM, SMTP_TLS=0 untuk tanpa STARTTLS).
+# Selama SMTP belum terisi, OTP email menjawab belum aktif secara jujur
+# dan login Google / kode bot tetap jalan.
+SMTP_HOST = os.environ.get("SMTP_HOST", "").strip()
+SMTP_PORT = int(os.environ.get("SMTP_PORT", "587") or 587)
+SMTP_USERNAME = os.environ.get("SMTP_USERNAME", "").strip()
+SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
+SMTP_FROM = os.environ.get("SMTP_FROM", "noreply@pinmedia.biz.id").strip()
 AFFILIATE_URL = os.environ.get("AFFILIATE_URL", "")
 ADMIN_IDS = {int(x) for x in os.environ.get("ADMIN_IDS", "").split(",") if x.strip()}
 DB = os.path.join(os.path.dirname(__file__), "bot.db")
@@ -1222,6 +1232,7 @@ def _web_db(c):
     # yang sama (saldo sama); uid web negatif agar tidak bentrok ID Telegram.
     c.execute("CREATE TABLE IF NOT EXISTS web_accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, pw_hash TEXT NOT NULL, uid INTEGER UNIQUE NOT NULL, created INTEGER, last_login INTEGER)")
     c.execute("CREATE TABLE IF NOT EXISTS web_oauth_states(state_hash TEXT PRIMARY KEY, nonce_hash TEXT, expires INTEGER, used INTEGER DEFAULT 0)")
+    c.execute("CREATE TABLE IF NOT EXISTS web_email_otps(email TEXT PRIMARY KEY, mode TEXT, nama TEXT, code_hash TEXT, expires INTEGER, attempts INTEGER DEFAULT 0, created INTEGER)")
     for kol, tipe in (("google_sub", "TEXT"), ("nama", "TEXT")):
         try: c.execute(f"ALTER TABLE web_accounts ADD COLUMN {kol} {tipe}")
         except Exception: pass
@@ -1347,6 +1358,122 @@ def masuk_web(email, pw):
     c.execute("UPDATE web_accounts SET last_login=? WHERE email=?", (int(time.time()), email))
     c.commit()
     return 200, {"uid": uid, "email": email, "saldo": saldo(uid)}, token
+
+# --- Daftar & masuk pakai OTP email resmi (noreply@pinmedia.biz.id) ---
+def otp_email_aktif():
+    return bool(SMTP_HOST and SMTP_FROM)
+
+def _kirim_otp_email(email, kode):
+    """Kirim kode OTP lewat SMTP. Dipisah agar uji bisa menggantinya.
+    Return True bila terkirim. Kode tidak pernah dicatat di log."""
+    import smtplib
+    from email.message import EmailMessage
+    pesan = EmailMessage()
+    pesan["From"] = f"PIN MEDIA AI <{SMTP_FROM}>"
+    pesan["To"] = email
+    pesan["Subject"] = f"{kode} adalah kode masuk PIN MEDIA AI kamu"
+    pesan.set_content(
+        f"Kode OTP PIN MEDIA AI kamu: {kode}\n\n"
+        "Kode berlaku 10 menit dan hanya bisa dipakai sekali.\n"
+        "Jangan berikan kode ini ke siapa pun.\n\n"
+        "PIN MEDIA AI - pinmedia.biz.id")
+    with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as smtp:
+        if os.environ.get("SMTP_TLS", "1") != "0":
+            smtp.starttls()
+        if SMTP_USERNAME:
+            smtp.login(SMTP_USERNAME, SMTP_PASSWORD)
+        smtp.send_message(pesan)
+    return True
+
+def minta_otp_email(email, mode, nama=""):
+    """Return (http_code, dict). mode 'masuk'|'daftar'."""
+    email = _normal_email(email)
+    mode = "daftar" if mode == "daftar" else "masuk"
+    nama = " ".join(str(nama or "").split())[:120]
+    if not email:
+        return 400, {"error": "Format email tidak valid."}
+    if mode == "daftar" and len(nama) < 2:
+        return 400, {"error": "Isi nama kamu dulu."}
+    if not otp_email_aktif():
+        return 503, {"error": "OTP email sedang disiapkan. Sementara masuk pakai Google atau kode dari bot Telegram.",
+                     "otp_email_aktif": False}
+    c = _web_db(db()); kini = int(time.time())
+    ada = c.execute("SELECT 1 FROM web_accounts WHERE email=?", (email,)).fetchone()
+    if mode == "masuk" and not ada:
+        return 404, {"error": "Email belum terdaftar. Pindah ke tab Daftar Akun dulu."}
+    if mode == "daftar" and ada:
+        return 409, {"error": "Email sudah terdaftar. Pindah ke tab Masuk."}
+    kode = "".join(_secrets.choice("0123456789") for _ in range(6))
+    c.execute("INSERT OR REPLACE INTO web_email_otps VALUES(?,?,?,?,?,0,?)",
+              (email, mode, nama, _hash_rahasia(email + ":" + kode),
+               kini + 600, kini))
+    c.commit()
+    try:
+        _kirim_otp_email(email, kode)
+    except Exception:
+        c.execute("DELETE FROM web_email_otps WHERE email=?", (email,))
+        c.commit()
+        return 502, {"error": "Email OTP gagal terkirim. Coba lagi / masuk pakai Google."}
+    return 200, {"ok": True, "email": email, "mode": mode,
+                 "pengirim": SMTP_FROM, "berlaku_detik": 600,
+                 "pesan": f"Kode OTP dikirim dari {SMTP_FROM} ke {email}. Berlaku 10 menit."}
+
+def verifikasi_otp_email(email, kode):
+    """Return (http_code, dict, token|None). Sekali pakai, maks 5 salah."""
+    email = _normal_email(email)
+    kode = "".join(ch for ch in str(kode or "") if ch.isdigit())
+    if not email or len(kode) != 6:
+        return 400, {"error": "Kode OTP harus 6 angka."}, None
+    c = _web_db(db()); kini = int(time.time())
+    row = c.execute("SELECT mode,nama,code_hash,expires,attempts FROM web_email_otps WHERE email=?",
+                    (email,)).fetchone()
+    if not row:
+        return 401, {"error": "Minta kode OTP dulu."}, None
+    mode, nama, code_hash, expires, attempts = row
+    if expires < kini:
+        c.execute("DELETE FROM web_email_otps WHERE email=?", (email,)); c.commit()
+        return 401, {"error": "Kode OTP kedaluwarsa. Minta kode baru."}, None
+    if attempts >= 5:
+        c.execute("DELETE FROM web_email_otps WHERE email=?", (email,)); c.commit()
+        return 429, {"error": "Terlalu banyak kode salah. Minta kode baru."}, None
+    if not _hmac.compare_digest(code_hash, _hash_rahasia(email + ":" + kode)):
+        c.execute("UPDATE web_email_otps SET attempts=attempts+1 WHERE email=?", (email,))
+        c.commit()
+        sisa = 5 - (attempts + 1)
+        return 401, {"error": f"Kode OTP salah. Sisa percobaan {max(sisa,0)}."}, None
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        # Klaim OTP tepat sekali di dalam transaksi akun/sesi.
+        cur = c.execute("DELETE FROM web_email_otps WHERE email=? AND code_hash=?",
+                        (email, code_hash))
+        if cur.rowcount != 1:
+            c.rollback()
+            return 401, {"error": "Kode OTP sudah dipakai. Minta kode baru."}, None
+        akun = c.execute("SELECT uid FROM web_accounts WHERE email=?", (email,)).fetchone()
+        if akun:
+            uid = akun[0]
+            if nama:
+                c.execute("UPDATE web_accounts SET last_login=?, nama=COALESCE(NULLIF(nama,''),?) WHERE email=?",
+                          (kini, nama, email))
+            else:
+                c.execute("UPDATE web_accounts SET last_login=? WHERE email=?", (kini, email))
+        else:
+            if mode != "daftar":
+                c.rollback()
+                return 404, {"error": "Email belum terdaftar. Pindah ke tab Daftar Akun dulu."}, None
+            uid = (c.execute("SELECT MIN(id) FROM users WHERE id<0").fetchone()[0] or 0) - 1
+            c.execute("INSERT INTO users(id,kredit) VALUES(?,0)", (uid,))
+            # pw_hash sentinel "!otp": akun OTP tidak punya password.
+            c.execute("INSERT INTO web_accounts(email,pw_hash,uid,created,last_login,nama) VALUES(?,?,?,?,?,?)",
+                      (email, "!otp", uid, kini, kini, nama))
+        token = _buat_sesi_web(c, uid)
+        c.commit()
+    except Exception:
+        try: c.rollback()
+        except Exception: pass
+        return 500, {"error": "Verifikasi gagal, coba lagi."}, None
+    return 200, {"uid": uid, "email": email, "nama": nama,
+                 "saldo": saldo(uid), "poin": saldo_poin(uid)}, token
 
 # --- Masuk dengan Google (OAuth 2.0 web, scope openid email profile) ---
 def google_aktif():
@@ -1542,9 +1669,26 @@ def _data_poin_web(uid):
             "pencairan": dompet.pencairan_user(c, uid, 5)}
 def _data_admin_web():
     r = dompet.ringkasan_admin(db())
+    c = _web_db(db())
+    pembayaran.migrasi(c)
     r["pencairan_menunggu"] = dompet.daftar_pencairan(db(), "menunggu", 20)
     r["harga_tertahan"] = katalog.daftar_tertahan()
+    r["katalog_harga"] = katalog.info_harga()
     r["qris_aktif"] = pembayaran.aktif()
+    r["otp_email_aktif"] = otp_email_aktif()
+    r["google_aktif"] = google_aktif()
+    r["pengguna"] = [
+        {"email": x[0], "nama": x[1], "uid": x[2], "created": x[3],
+         "last_login": x[4], "via_google": bool(x[5])}
+        for x in c.execute(
+            "SELECT email,nama,uid,created,last_login,google_sub "
+            "FROM web_accounts ORDER BY id DESC LIMIT 50").fetchall()]
+    r["invoice_terbaru"] = [
+        {"ref": x[0], "user": x[1], "jumlah_rp": x[2], "status": x[3],
+         "dibuat": x[4]}
+        for x in c.execute(
+            "SELECT ref,user,jumlah_rp,status,dibuat FROM invoice_topup "
+            "ORDER BY dibuat DESC LIMIT 20").fetchall()]
     return r
 
 
@@ -1683,57 +1827,114 @@ footer{border-top:1px solid rgba(216,179,106,.14);margin-top:56px;padding:34px 0
 .foot nav a{color:var(--muted);text-decoration:none;font-weight:600}
 .foot nav a:hover{color:var(--gold)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.model-card{transition:none}}
+
+/* Landing bersih clean seperti screenshot mobile: header ringkas,
+   hero penuh beranimasi CSS, prompt box, Mulai Buat. */
+header{position:sticky;top:0;z-index:50;background:rgba(10,9,7,.88);backdrop-filter:blur(14px);border-bottom:1px solid rgba(216,179,106,.14)}
+.nav-clean{display:flex;align-items:center;gap:12px;padding:12px 0}
+.nav-clean .brand{margin-right:auto}
+.btn-studio{background:#f5efe4;color:#17130e;border-radius:12px;padding:11px 18px;font-weight:800;text-decoration:none;white-space:nowrap}
+.burger{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid rgba(245,239,228,.28);background:rgba(255,255,255,.04);color:#f5efe4;cursor:pointer}
+.burger span{display:block;width:20px;height:2px;background:currentColor;margin:2.5px 0;border-radius:2px}
+.nav-sheet{display:none;border-top:1px solid rgba(216,179,106,.16);padding:10px 0 16px}
+.nav-sheet.buka{display:block}
+.nav-sheet a{display:block;padding:12px 4px;color:var(--ink);text-decoration:none;font-weight:700;border-bottom:1px solid rgba(216,179,106,.10)}
+.hero-clean{position:relative;isolation:isolate;overflow:hidden;text-align:center;
+  min-height:calc(100svh - 71px);display:flex;flex-direction:column;justify-content:center;
+  padding:56px 20px 44px;margin:0 calc(50% - 50vw)}
+.hero-bg{position:absolute;inset:-6%;z-index:-3;background:
+  radial-gradient(60% 46% at 50% 30%,rgba(230,200,135,.34),transparent 62%),
+  radial-gradient(42% 34% at 82% 18%,rgba(185,90,40,.28),transparent 70%),
+  radial-gradient(48% 40% at 14% 22%,rgba(70,90,140,.34),transparent 72%),
+  linear-gradient(180deg,#1a2333 0%,#241a12 46%,#0d0b08 100%);
+  animation:heroZoom 28s ease-in-out infinite alternate}
+.hero-bg::after{content:"";position:absolute;left:50%;bottom:-12%;width:min(560px,86vw);aspect-ratio:.72;
+  transform:translateX(-50%);border-radius:50% 50% 0 0;
+  background:radial-gradient(closest-side,rgba(0,0,0,.88),rgba(0,0,0,.55) 58%,transparent 76%);filter:blur(6px)}
+.hero-glow{position:absolute;inset:0;z-index:-2;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(240,217,168,.14) 48%,transparent 62%);
+  background-size:240% 100%;animation:heroGlow 11s ease-in-out infinite}
+.hero-dust{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.55;
+  background-image:radial-gradient(2px 2px at 18% 72%,rgba(240,217,168,.9),transparent 60%),
+  radial-gradient(1.6px 1.6px at 72% 64%,rgba(240,217,168,.8),transparent 60%),
+  radial-gradient(1.4px 1.4px at 44% 82%,rgba(255,255,255,.75),transparent 60%),
+  radial-gradient(2px 2px at 88% 38%,rgba(240,217,168,.7),transparent 60%),
+  radial-gradient(1.5px 1.5px at 30% 34%,rgba(255,255,255,.6),transparent 60%);
+  animation:heroDust 16s linear infinite}
+@keyframes heroZoom{from{transform:scale(1)}to{transform:scale(1.09)}}
+@keyframes heroGlow{0%,100%{background-position:120% 0}50%{background-position:-40% 0}}
+@keyframes heroDust{from{transform:translateY(26px)}to{transform:translateY(-34px)}}
+.hero-clean.jeda .hero-bg,.hero-clean.jeda .hero-glow,.hero-clean.jeda .hero-dust{animation-play-state:paused}
+.hero-kicker{font-size:.72rem;font-weight:800;letter-spacing:.3em;color:#e8d5ae}
+.hero-clean h1{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;
+  font-size:clamp(2.5rem,9vw,4.6rem);line-height:1.04;max-width:11em;margin:18px auto 16px;letter-spacing:-.02em}
+.hero-clean h1 .accent{display:block;font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:600;color:var(--gold)}
+.hero-clean .sub{color:#e9dfca;font-size:clamp(1rem,3.4vw,1.16rem);max-width:34em;margin:0 auto}
+.hero-prompt{width:min(680px,100%);margin:34px auto 0;text-align:left;
+  background:rgba(12,10,8,.58);border:1px solid rgba(245,239,228,.22);border-radius:22px;
+  padding:16px;backdrop-filter:blur(10px);box-shadow:0 28px 70px rgba(0,0,0,.5)}
+.hero-prompt .chips{margin:0 0 10px}
+.hero-prompt textarea{width:100%;resize:none;background:transparent;border:0;color:var(--ink);
+  font:inherit;font-size:1.02rem;line-height:1.55;padding:4px 2px}
+.hero-prompt textarea:focus{outline:none}
+.hero-prompt textarea::placeholder{color:rgba(233,223,202,.55)}
+.btn-mulai{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;margin-top:12px;
+  border-radius:999px;background:#f5efe4;color:#17130e;font-weight:800;font-size:1.05rem;text-decoration:none}
+.hero-unggul{margin-top:30px;display:grid;gap:10px;color:#d9cdb4;font-size:.98rem}
+.hero-pause{position:absolute;right:18px;bottom:18px;width:44px;height:44px;border-radius:50%;
+  border:1px solid rgba(245,239,228,.35);background:rgba(12,10,8,.55);color:#f5efe4;cursor:pointer;font-size:.85rem}
+@media(max-width:430px){.btn-studio{padding:10px 13px}.brand small{display:none}}
+@media(prefers-reduced-motion:reduce){.hero-bg,.hero-glow,.hero-dust{animation:none}}
 </style>
 </head>
 <body>
 <header>
-  <div class="wrap nav">
+  <div class="wrap nav-clean">
     <a class="brand" href="/">
-      <span class="mark">P</span>
+      <span class="mark">PM</span>
       <span>PIN MEDIA <span class="ai">AI</span><small>PINMEDIA.BIZ.ID</small></span>
     </a>
-    <nav class="menu" aria-label="Menu utama">
-      <a href="#model-ai">Model AI</a>
-      <a href="#fitur">Fitur</a>
-      <a href="#harga">Harga</a>
-      <a href="#info">Info</a>
-    </nav>
-    <div class="nav-cta">
-      <a class="btn btn-ghost" href="#studio-web" data-open-auth="masuk">Masuk</a>
-      <a class="btn btn-gold" href="#studio-web" data-open-auth="daftar">Mulai Gratis</a>
-    </div>
+    <a class="btn-studio" href="#studio-web" data-open-auth="masuk">Buka Studio</a>
+    <button class="burger" id="burgerBtn" type="button" aria-label="Buka menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
   </div>
+  <nav class="wrap nav-sheet" id="navSheet" aria-label="Menu utama">
+    <a href="#model-ai">Model AI</a>
+    <a href="#fitur">Fitur</a>
+    <a href="#harga">Harga</a>
+    <a href="#info">Info</a>
+    <a href="#studio-web" data-open-auth="masuk">Masuk</a>
+    <a href="#studio-web" data-open-auth="daftar">Daftar gratis</a>
+  </nav>
 </header>
 
 <div class="wrap">
   <main>
-    <div class="hero">
-      <span class="eyebrow">STUDIO AI UNTUK KREATOR INDONESIA</span>
-      <h1>Video &amp; gambar AI, satu studio untuk semua <span class="accent">idemu</span>.</h1>
-      <p class="sub">Puluhan model AI video, gambar, musik, dan motion karakter dalam <b>satu akun</b>. Bayar pakai kredit seperlunya — <b>tanpa langganan wajib</b>.</p>
+    <div class="hero-clean" id="heroClean">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="hero-dust" aria-hidden="true"></div>
+      <p class="hero-kicker">STUDIO AI UNTUK KREATOR INDONESIA</p>
+      <h1>Video &amp; gambar AI,<span class="accent">dalam satu studio.</span></h1>
+      <p class="sub">Pakai Kling, Veo, Omni Flash, Nano Banana, dan puluhan model lain dari satu akun. Bayar pakai kredit, tanpa langganan wajib.</p>
 
-      <div class="promptbox">
-        <label for="contohPrompt">COBA TULIS IDEMU</label>
-        <textarea id="contohPrompt" rows="3">Video sinematik: barista menuang latte art di kafe hangat pagi hari, cahaya jendela lembut, kamera bergerak pelan mendekat.</textarea>
-        <div class="chips" role="group" aria-label="Contoh jenis konten">
-          <button type="button" class="chip aktif" data-contoh="Video sinematik: barista menuang latte art di kafe hangat pagi hari, cahaya jendela lembut, kamera bergerak pelan mendekat.">🎬 Video sinematik</button>
-          <button type="button" class="chip" data-contoh="Konten jualan: sepatu sneakers melayang berputar di studio gelap elegan, sorotan cahaya emas, teks promo muncul di akhir.">🛍 Konten jualan</button>
-          <button type="button" class="chip" data-contoh="Motion karakter: karakter perempuan berhijab menari mengikuti gerakan referensi, outfit dan wajah tetap konsisten.">🕺 Motion karakter</button>
-          <button type="button" class="chip" data-contoh="Poster elegan: kopi susu dalam gelas tinggi dengan uap tipis, latar hitam hangat aksen emas, ruang kosong untuk teks judul.">🖼 Gambar poster</button>
+      <div class="hero-prompt">
+        <div class="chips" role="group" aria-label="Jenis konten">
+          <button type="button" class="chip aktif" data-contoh="Close-up elang emas menembus awan petir di atas kota, sinematik, kamera mengikuti dari samping.">Video</button>
+          <button type="button" class="chip" data-contoh="Poster elegan kopi susu dalam gelas tinggi, latar hitam hangat aksen emas, ruang kosong untuk teks judul.">Gambar</button>
+          <button type="button" class="chip" data-contoh="Lagu pop akustik hangat tentang pulang kampung, vokal perempuan, gitar dan piano lembut.">Musik</button>
         </div>
-        <div class="prompt-row">
-          <span class="est">Harga setiap model terlihat di <b>Studio</b> sebelum kamu generate · 1 kredit = Rp1</span>
-          <a class="btn btn-gold" href="#studio-web" data-open-auth="daftar">Generate di Web</a>
-        </div>
+        <textarea id="contohPrompt" rows="2" placeholder="Tulis idemu di sini...">Close-up elang emas menembus awan petir di atas kota, sinematik, kamera mengikuti dari samping.</textarea>
+        <a class="btn-mulai" id="mulaiBuat" href="#studio-web" data-open-auth="daftar">Mulai Buat</a>
       </div>
 
-      <p class="note">Daftar gratis · tanpa kartu kredit · kredit kembali jika generate gagal</p>
-      <div class="stats">
-        <span><b>33+</b>model AI</span>
-        <span><b>Rp10.000</b>top up mulai</span>
-        <span><b>180 hari</b>masa aktif kredit</span>
-        <span><b>10%</b>poin referral</span>
+      <div class="hero-unggul">
+        <span>Bayar pakai kredit · QRIS segera hadir</span>
+        <span>Kredit aktif 180 hari</span>
+        <span>Kredit kembali jika gagal karena sistem</span>
       </div>
+      <button class="hero-pause" id="heroPause" type="button" aria-label="Jeda animasi latar" aria-pressed="false">❚❚</button>
     </div>
 
     <section id="model-ai" aria-label="Katalog model AI">
@@ -1920,6 +2121,22 @@ footer{border-top:1px solid rgba(216,179,106,.14);margin-top:56px;padding:34px 0
       c.classList.add('aktif');ta.value=c.dataset.contoh;ta.focus();
     });
   });
+  var burger=document.getElementById('burgerBtn'),sheet=document.getElementById('navSheet');
+  if(burger&&sheet){burger.addEventListener('click',function(){
+    var buka=sheet.classList.toggle('buka');
+    burger.setAttribute('aria-expanded',buka?'true':'false');
+    burger.setAttribute('aria-label',buka?'Tutup menu':'Buka menu');});
+    sheet.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){
+      sheet.classList.remove('buka');burger.setAttribute('aria-expanded','false');});});}
+  var pause=document.getElementById('heroPause'),hero=document.getElementById('heroClean');
+  if(pause&&hero){pause.addEventListener('click',function(){
+    var jeda=hero.classList.toggle('jeda');
+    pause.textContent=jeda?'▶':'❚❚';
+    pause.setAttribute('aria-pressed',jeda?'true':'false');
+    pause.setAttribute('aria-label',jeda?'Putar animasi latar':'Jeda animasi latar');});}
+  var mulai=document.getElementById('mulaiBuat');
+  if(mulai&&ta){mulai.addEventListener('click',function(){
+    try{sessionStorage.setItem('pm_prompt',ta.value||'');}catch(e){}});}
   // Katalog kartu model: harga per model tidak ditampilkan di landing,
   // harga terlihat di Studio sebelum generate (pola studio AI).
   var KURASI=[
@@ -2047,7 +2264,7 @@ class Handler(BaseHTTPRequestHandler):
                         .replace('value="380"', f'value="{katalog.harga_termurah('video')}"'))
                 self._send(200, html)
         elif u.path == "/api/web/auth-config":
-            self._json(200, {"google": google_aktif()})
+            self._json(200, {"google": google_aktif(), "otp_email": otp_email_aktif(), "otp_from": SMTP_FROM})
         elif u.path == "/auth/google":
             if not google_aktif():
                 self._send(503, "Login Google belum diaktifkan.", "text/plain"); return
@@ -2094,8 +2311,9 @@ class Handler(BaseHTTPRequestHandler):
             if not uid: self._json(401, {"error": "Belum login."})
             else:
                 c = _web_db(db())
-                row = c.execute("SELECT email FROM web_accounts WHERE uid=?", (uid,)).fetchone()
+                row = c.execute("SELECT email,nama FROM web_accounts WHERE uid=?", (uid,)).fetchone()
                 self._json(200, {"uid": uid, "email": row[0] if row else None,
+                                 "nama": row[1] if row else None,
                                  "saldo": saldo(uid), "poin": saldo_poin(uid),
                                  "is_admin": _is_admin_web(uid),
                                  "qris_aktif": pembayaran.aktif()})
@@ -2111,7 +2329,8 @@ class Handler(BaseHTTPRequestHandler):
         elif u.path == "/api/web/catalog":
             self._json(200, {"models": [
                 {"key": k, "nama": WEB_MODELS.get(k, v[0]), "jenis": v[1],
-                 "harga": v[2], "durasi": v[3], "web": k in WEB_MODELS}
+                 "harga": v[2], "durasi": v[3], "web": k in WEB_MODELS,
+                 "tier": katalog.tier(k), "markup": katalog.markup(k)}
                 for k, v in sorted(MODELS.items(), key=lambda kv: (kv[1][1], kv[1][2]))
                 if not k.startswith("f_")]})
         elif u.path == "/api/web/models":
@@ -2145,7 +2364,7 @@ class Handler(BaseHTTPRequestHandler):
                           _parse_qs(raw.decode("utf-8", "replace")).items()}
             kode, teks = pembayaran.proses_callback(db(), params)
             self._send(kode, teks, "text/plain"); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices"):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices"):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
@@ -2161,6 +2380,24 @@ class Handler(BaseHTTPRequestHandler):
             aman = "; Secure" if (self.headers.get("X-Forwarded-Proto") == "https") else ""
             cookie = f"pm_session={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={7*86400}" + aman
             self._json(200, {"uid": uid, "saldo": saldo(uid)}, {"Set-Cookie": cookie}); return
+        if self.path == "/api/web/otp/request":
+            email_norm = _normal_email(data.get("email")) or ""
+            if not _rate_ok("otp-req:" + self._ip(), 5, 600) or not _rate_ok("otp-req-akun:" + email_norm, 3, 600):
+                self._json(429, {"error": "Terlalu banyak permintaan OTP. Tunggu 10 menit."}); return
+            kode_http, hasil = minta_otp_email(data.get("email"),
+                                               data.get("mode"),
+                                               data.get("nama"))
+            self._json(kode_http, hasil); return
+        if self.path == "/api/web/otp/verify":
+            email_norm = _normal_email(data.get("email")) or ""
+            if not _rate_ok("otp-verify:" + self._ip(), 15, 600) or not _rate_ok("otp-verify-akun:" + email_norm, 10, 600):
+                self._json(429, {"error": "Terlalu banyak percobaan OTP. Tunggu 10 menit."}); return
+            kode_http, hasil, token = verifikasi_otp_email(data.get("email"),
+                                                           data.get("code"))
+            if not token:
+                self._json(kode_http, hasil); return
+            self._json(kode_http, hasil,
+                       {"Set-Cookie": self._cookie_sesi(token)}); return
         if self.path in ("/api/web/register", "/api/web/login-email"):
             email_norm = _normal_email(data.get("email")) or ""
             if self.path == "/api/web/register":

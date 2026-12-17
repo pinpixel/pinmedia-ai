@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dashboard web PIN MEDIA AI (tahap 4).
+"""Dashboard web PIN MEDIA AI (simulasi final).
 
 Sidebar seperti Muller dengan semua menu, tema hitam hangat +
 gading + emas champagne. Fitur yang backend-nya belum siap di web
@@ -8,13 +8,15 @@ Posting Karya, Auto Post, AI Editing, Remake Video, Motion Grafis
 (upload web), Galeri Kreator, Video Downloader, Integrasi
 Kalodata, Developer API.
 
-Yang benar-benar jalan di web: login (email/Google/kode bot),
+Yang benar-benar jalan di web: login Google + OTP email
+(tab Masuk/Daftar) + kode bot,
 Studio Kreasi (generate Muller), Studio Karakter & Video Faceless
 & Buat Prompt AI & Gudang Prompt (penyusun prompt -> Studio),
 Riwayat, Aset Saya (hasil sukses), Kreator & Afiliasi (poin,
 tukar, cair), Top up & Langganan (QRIS bila gateway aktif, selain
-itu segera hadir/manual admin), Daftar Harga Model (katalog
-Muller + margin, auto-update), Admin (khusus admin).
+itu segera hadir/manual admin), Daftar Harga Model (katalog Muller standar x1,40 /
+premium x1,30, auto-update). Tampilan user dan konsol admin
+terpisah lewat pengalih Pengguna/Admin (khusus admin).
 """
 
 WEB_PANEL = """
@@ -55,27 +57,62 @@ WEB_PANEL = """
 .pm-hasil{border:1px dashed rgba(216,179,106,.45);border-radius:14px;padding:18px;text-align:center;min-height:90px;display:flex;align-items:center;justify-content:center}
 .pm-angka{font-family:Fraunces,Georgia,serif;font-size:1.7rem;color:#e6c887}
 @media(max-width:760px){.pm-layout{flex-direction:column}.pm-side{flex:none;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;max-height:none;border-right:0;border-bottom:1px solid rgba(216,179,106,.2)}.pm-side h5{display:none}.pm-menu{width:auto;white-space:nowrap}.pm-badge{display:none}}
+
+.pm-mode{display:none;gap:4px;background:rgba(216,179,106,.12);border:1px solid rgba(216,179,106,.35);border-radius:999px;padding:4px}
+.pm-mode button{border:0;background:transparent;color:#e9dfca;font:inherit;font-weight:800;padding:8px 16px;border-radius:999px;cursor:pointer}
+.pm-mode button.aktif{background:linear-gradient(120deg,#e6c887,#d8b36a);color:#241a08}
+.pm-auth{max-width:430px;margin:0 auto;padding:28px 22px}
+.pm-auth h3{font-family:Fraunces,Georgia,serif;font-size:1.5rem;margin:0 0 6px}
+.pm-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;padding:14px 20px;border-radius:12px;border:1px solid rgba(245,239,228,.55);background:#fff;color:#1f1f1f;font-weight:800;text-decoration:none}
+.pm-google .g{font-weight:900;font-size:1.15rem}
+.pm-divider{display:flex;align-items:center;gap:12px;color:#9a8b72;margin:18px 0;font-size:.85rem}
+.pm-divider::before,.pm-divider::after{content:"";flex:1;border-top:1px solid rgba(216,179,106,.25)}
+.pm-tabs{display:flex;gap:8px;margin:14px 0}
+.pm-tabs button{flex:1}
+.pm-profil{margin-top:auto;padding:14px 10px 4px;border-top:1px solid rgba(216,179,106,.2);color:#cbbfa8;font-size:.9rem;line-height:1.5}
+.pm-profil b{color:#f5efe4}
+@media(max-width:760px){.pm-profil{display:none}.pm-mode{order:3}}
 </style>
 <div class="pm-top">
 <span class="pm-logo">P</span>
 <span class="pm-brand"><b>PIN MEDIA <span style="color:#d8b36a">AI</span></b><small>DASHBOARD STUDIO</small></span>
+<span class="pm-mode" id="pmModeSwitch" role="group" aria-label="Mode tampilan">
+<button type="button" id="pmModeUser" class="aktif">Pengguna</button>
+<button type="button" id="pmModeAdmin">Admin</button></span>
 <span class="pm-saldo">Saldo <b id="pmSaldo">-</b> kredit<br>🪙 <b id="pmPoin">-</b> poin</span>
 </div>
 
-<div id="pmLogin" style="padding:24px 20px">
-<div class="pm-row" style="margin-top:0">
+<div id="pmLogin">
+<div class="pm-auth">
+<p style="font-family:monospace;font-size:.66rem;letter-spacing:.26em;color:#e8d5ae;margin:0 0 8px">MASUK ATAU DAFTAR</p>
+<h3>Selamat datang di studio.</h3>
+<p class="pm-sub">Masuk pakai akun Google, atau kode OTP yang dikirim ke email kamu. Akun baru otomatis dibuat saat pertama masuk.</p>
+<a id="pmGoogle" class="pm-google" href="/auth/google" style="display:none"><span class="g">G</span> Lanjutkan dengan Google</a>
+<p id="pmGoogleOff" class="pm-sub" style="display:none">Login Google sedang disiapkan — pakai OTP email atau kode bot di bawah.</p>
+<div class="pm-divider">atau</div>
+<button id="pmOtpToggle" class="pm-btn2" style="width:100%">Pakai email / OTP</button>
+<div id="pmOtpBox" style="display:none">
+<div class="pm-tabs">
 <button id="pmTabMasuk" class="pm-btn">Masuk</button>
-<button id="pmTabDaftar" class="pm-btn2">Daftar</button></div>
-<p id="pmAuthJudul" class="pm-sub">Masuk dengan email dan password akun PIN MEDIA AI kamu.</p>
-<div style="display:flex;flex-direction:column;gap:10px;max-width:380px">
-<input id="pmEmail" class="pm-input" type="email" autocomplete="email" maxlength="254" placeholder="Email">
-<input id="pmPassword" class="pm-input" type="password" autocomplete="current-password" maxlength="128" placeholder="Password (min. 8 karakter, huruf + angka)">
-<button id="pmAuthBtn" class="pm-btn">Masuk Studio</button>
-<a id="pmGoogle" href="/auth/google" style="display:none;text-align:center;padding:13px 20px;border-radius:11px;border:1px solid rgba(245,239,228,.55);background:#fff;color:#1f1f1f;font-weight:800;text-decoration:none">Masuk dengan Google</a></div>
-<p class="pm-sub" style="margin-top:16px">Sudah punya saldo di bot? Masuk pakai kode dari <a class="pm-link" href="https://t.me/pinmediaai_bot" target="_blank" rel="noopener">@pinmediaai_bot</a> (Profil Saya → Sambungkan ke Web, atau ketik <b>/web</b>) agar saldo bot terbawa. Akun daftar web mulai saldo 0.</p>
+<button id="pmTabDaftar" class="pm-btn2">Daftar Akun</button></div>
+<p id="pmAuthJudul" class="pm-sub">Masuk: isi email terdaftar, kami kirim kode OTP 6 angka.</p>
+<div style="display:flex;flex-direction:column;gap:10px">
+<input id="pmNama" class="pm-input" type="text" autocomplete="name" maxlength="120" placeholder="Nama kamu" style="display:none">
+<input id="pmEmail" class="pm-input" type="email" autocomplete="email" maxlength="254" placeholder="nama@domain.com">
+<button id="pmOtpKirim" class="pm-btn">Kirim Kode OTP</button>
+<div id="pmOtpKodeBox" style="display:none;flex-direction:column;gap:10px">
+<input id="pmOtpKode" class="pm-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Kode OTP 6 angka" style="text-align:center;letter-spacing:.4em;font-size:1.2rem">
+<button id="pmOtpVerifikasi" class="pm-btn">Verifikasi &amp; Masuk Studio</button>
+<button id="pmOtpUlang" class="pm-btn2">Kirim ulang kode</button></div>
+</div>
+<p class="pm-sub" style="margin-top:14px;font-size:.88rem">Kode dikirim dari email resmi <b>noreply@pinmedia.biz.id</b>, berlaku 10 menit, sekali pakai.</p>
+</div>
+<p class="pm-sub" style="margin-top:20px;font-size:.9rem">Sudah punya saldo di bot? Masuk pakai kode dari <a class="pm-link" href="https://t.me/pinmediaai_bot" target="_blank" rel="noopener">@pinmediaai_bot</a> (ketik <b>/web</b>) agar saldo bot terbawa.</p>
 <div class="pm-row">
-<input id="pmKode" class="pm-input" style="width:200px" inputmode="numeric" maxlength="12" autocomplete="one-time-code" placeholder="Kode 6 angka">
-<button id="pmMasuk" class="pm-btn">Masuk dengan Kode Bot</button></div>
+<input id="pmKode" class="pm-input" style="width:200px" inputmode="numeric" maxlength="12" autocomplete="one-time-code" placeholder="Kode bot 6 angka">
+<button id="pmMasuk" class="pm-btn2">Masuk dengan Kode Bot</button></div>
+<p class="pm-sub" style="font-size:.82rem">Dengan masuk kamu menyetujui syarat &amp; ketentuan dan kebijakan privasi PIN MEDIA AI. Koneksi terenkripsi (HTTPS).</p>
+</div>
 </div>
 
 <div id="pmStudio" style="display:none">
@@ -103,7 +140,7 @@ WEB_PANEL = """
 <button class="pm-menu" data-view="downloader">⬇️ Video Downloader <span class="pm-badge">SEGERA</span></button>
 <button class="pm-menu" data-view="kalodata">🛒 Integrasi Kalodata <span class="pm-badge">SEGERA</span></button>
 <button class="pm-menu" data-view="devapi">🔌 Developer API <span class="pm-badge">SEGERA</span></button>
-<button class="pm-menu" data-view="admin" id="pmTabAdminBtn">🛠 Admin</button>
+<div class="pm-profil"><b id="pmProfilNama">Kreator PIN MEDIA</b><br><span id="pmProfilEmail"></span></div>
 <button class="pm-menu" id="pmKeluar">🚪 Keluar</button>
 </nav>
 
@@ -222,10 +259,24 @@ Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1
 <div data-panel="kalodata" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🛒</div><h3>Integrasi Kalodata</h3><p class="pm-sub">Segera hadir. Integrasi data produk Kalodata belum aktif.</p></div></div>
 <div data-panel="devapi" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🔌</div><h3>Developer API</h3><p class="pm-sub">Segera hadir. Kunci API untuk developer belum dibuka; generate saat ini lewat web dan bot.</p></div></div>
 
-<div data-panel="admin" style="display:none">
-<h3>Admin</h3><div id="pmAdminIsi">Memuat...</div>
-</div>
-
+</div></div></div>
+<div id="pmAdminConsole" style="display:none">
+<div class="pm-layout">
+<nav class="pm-side" aria-label="Menu admin">
+<h5>KONSOL ADMIN</h5>
+<button class="pm-menu aktif" data-admin-view="ringkasan">📊 Ringkasan</button>
+<button class="pm-menu" data-admin-view="order">🧾 Order &amp; Pembayaran</button>
+<button class="pm-menu" data-admin-view="pencairan">💸 Pencairan Poin <span class="pm-badge" id="pmAdminCairBadge"></span></button>
+<button class="pm-menu" data-admin-view="harga">🏷 Harga &amp; Margin</button>
+<button class="pm-menu" data-admin-view="pengguna">👥 Pengguna</button>
+<div class="pm-profil"><b>Konsol admin</b><br>PIN MEDIA AI</div>
+</nav>
+<div class="pm-main">
+<div data-admin-panel="ringkasan"><h3>Ringkasan</h3><p class="pm-sub">Angka dari data asli web + bot.</p><div id="pmAdminRingkasan">Memuat...</div></div>
+<div data-admin-panel="order" style="display:none"><h3>Order &amp; Pembayaran</h3><p class="pm-sub">Order generate terbaru dan invoice top up.</p><div id="pmAdminOrder">Memuat...</div></div>
+<div data-admin-panel="pencairan" style="display:none"><h3>Pencairan Poin</h3><p class="pm-sub">Putuskan pengajuan cair: dibayar atau ditolak (poin kembali).</p><div id="pmAdminPencairan">Memuat...</div></div>
+<div data-admin-panel="harga" style="display:none"><h3>Harga &amp; Margin</h3><p class="pm-sub">Biaya Muller + markup standar ×1,40 / premium ×1,30, auto-update dari katalog Muller.</p><div id="pmAdminHarga">Memuat...</div></div>
+<div data-admin-panel="pengguna" style="display:none"><h3>Pengguna</h3><p class="pm-sub">Akun web terdaftar dan saldo teratas.</p><div id="pmAdminPengguna">Memuat...</div></div>
 </div></div></div>
 <p id="pmPesan" style="padding:0 20px 16px;line-height:1.6;margin:0"></p></section>
 <script>
@@ -242,7 +293,6 @@ if(view==='riwayat')riwayat();
 if(view==='aset')muatAset();
 if(view==='afiliasi'||view==='topup')muatPoin();
 if(view==='harga')muatHarga();
-if(view==='admin')muatAdmin();
 }
 document.querySelectorAll('.pm-menu[data-view]').forEach(function(b){b.onclick=function(){buka(b.dataset.view)}});
 document.querySelectorAll('[data-goto]').forEach(function(b){b.onclick=function(){buka(b.dataset.goto)}});
@@ -256,6 +306,10 @@ buka('studio');el('pmPrompt').focus();
 }
 async function muat(){try{var r=await fetch('/api/web/me');if(!r.ok)return;var d=await r.json();
 el('pmLogin').style.display='none';el('pmStudio').style.display='block';
+el('pmProfilNama').textContent=d.nama||'Kreator PIN MEDIA';
+el('pmProfilEmail').textContent=d.email||'';
+if(d.is_admin)el('pmModeSwitch').style.display='flex';
+try{var pp=sessionStorage.getItem('pm_prompt');if(pp){el('pmPrompt').value=pp;sessionStorage.removeItem('pm_prompt');}}catch(e){}
 el('pmSaldo').textContent=fmt(d.saldo);el('pmPoin').textContent=fmt(d.poin||0);
 el('pmDashKredit').textContent=fmt(d.saldo);el('pmDashPoin').textContent=fmt(d.poin||0);
 var m=await (await fetch('/api/web/models')).json();modelsWeb=m.models;
@@ -277,7 +331,7 @@ el('pmRiwayat').innerHTML=orders.length?orders.map(barisOrder).join(''):'Belum a
 async function muatAset(){var orders=(await ambilOrders()).filter(function(o){return o.status==='succeeded'&&o.url});
 el('pmAset').innerHTML=orders.length?orders.map(function(o){return '<div class="pm-card"><b>'+esc(o.model)+'</b> · '+fmt(o.harga)+' kredit<br><a class="pm-link" href="'+esc(o.url)+'" target="_blank" rel="noopener">Buka / unduh hasil</a></div>'}).join(''):'Belum ada aset. Generate pertamamu di Studio Kreasi.';}
 async function muatHarga(){try{var d=await (await fetch('/api/web/catalog')).json();
-el('pmHarga').innerHTML=d.models.map(function(x){return '<p class="pm-baris">'+(x.jenis==='gambar'?'🖼':'🎬')+' '+esc(x.nama)+(x.durasi?' · '+x.durasi+' detik':'')+' — <b>'+fmt(x.harga)+' kredit</b>'+(x.web?' · <span style="color:#e6c887">bisa di web</span>':' · lewat bot')+'</p>'}).join('');
+el('pmHarga').innerHTML='<p class="pm-sub">Standar ×1,40 · Premium ×1,30 dari biaya Muller, diperbarui otomatis.</p>'+d.models.map(function(x){return '<p class="pm-baris">'+(x.jenis==='gambar'?'🖼':'🎬')+' '+esc(x.nama)+(x.durasi?' · '+x.durasi+' detik':'')+' — <b>'+fmt(x.harga)+' kredit</b> · '+esc(x.tier||'standar')+(x.web?' · <span style="color:#e6c887">bisa di web</span>':' · lewat bot')+'</p>'}).join('');
 }catch(e){el('pmHarga').textContent='Katalog gagal dimuat.'}}
 async function muatPoin(){var d=await (await fetch('/api/web/points')).json();
 el('pmPoinSaldo').textContent=fmt(d.poin);el('pmPoinKredit').textContent=fmt(d.saldo);
@@ -296,18 +350,66 @@ var d=await r.json();el('pmPoinStatus').textContent=r.ok?(d.pesan||'Berhasil.'):
 el('pmTukar').onclick=function(){aksiPoin('/api/web/points/exchange',+el('pmTukarJumlah').value)};
 el('pmTukarSemua').onclick=function(){aksiPoin('/api/web/points/exchange',+el('pmPoinSaldo').textContent.replace(/[^0-9]/g,''))};
 el('pmCair').onclick=function(){aksiPoin('/api/web/points/payout',+el('pmCairJumlah').value)};
-async function muatAdmin(){var r=await fetch('/api/web/admin');if(!r.ok){el('pmAdminIsi').textContent='Khusus admin.';return}
-var d=await r.json();var h='<p style="line-height:1.7;margin-top:0">👥 User '+fmt(d.total_user)+' • 💰 Kredit beredar '+fmt(d.total_kredit)+' • 🪙 Poin '+fmt(d.total_poin)+'<br>🧾 Order: '+esc(JSON.stringify(d.order_per_status))+'<br>⚡ QRIS: '+(d.qris_aktif?'AKTIF':'segera hadir (nonaktif)')+'</p>';
-h+='<h4>💰 Saldo Teratas</h4>'+d.saldo_teratas.map(function(x){return '<p style="margin:6px 0">User '+x.user+' — '+fmt(x.kredit)+' kredit • '+fmt(x.poin)+' poin</p>'}).join('');
-h+='<h4>🧾 Order Terbaru</h4>'+d.order_terbaru.map(function(x){return '<p style="margin:6px 0">'+esc(x.model)+' • '+fmt(x.harga)+' kredit • '+esc(x.status)+' • user '+x.user+' ('+esc(x.source)+')</p>'}).join('');
-h+='<h4>💸 Pencairan Menunggu ('+d.cair_menunggu+')</h4>'+(d.pencairan_menunggu.length?d.pencairan_menunggu.map(function(x){return '<p style="margin:8px 0">#'+x.id+' user '+x.user+' Rp'+fmt(x.jumlah)+' <button data-cair="'+x.id+'" data-bayar="1" class="pmCairPutus pm-btn" style="padding:8px 12px">Sudah Dibayar</button> <button data-cair="'+x.id+'" data-bayar="0" class="pmCairPutus pm-btn2" style="padding:8px 12px">Tolak</button></p>'}).join(''):'<p>Tidak ada.</p>');
-var tk=Object.keys(d.harga_tertahan||{});
-h+='<h4>🏷 Harga Tertahan ('+tk.length+')</h4>'+(tk.length?tk.map(function(k){var v=d.harga_tertahan[k];return '<p style="margin:6px 0">'+esc(k)+' ('+esc(v.model)+'): biaya '+fmt(v.biaya_lama)+' → '+fmt(v.biaya_baru)+', jual '+fmt(v.jual_lama)+' → '+fmt(v.jual_baru)+'</p>'}).join('')+'<button id="pmSetujuiHarga" class="pm-btn">Setujui Semua Harga</button>':'<p>Tidak ada perubahan besar tertahan.</p>');
-el('pmAdminIsi').innerHTML=h;
+var adminData=null;
+function bukaAdmin(view){
+document.querySelectorAll('.pm-menu[data-admin-view]').forEach(function(b){b.classList.toggle('aktif',b.dataset.adminView===view)});
+document.querySelectorAll('[data-admin-panel]').forEach(function(p){p.style.display=p.dataset.adminPanel===view?'block':'none'});
+muatAdmin();
+}
+document.querySelectorAll('.pm-menu[data-admin-view]').forEach(function(b){b.onclick=function(){bukaAdmin(b.dataset.adminView)}});
+function setMode(mode){
+var admin=mode==='admin';
+el('pmModeUser').classList.toggle('aktif',!admin);
+el('pmModeAdmin').classList.toggle('aktif',admin);
+el('pmStudio').style.display=admin?'none':'block';
+el('pmAdminConsole').style.display=admin?'block':'none';
+if(admin)muatAdmin();
+}
+el('pmModeUser').onclick=function(){setMode('user')};
+el('pmModeAdmin').onclick=function(){setMode('admin')};
+async function muatAdmin(){var r=await fetch('/api/web/admin');
+if(!r.ok){el('pmAdminRingkasan').textContent='Khusus admin.';return}
+var d=await r.json();adminData=d;
+el('pmAdminCairBadge').textContent=d.cair_menunggu?String(d.cair_menunggu):'';
+function kartu(label,angka,ket){return '<div class="pm-card"><small>'+label+'</small><div class="pm-angka">'+angka+'</div><small>'+ket+'</small></div>'}
+el('pmAdminRingkasan').innerHTML='<div class="pm-grid">'
++kartu('Pengguna (users)',fmt(d.total_user),'web + bot')
++kartu('Kredit beredar',fmt(d.total_kredit),'1 kredit = Rp1')
++kartu('Poin beredar',fmt(d.total_poin),'1 poin = Rp1')
++kartu('Pencairan menunggu',fmt(d.cair_menunggu),'Rp'+fmt(d.cair_total_rp))
++kartu('QRIS',d.qris_aktif?'AKTIF':'Segera hadir','gateway top up')
++kartu('OTP email',d.otp_email_aktif?'AKTIF':'Belum aktif','noreply@pinmedia.biz.id')
++kartu('Login Google',d.google_aktif?'AKTIF':'Belum aktif','OAuth web')
++'</div><h4>Order per status</h4><p class="pm-baris">'+esc(JSON.stringify(d.order_per_status))+'</p>'
++'<h4>Saldo teratas</h4>'+d.saldo_teratas.map(function(x){return '<p class="pm-baris">User '+x.user+' — '+fmt(x.kredit)+' kredit • '+fmt(x.poin)+' poin</p>'}).join('');
+el('pmAdminOrder').innerHTML='<h4>Order generate terbaru</h4>'
++(d.order_terbaru.length?d.order_terbaru.map(function(x){return '<p class="pm-baris">'+esc(x.model)+' • '+fmt(x.harga)+' kredit • '+esc(x.status)+' • user '+x.user+' ('+esc(x.source)+')</p>'}).join(''):'<p>Belum ada order.</p>')
++'<h4>Invoice top up terbaru</h4>'
++((d.invoice_terbaru||[]).length?d.invoice_terbaru.map(function(x){return '<p class="pm-baris">'+esc(x.ref)+' • user '+x.user+' • Rp'+fmt(x.jumlah_rp)+' • '+esc(x.status)+'</p>'}).join(''):'<p>Belum ada invoice (QRIS '+(d.qris_aktif?'aktif':'segera hadir')+').</p>');
+el('pmAdminPencairan').innerHTML=d.pencairan_menunggu.length?d.pencairan_menunggu.map(function(x){
+return '<p class="pm-baris">#'+x.id+' user '+x.user+' Rp'+fmt(x.jumlah)
++' <button data-cair="'+x.id+'" data-bayar="1" class="pmCairPutus pm-btn" style="padding:8px 12px">Sudah Dibayar</button>'
++' <button data-cair="'+x.id+'" data-bayar="0" class="pmCairPutus pm-btn2" style="padding:8px 12px">Tolak</button></p>'}).join('')
+:'<p>Tidak ada pencairan menunggu.</p>';
 document.querySelectorAll('.pmCairPutus').forEach(function(b){b.onclick=async function(){
 await fetch('/api/web/admin/payout-decision',{method:'POST',headers:H,body:JSON.stringify({id:+b.dataset.cair,dibayar:b.dataset.bayar==='1'})});muatAdmin();};});
+var kh=d.katalog_harga||{},tk=Object.keys(d.harga_tertahan||{});
+el('pmAdminHarga').innerHTML='<h4>Harga tertahan ('+tk.length+')</h4>'
++(tk.length?tk.map(function(k){var v=d.harga_tertahan[k];return '<p class="pm-baris">'+esc(k)+' ('+esc(v.model)+'): biaya '+fmt(v.biaya_lama)+' → '+fmt(v.biaya_baru)+', jual '+fmt(v.jual_lama)+' → '+fmt(v.jual_baru)+'</p>'}).join('')
++'<div class="pm-row"><button id="pmSetujuiHarga" class="pm-btn">Setujui Semua Harga</button></div>'
+:'<p>Tidak ada perubahan besar tertahan.</p>')
++'<h4>Katalog Muller + margin</h4>'
++Object.keys(kh).sort().map(function(k){var v=kh[k];
+return '<p class="pm-baris">'+esc(k)+' · '+esc(v.model)+' · '+esc(v.tier)+' ×'+Number(v.markup).toFixed(2).replace('.',',')
++' · biaya Muller '+fmt(v.biaya_muller)+' → jual <b>'+fmt(v.harga_jual)+' kredit</b></p>'}).join('');
 var sh=el('pmSetujuiHarga');if(sh)sh.onclick=async function(){
-await fetch('/api/web/admin/approve-prices',{method:'POST',headers:H,body:'{}'});muatAdmin();};}
+await fetch('/api/web/admin/approve-prices',{method:'POST',headers:H,body:'{}'});muatAdmin();};
+el('pmAdminPengguna').innerHTML='<h4>Akun web terdaftar</h4>'
++((d.pengguna||[]).length?d.pengguna.map(function(x){
+return '<p class="pm-baris"><b>'+esc(x.nama||'-')+'</b> · '+esc(x.email)+' · uid '+x.uid+(x.via_google?' · Google':' · OTP/email')+'</p>'}).join('')
+:'<p>Belum ada akun web.</p>')
++'<h4>Saldo teratas</h4>'+d.saldo_teratas.map(function(x){return '<p class="pm-baris">User '+x.user+' — '+fmt(x.kredit)+' kredit • '+fmt(x.poin)+' poin</p>'}).join('');
+}
 var PROMPTS=[
 ['Video produk sinematik','video','Video produk sinematik, pencahayaan studio lembut, kamera bergerak perlahan mengelilingi produk, latar bersih elegan, detail tajam'],
 ['Foto produk premium','gambar','Foto produk premium di atas permukaan marmer, cahaya jendela lembut, bayangan halus, komposisi minimalis mewah'],
@@ -333,20 +435,40 @@ var modeAuth='masuk';
 function setModeAuth(m){modeAuth=m;
 el('pmTabMasuk').className=m==='masuk'?'pm-btn':'pm-btn2';
 el('pmTabDaftar').className=m==='daftar'?'pm-btn':'pm-btn2';
-el('pmAuthJudul').textContent=m==='masuk'?'Masuk dengan email dan password akun PIN MEDIA AI kamu.':'Daftar akun baru — saldo awal 0 kredit, langsung bisa masuk Studio.';
-el('pmAuthBtn').textContent=m==='masuk'?'Masuk Studio':'Daftar & Masuk Studio';
-el('pmPassword').autocomplete=m==='masuk'?'current-password':'new-password';}
+el('pmNama').style.display=m==='daftar'?'block':'none';
+el('pmAuthJudul').textContent=m==='masuk'
+?'Masuk: isi email terdaftar, kami kirim kode OTP 6 angka.'
+:'Daftar Akun: isi nama + email, kami kirim kode OTP untuk verifikasi.';
+el('pmOtpKirim').textContent=m==='masuk'?'Kirim Kode OTP':'Daftar & Kirim Kode OTP';
+el('pmOtpKodeBox').style.display='none';}
 el('pmTabMasuk').onclick=function(){setModeAuth('masuk')};
 el('pmTabDaftar').onclick=function(){setModeAuth('daftar')};
+el('pmOtpToggle').onclick=function(){
+var box=el('pmOtpBox');var buka=box.style.display==='none';
+box.style.display=buka?'block':'none';
+if(buka)el('pmEmail').focus({preventScroll:true});};
 window.pmOpenAuth=function(m){setModeAuth(m==='daftar'?'daftar':'masuk');
+el('pmOtpBox').style.display='block';
 var panel=el('studio-web');if(panel)panel.scrollIntoView({behavior:'smooth',block:'start'});
 setTimeout(function(){if(el('pmLogin').style.display!=='none')el('pmEmail').focus({preventScroll:true});},650);};
 document.querySelectorAll('[data-open-auth]').forEach(function(a){
 a.addEventListener('click',function(e){e.preventDefault();
 history.replaceState(null,'','#studio-web');window.pmOpenAuth(a.dataset.openAuth);});});
-el('pmAuthBtn').onclick=async function(){pesan(modeAuth==='masuk'?'Memeriksa...':'Membuat akun...');
-var r=await fetch(modeAuth==='masuk'?'/api/web/login-email':'/api/web/register',{method:'POST',headers:H,body:JSON.stringify({email:el('pmEmail').value.trim(),password:el('pmPassword').value})});
-var d=await r.json();if(!r.ok){pesan(d.error||'Gagal.');return}pesan('');muat();};
+async function kirimOtp(){pesan('Mengirim kode OTP...');
+var r=await fetch('/api/web/otp/request',{method:'POST',headers:H,
+body:JSON.stringify({mode:modeAuth,email:el('pmEmail').value.trim(),nama:el('pmNama').value.trim()})});
+var d=await r.json();
+if(!r.ok){pesan(d.error||'Gagal mengirim OTP.');return}
+pesan(d.pesan||'Kode OTP terkirim. Cek email kamu.');
+el('pmOtpKodeBox').style.display='flex';el('pmOtpKode').focus({preventScroll:true});}
+el('pmOtpKirim').onclick=kirimOtp;
+el('pmOtpUlang').onclick=kirimOtp;
+el('pmOtpVerifikasi').onclick=async function(){pesan('Memverifikasi...');
+var r=await fetch('/api/web/otp/verify',{method:'POST',headers:H,
+body:JSON.stringify({email:el('pmEmail').value.trim(),code:el('pmOtpKode').value.trim()})});
+var d=await r.json();
+if(!r.ok){pesan(d.error||'Kode OTP salah.');return}
+pesan('');muat();};
 el('pmKeluar').onclick=async function(){await fetch('/api/web/logout',{method:'POST',headers:H,body:'{}'});location.reload();};
 el('pmGen').onclick=async function(){el('pmGen').disabled=true;el('pmStatus').textContent='Memulai generate...';
 el('pmHasil').textContent='Render berjalan...';
@@ -361,7 +483,10 @@ if(s.status==='succeeded'){clearInterval(iv);el('pmGen').disabled=false;el('pmSt
 el('pmHasil').innerHTML='<a class="pm-link" href="'+esc(s.url)+'" target="_blank" rel="noopener">Buka / unduh hasil generate</a>';}
 else if(s.status==='failed'){clearInterval(iv);el('pmGen').disabled=false;el('pmStatus').textContent='Generate gagal, kredit sudah dikembalikan.';el('pmHasil').textContent='Hasil generate tampil di sini.';}
 },15000);};
-fetch('/api/web/auth-config').then(function(r){return r.json()}).then(function(d){if(d.google)el('pmGoogle').style.display='block';}).catch(function(){});
+fetch('/api/web/auth-config').then(function(r){return r.json()}).then(function(d){
+if(d.google)el('pmGoogle').style.display='flex';else el('pmGoogleOff').style.display='block';
+if(!d.otp_email)el('pmOtpToggle').textContent='Pakai email / OTP (segera hadir)';
+}).catch(function(){});
 var q=new URLSearchParams(location.search);if(q.get('pm_auth_error'))pesan(q.get('pm_auth_error'));
 muat();})();
 </script>

@@ -17,6 +17,10 @@ Semua rahasia lewat environment variable / file `.env` (tidak ikut repo):
 - `MULLER_API_KEY`
 - `FAL_KEY`
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
+- OTP email: `SMTP_HOST`, `SMTP_PORT` (bawaan 587), `SMTP_USERNAME`,
+  `SMTP_PASSWORD`, `SMTP_FROM` (bawaan `noreply@pinmedia.biz.id`),
+  opsional `SMTP_TLS=0`. Tanpa SMTP, OTP email menjawab belum aktif
+  dan login Google/kode bot tetap jalan.
 - `ADMIN_IDS`, `AFFILIATE_URL`, `PORT`
 
 Database SQLite lokal (`*.db`) juga tidak ikut repo.
@@ -27,7 +31,7 @@ Hosting Altare (app `pinmedia-ai`), domain pinmedia.biz.id lewat Cloudflare.
 
 ## Katalog & harga (katalog.py)
 Satu sumber katalog+harga untuk web & bot. Biaya dasar auto-update dari
-katalog publik Muller (`/api/open/v1/pricing`), harga jual = biaya x1,65
+katalog publik Muller (`/api/open/v1/pricing`), harga jual dua tingkat: standar biaya x1,40, premium x1,30
 (dibulatkan ke kelipatan 10, lantai x1,30), 1 kredit = Rp1. Cache lokal
 `katalog_cache.json` (TTL env `KATALOG_TTL_DETIK`, default 3600).
 Perubahan biaya >20% ditahan; setujui dengan `python3 katalog.py --setujui`.
@@ -84,7 +88,8 @@ Cek tabel harga: `python3 katalog.py --cek`.
   Studio Karakter/Video Faceless/Buat Prompt AI/Gudang Prompt
   (penyusun prompt -> Studio), Riwayat, Aset Saya, Kreator &
   Afiliasi (poin/tukar/cair), Top up (QRIS bila gateway aktif),
-  Daftar Harga Model (katalog Muller + margin x1,65 auto-update,
+  Daftar Harga Model (katalog Muller standar x1,40 /
+  premium x1,30 auto-update,
   API `/api/web/catalog`), Admin (khusus admin).
 - Segera hadir (jujur, belum aktif): Posting Karya, Auto Post,
   AI Editing, Remake Video, Motion Grafis web, Galeri Kreator,
@@ -130,3 +135,22 @@ Cek tabel harga: `python3 katalog.py --cek`.
   TXT di Cloudflare), kirim sitemap `sitemap.xml`, minta indeks URL
   beranda lewat Inspeksi URL. Panduan lengkap:
   `zyawir-jasa/PANDUAN-SEARCH-CONSOLE.md`.
+
+## Simulasi final diterapkan (landing clean + OTP + admin terpisah)
+- Landing bersih clean seperti screenshot mobile: header logo +
+  **Buka Studio** + burger menu, hero penuh beranimasi CSS (zoom,
+  cahaya emas, partikel; tombol jeda/putar; mati saat reduced
+  motion), prompt box (chip Video/Gambar/Musik), tombol besar
+  **Mulai Buat** (prompt terbawa ke Studio), tiga keunggulan.
+- Login seperti Muller: tombol **Lanjutkan dengan Google** di atas,
+  pemisah "atau", **Pakai email / OTP** membuka tab **Masuk** /
+  **Daftar Akun** (nama+email). OTP 6 angka dari
+  `noreply@pinmedia.biz.id`, berlaku 10 menit, sekali pakai,
+  maks 5x salah. API: `POST /api/web/otp/request`,
+  `POST /api/web/otp/verify`. Kode bot Telegram tetap tersedia.
+- Dashboard sidebar Muller untuk pengguna; konsol **Admin**
+  terpisah lewat pengalih Pengguna/Admin (khusus admin): Ringkasan,
+  Order & Pembayaran, Pencairan Poin, Harga & Margin (biaya Muller,
+  markup, harga jual per model + harga tertahan), Pengguna.
+- Harga: standar x1,40, premium x1,30 dari biaya Muller,
+  auto-update katalog; poin referral 10% + poin kreator tetap.

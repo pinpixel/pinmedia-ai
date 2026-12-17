@@ -3,8 +3,9 @@
 
 Biaya dasar diambil dari katalog publik Muller AI
 (GET https://mullerai.id/api/open/v1/pricing, tanpa kunci).
-Harga jual = biaya Muller x MARKUP (1,65), dibulatkan ke atas ke
-kelipatan 10 kredit, dengan lantai mutlak x LANTAI (1,30).
+Harga jual dua tingkat dari biaya Muller: model standar x MARKUP
+(1,40), model premium x MARKUP_PREMIUM (1,30) agar tidak kemahalan.
+Dibulatkan ke atas ke kelipatan 10 kredit, lantai mutlak x LANTAI.
 1 kredit = Rp1.
 
 - Cache lokal `katalog_cache.json` di folder yang sama; TTL dari
@@ -20,7 +21,8 @@ kelipatan 10 kredit, dengan lantai mutlak x LANTAI (1,30).
 """
 import json, math, os, threading, time, urllib.request
 
-MARKUP = float(os.environ.get("KATALOG_MARKUP", "1.65"))
+MARKUP = float(os.environ.get("KATALOG_MARKUP", "1.40"))
+MARKUP_PREMIUM = float(os.environ.get("KATALOG_MARKUP_PREMIUM", "1.30"))
 LANTAI = float(os.environ.get("KATALOG_LANTAI", "1.30"))
 TTL = int(os.environ.get("KATALOG_TTL_DETIK", "3600"))
 AMBANG_TAHAN = 0.20  # perubahan biaya >20% ditahan
@@ -40,11 +42,11 @@ PENAWARAN = {
  "m_wan": ("wan-3-0", "video", 10, 3885),
  "m_seedmini": ("seedance-2-0-mini", "video", 10, 4146),
  "m_kling25": ("kling-2-5-turbo-pro", "video", 10, 4323),
- "m_kling3": ("kling-3-0", "video", 10, 7246),
+ "m_kling3": ("kling-3-0", "video", 10, 7550),
  "m_kling3t": ("kling-3-0-turbo", "video", 10, 9331),
- "m_seed25": ("seedance-2-5", "video", 10, 11392),
+ "m_seed25": ("seedance-2-5", "video", 10, 11875),
  "m_kling4": ("kling-4-0", "video", 10, 14762),
- "m_veolite": ("veo-3-1-lite-v7", "video", 8, 1154),
+ "m_veolite": ("veo-3-1-lite-v7", "video", 8, 800),
  "m_groklite": ("grok-1-5-lite-v6", "video", 10, 446),
  "m_grok15": ("grok-1-5-r1", "video", 10, 1154),
  "m_seed2": ("seedance-2-15s-v5", "video", 15, 4154),
@@ -52,14 +54,14 @@ PENAWARAN = {
  "m_kling21": ("kling-2-1-pro-10s-v5", "video", 10, 4154),
  "m_kling4v5": ("kling-4-20s-v5", "video", 20, 6754),
  "m_wanv1": ("wan-3-0-video-v1", "video", 10, 4000),
- "m_mc26std": ("mc-kling-2-6-std-30s-v1", "video", 30, 1154),
- "m_mc26pro": ("mc-kling-2-6-pro-30s-v1", "video", 30, 1908),
- "m_mc30std": ("mc-kling-3-0-std-30s-v1", "video", 30, 2646),
+ "m_mc26std": ("mc-kling-2-6-std-30s-v1", "video", 30, 1150),
+ "m_mc26pro": ("mc-kling-2-6-pro-30s-v1", "video", 30, 1900),
+ "m_mc30std": ("mc-kling-3-0-std-30s-v1", "video", 30, 2650),
  "m_mc30pro": ("mc-kling-3-0-pro-30s-v1", "video", 30, 3000),
  "m_mcv8": ("kling-mc-2-6-std-v8", "video", 30, 2246),
  "m_wanmotion": ("wan-motion-15s-v11", "video", 15, 1508),
- "g_nb3v17": ("nano-banana-3-v17", "gambar", 0, 154),
- "g_nbpv17": ("nano-banana-pro-v17", "gambar", 0, 154),
+ "g_nb3v17": ("nano-banana-3-v17", "gambar", 0, 150),
+ "g_nbpv17": ("nano-banana-pro-v17", "gambar", 0, 150),
  "g_nb3v7": ("nano-banana-3-v7", "gambar", 0, 200),
  "g_gpt26": ("gpt-image-2-6-flare", "gambar", 0, 216),
  "g_nb21": ("nano-banana-2-1", "gambar", 0, 325),
@@ -69,24 +71,54 @@ PENAWARAN = {
  "g_nbp": ("nano-banana-pro", "gambar", 0, 875),
  "f_multi": ("muse", "video", 10, 300),
  "f_ref": ("omni-flash", "video", 10, 400),
- "f_transform": ("nano-banana-3-v17", "gambar", 0, 154),
+ "f_transform": ("nano-banana-3-v17", "gambar", 0, 150),
  "f_model": ("nano-banana-3-v7", "gambar", 0, 200),
  "f_voice": ("lyria-clip-30s-r6", "video", 30, 954),
  "f_sharpen": ("video-upscaler-v13", "video", 5, 846),
 }
 
 
-def harga_jual(biaya):
+# Model premium: markup lebih rendah (x1,30) supaya nominal besar
+# tidak kemahalan. Sisanya standar x1,40.
+PREMIUM = {
+    "m_kling25", "m_kling3", "m_kling3t", "m_seed25", "m_kling4",
+    "m_veolite", "m_kling21", "m_kling4v5", "g_nbp",
+}
+
+
+def tier(kunci):
+    return "premium" if kunci in PREMIUM else "standar"
+
+
+def markup(kunci=None):
+    return MARKUP_PREMIUM if kunci in PREMIUM else MARKUP
+
+
+def harga_jual(biaya, kunci=None):
     """Biaya Muller -> harga jual kredit (1 kredit = Rp1)."""
     if not biaya or biaya <= 0:
         return 0
-    target = max(biaya * MARKUP, biaya * LANTAI)
+    target = max(biaya * markup(kunci), biaya * LANTAI)
     return int(math.ceil(target / 10.0) * 10)
 
 
 def _bangun(biaya_per_kunci):
-    return {k: (model, jenis, harga_jual(biaya_per_kunci.get(k, awal)), durasi)
+    return {k: (model, jenis,
+                harga_jual(biaya_per_kunci.get(k, awal), k), durasi)
             for k, (model, jenis, durasi, awal) in PENAWARAN.items()}
+
+
+def info_harga():
+    """Rincian biaya Muller + markup + harga jual per penawaran,
+    untuk konsol admin (Harga & margin)."""
+    with _KUNCI:
+        return {k: {"model": PENAWARAN[k][0], "jenis": PENAWARAN[k][1],
+                    "durasi": PENAWARAN[k][2], "tier": tier(k),
+                    "biaya_muller": _biaya.get(k, PENAWARAN[k][3]),
+                    "markup": markup(k),
+                    "harga_jual": harga_jual(
+                        _biaya.get(k, PENAWARAN[k][3]), k)}
+                for k in PENAWARAN}
 
 
 _KUNCI = threading.Lock()
@@ -245,6 +277,7 @@ if __name__ == "__main__":
           ringkas["berubah"], "| tertahan:", ringkas["tertahan"])
     for kunci, (model, jenis, harga, durasi) in sorted(MODELS.items()):
         print(f"{kunci:12} {model:28} {jenis:6} durasi={durasi:2} "
+              f"tier={tier(kunci):7} x{markup(kunci):.2f} "
               f"biaya={_biaya[kunci]:6} jual={harga:6}")
 
 
@@ -253,6 +286,6 @@ def daftar_tertahan():
     with _KUNCI:
         return {k: {"model": PENAWARAN[k][0], "biaya_lama": v["lama"],
                     "biaya_baru": v["baru"],
-                    "jual_lama": harga_jual(v["lama"]),
-                    "jual_baru": harga_jual(v["baru"]), "ts": v.get("ts")}
+                    "jual_lama": harga_jual(v["lama"], k),
+                    "jual_baru": harga_jual(v["baru"], k), "ts": v.get("ts")}
                 for k, v in _tertahan.items() if k in PENAWARAN}
