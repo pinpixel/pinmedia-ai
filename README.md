@@ -17,10 +17,15 @@ Semua rahasia lewat environment variable / file `.env` (tidak ikut repo):
 - `MULLER_API_KEY`
 - `FAL_KEY`
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
-- OTP email: `SMTP_HOST`, `SMTP_PORT` (bawaan 587), `SMTP_USERNAME`,
-  `SMTP_PASSWORD`, `SMTP_FROM` (bawaan `noreply@pinmedia.biz.id`),
-  opsional `SMTP_TLS=0`. Tanpa SMTP, OTP email menjawab belum aktif
-  dan login Google/kode bot tetap jalan.
+- OTP email (`email_otp.py`, template HTML mewah + teks): `SMTP_HOST`,
+  `SMTP_PORT` (587 STARTTLS / 465 SSL), `SMTP_USERNAME`, `SMTP_PASSWORD`,
+  `SMTP_FROM` (bawaan `noreply@pinmedia.biz.id`), opsional
+  `SMTP_REPLY_TO`, `SMTP_SSL=1`, `SMTP_TLS=0`. Kode 6 angka berlaku
+  10 menit, sekali pakai, maks 5x salah, jeda kirim ulang 60 detik,
+  rate limit persisten per email/IP. Tanpa SMTP, OTP email menjawab
+  belum aktif dan login Google/kode bot tetap jalan. Panduan pasang
+  SMTP + SPF/DKIM/DMARC: `PANDUAN-OTP-EMAIL.md` (password hanya diisi
+  pemilik di `.env` server, tidak pernah lewat chat).
 - `ADMIN_IDS`, `AFFILIATE_URL`, `PORT`
 
 Database SQLite lokal (`*.db`) juga tidak ikut repo.

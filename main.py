@@ -3,7 +3,7 @@
 top-up manual (admin), generate video/gambar via fal.ai bila FAL_KEY tersedia.
 Token & kunci dibaca dari environment, tidak pernah ditulis di kode."""
 import os, json, sqlite3, time, urllib.request, threading, requests, re as _re_harga
-import katalog, dompet, pembayaran, fitur, hashlib as _hashlib_idem, uuid as _uuid
+import katalog, dompet, pembayaran, fitur, email_otp, hashlib as _hashlib_idem, uuid as _uuid
 SESI = requests.Session()
 
 def _bersihkan_nilai_env(kunci, nilai):
@@ -53,15 +53,11 @@ GOOGLE_CLIENT_ID = "".join(os.environ.get("GOOGLE_CLIENT_ID", "").split())
 GOOGLE_CLIENT_SECRET = "".join(os.environ.get("GOOGLE_CLIENT_SECRET", "").split())
 GOOGLE_REDIRECT_URI = os.environ.get("GOOGLE_REDIRECT_URI", "https://pinmedia.biz.id/auth/google/callback").strip()
 # OTP email resmi: pengirim noreply@pinmedia.biz.id lewat SMTP server
-# (diisi CEO di .env Altare: SMTP_HOST, SMTP_PORT, SMTP_USERNAME,
-# SMTP_PASSWORD; opsional SMTP_FROM, SMTP_TLS=0 untuk tanpa STARTTLS).
-# Selama SMTP belum terisi, OTP email menjawab belum aktif secara jujur
-# dan login Google / kode bot tetap jalan.
-SMTP_HOST = os.environ.get("SMTP_HOST", "").strip()
-SMTP_PORT = int(os.environ.get("SMTP_PORT", "587") or 587)
-SMTP_USERNAME = os.environ.get("SMTP_USERNAME", "").strip()
-SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
-SMTP_FROM = os.environ.get("SMTP_FROM", "noreply@pinmedia.biz.id").strip()
+# (diisi CEO sendiri di .env Altare, tidak pernah lewat chat; panduan
+# lengkap SMTP + SPF/DKIM/DMARC di PANDUAN-OTP-EMAIL.md). Selama SMTP
+# belum terisi, OTP email menjawab belum aktif secara jujur dan login
+# Google / kode bot tetap jalan.
+SMTP_FROM = email_otp.konfigurasi()["from"]
 AFFILIATE_URL = os.environ.get("AFFILIATE_URL", "")
 ADMIN_IDS = {int(x) for x in os.environ.get("ADMIN_IDS", "").split(",") if x.strip()}
 DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bot.db")
@@ -1238,6 +1234,9 @@ def _web_db(c):
     c.execute("CREATE TABLE IF NOT EXISTS web_accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, pw_hash TEXT NOT NULL, uid INTEGER UNIQUE NOT NULL, created INTEGER, last_login INTEGER)")
     c.execute("CREATE TABLE IF NOT EXISTS web_oauth_states(state_hash TEXT PRIMARY KEY, nonce_hash TEXT, expires INTEGER, used INTEGER DEFAULT 0)")
     c.execute("CREATE TABLE IF NOT EXISTS web_email_otps(email TEXT PRIMARY KEY, mode TEXT, nama TEXT, code_hash TEXT, expires INTEGER, attempts INTEGER DEFAULT 0, created INTEGER)")
+    # Log permintaan OTP untuk rate limit persisten (bertahan restart):
+    # email + hash IP saja, kode tidak pernah dicatat.
+    c.execute("CREATE TABLE IF NOT EXISTS web_email_otp_log(email TEXT, ip_hash TEXT, created INTEGER)")
     # Alias hasil penggabungan akun terbelah (mis. Google membuat uid web
     # baru padahal saldo/order ada di uid bot/lama). Baris lama tidak
     # dihapus: alias menunjuk uid kanonik pemilik saldo & order.
@@ -1336,7 +1335,9 @@ def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
                               ("topup", "user"), ("pencairan", "user"),
                               ("invoice_topup", "user"),
                               ("web_accounts", "uid"),
-                              ("web_sessions", "uid"), ("web_codes", "uid")):
+                              ("web_sessions", "uid"), ("web_codes", "uid"),
+                              ("web_characters", "uid"),
+                              ("stored_assets", "uid")):
         if nama_tabel in tabel:
             c.execute(f"UPDATE {nama_tabel} SET {kolom}=? WHERE {kolom}=?",
                       (tujuan, sumber))
@@ -1537,33 +1538,22 @@ def masuk_web(email, pw):
     return 200, {"uid": uid, "email": email, "saldo": saldo(uid)}, token
 
 # --- Daftar & masuk pakai OTP email resmi (noreply@pinmedia.biz.id) ---
+OTP_BERLAKU_DETIK = 600
+OTP_JEDA_KIRIM_ULANG = 60
+
 def otp_email_aktif():
-    return bool(SMTP_HOST and SMTP_FROM)
+    return email_otp.aktif()
 
-def _kirim_otp_email(email, kode):
-    """Kirim kode OTP lewat SMTP. Dipisah agar uji bisa menggantinya.
-    Return True bila terkirim. Kode tidak pernah dicatat di log."""
-    import smtplib
-    from email.message import EmailMessage
-    pesan = EmailMessage()
-    pesan["From"] = f"PIN MEDIA AI <{SMTP_FROM}>"
-    pesan["To"] = email
-    pesan["Subject"] = f"{kode} adalah kode masuk PIN MEDIA AI kamu"
-    pesan.set_content(
-        f"Kode OTP PIN MEDIA AI kamu: {kode}\n\n"
-        "Kode berlaku 10 menit dan hanya bisa dipakai sekali.\n"
-        "Jangan berikan kode ini ke siapa pun.\n\n"
-        "PIN MEDIA AI - pinmedia.biz.id")
-    with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as smtp:
-        if os.environ.get("SMTP_TLS", "1") != "0":
-            smtp.starttls()
-        if SMTP_USERNAME:
-            smtp.login(SMTP_USERNAME, SMTP_PASSWORD)
-        smtp.send_message(pesan)
-    return True
+def _kirim_otp_email(email, kode, nama="", mode="masuk"):
+    """Kirim OTP template mewah via email_otp. Dipisah agar uji bisa
+    menggantinya. Kode tidak pernah dicatat di log."""
+    return email_otp.kirim(email, kode, nama=nama, mode=mode)
 
-def minta_otp_email(email, mode, nama=""):
-    """Return (http_code, dict). mode 'masuk'|'daftar'."""
+def minta_otp_email(email, mode, nama="", ip=""):
+    """Return (http_code, dict). mode 'masuk'|'daftar'.
+
+    Rate limit persisten: jeda kirim ulang 60 detik per email, maks
+    5 kode/email/jam, 10 kode/email/hari, 10 kode/IP/jam."""
     email = _normal_email(email)
     mode = "daftar" if mode == "daftar" else "masuk"
     nama = " ".join(str(nama or "").split())[:120]
@@ -1580,20 +1570,47 @@ def minta_otp_email(email, mode, nama=""):
         return 404, {"error": "Email belum terdaftar. Pindah ke tab Daftar Akun dulu."}
     if mode == "daftar" and ada:
         return 409, {"error": "Email sudah terdaftar. Pindah ke tab Masuk."}
+    c.execute("DELETE FROM web_email_otp_log WHERE created<?", (kini - 86400,))
+    ip_hash = _hash_rahasia("otp-ip:" + str(ip or "-"))
+    terakhir = c.execute(
+        "SELECT MAX(created) FROM web_email_otp_log WHERE email=?",
+        (email,)).fetchone()[0]
+    if terakhir and kini - terakhir < OTP_JEDA_KIRIM_ULANG:
+        tunggu = OTP_JEDA_KIRIM_ULANG - (kini - terakhir)
+        return 429, {"error": f"Kode baru saja dikirim. Tunggu {tunggu} detik untuk kirim ulang.",
+                     "retry_after": tunggu}
+    per_jam = c.execute(
+        "SELECT COUNT(*) FROM web_email_otp_log WHERE email=? AND created>=?",
+        (email, kini - 3600)).fetchone()[0]
+    per_hari = c.execute(
+        "SELECT COUNT(*) FROM web_email_otp_log WHERE email=?",
+        (email,)).fetchone()[0]
+    ip_jam = c.execute(
+        "SELECT COUNT(*) FROM web_email_otp_log WHERE ip_hash=? AND created>=?",
+        (ip_hash, kini - 3600)).fetchone()[0]
+    if per_jam >= 5 or per_hari >= 10 or ip_jam >= 10:
+        return 429, {"error": "Terlalu banyak permintaan OTP. Coba lagi nanti / masuk pakai Google.",
+                     "retry_after": 3600}
     kode = "".join(_secrets.choice("0123456789") for _ in range(6))
     c.execute("INSERT OR REPLACE INTO web_email_otps VALUES(?,?,?,?,?,0,?)",
               (email, mode, nama, _hash_rahasia(email + ":" + kode),
-               kini + 600, kini))
+               kini + OTP_BERLAKU_DETIK, kini))
+    c.execute("INSERT INTO web_email_otp_log VALUES(?,?,?)",
+              (email, ip_hash, kini))
     c.commit()
     try:
-        _kirim_otp_email(email, kode)
+        _kirim_otp_email(email, kode, nama=nama, mode=mode)
     except Exception:
+        # Kode yang gagal terkirim tidak boleh bisa dipakai; log tetap
+        # dihitung agar kegagalan tidak jadi celah spam.
         c.execute("DELETE FROM web_email_otps WHERE email=?", (email,))
         c.commit()
         return 502, {"error": "Email OTP gagal terkirim. Coba lagi / masuk pakai Google."}
+    pengirim = email_otp.konfigurasi()["from"]
     return 200, {"ok": True, "email": email, "mode": mode,
-                 "pengirim": SMTP_FROM, "berlaku_detik": 600,
-                 "pesan": f"Kode OTP dikirim dari {SMTP_FROM} ke {email}. Berlaku 10 menit."}
+                 "pengirim": pengirim, "berlaku_detik": OTP_BERLAKU_DETIK,
+                 "jeda_kirim_ulang": OTP_JEDA_KIRIM_ULANG,
+                 "pesan": f"Kode OTP dikirim dari {pengirim} ke {email}. Berlaku 10 menit. Cek juga folder Spam/Promosi."}
 
 def verifikasi_otp_email(email, kode):
     """Return (http_code, dict, token|None). Sekali pakai, maks 5 salah."""
@@ -1792,7 +1809,7 @@ def _cek_order_web(uid, oid):
     status, url = o["status"], o.get("url")
     if status in ("dibuat", "processing") and o.get("muller_oid"):
         try:
-            if str(o.get("source") or "").endswith("-rest") or str(o.get("cbkey", "")).startswith(("m_mc", "f_", "a_", "g_upscale")):
+            if str(o.get("source") or "").startswith(("web", "developer")) or str(o.get("cbkey", "")).startswith(("m_mc", "f_", "a_", "g_upscale")):
                 st = rest("GET", "/tasks/" + str(o["muller_oid"]))
                 sm = str(st.get("status", "")).lower()
                 url_baru = (st.get("output") or {}).get("url", "")
@@ -1985,6 +2002,243 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
                  "harga": total, "harga_per_hasil": harga,
                  "jumlah": jumlah, "saldo": saldo(uid)}
 
+# ===== Studio Karakter (fungsi & tata letak ala studio karakter) =====
+# Sheet/variasi/swap memakai model gambar katalog yang mendukung foto
+# acuan; harga estimasi dan potongan nyata sama-sama dari katalog.py
+# (standar x1,40 / premium x1,30, auto-update, >20% ditahan admin).
+KARAKTER_MODEL_KEYS = [k for k in (
+    "g_nb3v17", "g_gpt26", "g_nb21", "g_sd55", "g_nb3v7",
+    "g_sd50p", "g_nbp") if k in WEB_MODELS]
+KARAKTER_AKSI = {
+    "sheet": {"label": "Character Sheet",
+              "deskripsi": "Lembar karakter: tampak depan, samping, belakang, ekspresi, dan detail outfit dalam satu gambar.",
+              "rasio": "16:9", "foto_kedua": False},
+    "portrait": {"label": "Potret Utama",
+                 "deskripsi": "Potret utama karakter untuk cover dan referensi berikutnya.",
+                 "rasio": "3:4", "foto_kedua": False},
+    "pose": {"label": "Variasi Pose",
+             "deskripsi": "Pose baru, wajah dan outfit khas tetap sama.",
+             "rasio": "3:4", "foto_kedua": False},
+    "ekspresi": {"label": "Variasi Ekspresi",
+                 "deskripsi": "Ekspresi baru tanpa mengubah identitas karakter.",
+                 "rasio": "1:1", "foto_kedua": False},
+    "outfit": {"label": "Variasi Outfit",
+               "deskripsi": "Ganti outfit, karakter tetap orang yang sama.",
+               "rasio": "3:4", "foto_kedua": False},
+    "latar": {"label": "Ganti Latar",
+              "deskripsi": "Pindahkan karakter ke latar baru dengan cahaya alami.",
+              "rasio": "3:4", "foto_kedua": False},
+    "face_swap": {"label": "Face Swap",
+                  "deskripsi": "Wajah karakter dipasang ke foto target; rambut, outfit, dan latar target dipertahankan.",
+                  "rasio": "3:4", "foto_kedua": True,
+                  "label_foto_kedua": "Foto target"},
+    "background_swap": {"label": "Background Swap",
+                        "deskripsi": "Karakter dipindah ke latar dari foto kedua.",
+                        "rasio": "3:4", "foto_kedua": True,
+                        "label_foto_kedua": "Foto latar"},
+    "outfit_swap": {"label": "Outfit Swap",
+                    "deskripsi": "Outfit dari foto kedua dipakai karakter ini.",
+                    "rasio": "3:4", "foto_kedua": True,
+                    "label_foto_kedua": "Foto outfit"},
+    "pose_swap": {"label": "Swap Position & Pose",
+                  "deskripsi": "Pose dan sudut kamera mengikuti foto acuan kedua.",
+                  "rasio": "3:4", "foto_kedua": True,
+                  "label_foto_kedua": "Foto pose acuan"},
+}
+
+
+def _harga_mulai_model(kunci):
+    varian = [v["harga"] for v in katalog.varian(kunci) if v["tersedia"]]
+    return min(varian) if varian else MODELS[kunci][2]
+
+
+def _katalog_karakter():
+    model = [{"key": k, "nama": WEB_MODELS[k], "tier": katalog.tier(k),
+              "harga": _harga_mulai_model(k),
+              "aspek": katalog.metadata(k).get("aspek") or [],
+              "varian": katalog.varian(k)}
+             for k in KARAKTER_MODEL_KEYS]
+    harga_mulai = min((m["harga"] for m in model), default=0)
+    aksi = [dict({"key": k, "harga_mulai": harga_mulai}, **v)
+            for k, v in KARAKTER_AKSI.items()]
+    return {"aksi": aksi, "model": model, "harga_mulai": harga_mulai,
+            "catatan": "Estimasi per hasil mengikuti model, resolusi, dan "
+                       "jumlah hasil. Harga final terlihat sebelum generate; "
+                       "generate gagal kredit kembali otomatis."}
+
+
+def _prompt_karakter(karakter, aksi, opsi):
+    opsi = opsi or {}
+    identitas = (karakter.get("prompt") or
+                 fitur.prompt_identitas_karakter(karakter))
+    pose = " ".join(str(opsi.get("pose") or "").split())[:200]
+    ekspresi = " ".join(str(opsi.get("ekspresi") or "").split())[:200]
+    outfit = " ".join(str(opsi.get("outfit") or "").split())[:300]
+    latar = " ".join(str(opsi.get("latar") or "").split())[:300]
+    tambahan = " ".join(str(opsi.get("prompt") or "").split())[:1000]
+    punya_foto = bool(karakter.get("punya_foto"))
+    acuan = ("Foto pertama adalah referensi identitas karakter: pertahankan "
+             "wajah, bentuk wajah, warna kulit, rambut/hijab, dan ciri khas "
+             "yang sama persis. " if punya_foto else "")
+    instruksi = {
+        "sheet": ("Buat character sheet profesional satu gambar berisi "
+                  "tampak depan, samping, dan belakang, 4 ekspresi wajah, "
+                  "detail outfit, dan palet warna karakter; latar studio "
+                  "bersih, label rapi, karakter yang sama di semua panel."),
+        "portrait": ("Buat potret utama karakter, 3/4 badan, menatap kamera, "
+                     "pencahayaan studio lembut, detail tinggi."),
+        "pose": f"Buat variasi pose: {pose or 'berdiri percaya diri, satu tangan di pinggang'}.",
+        "ekspresi": f"Buat variasi ekspresi: {ekspresi or 'senyum hangat percaya diri'}, close-up wajah dan bahu.",
+        "outfit": f"Ganti outfit karakter menjadi: {outfit or 'outfit kasual elegan modern'}. Wajah dan identitas tidak berubah.",
+        "latar": f"Pindahkan karakter ke latar: {latar or 'kafe hangat cahaya sore'}. Sesuaikan cahaya dan bayangan secara alami.",
+        "face_swap": ("Foto kedua adalah foto target. Pasang wajah karakter "
+                      "dari foto pertama ke orang di foto target; pertahankan "
+                      "rambut/hijab, outfit, pose, dan latar foto target, "
+                      "hasil fotorealistik tanpa distorsi wajah."),
+        "background_swap": ("Foto kedua adalah latar tujuan. Tempatkan "
+                            "karakter dari foto pertama ke latar foto kedua "
+                            "dengan skala, cahaya, dan bayangan alami."),
+        "outfit_swap": ("Foto kedua adalah referensi outfit. Pakaikan outfit "
+                        "itu ke karakter dari foto pertama; wajah dan "
+                        "identitas karakter tidak berubah."),
+        "pose_swap": ("Foto kedua adalah acuan pose dan sudut kamera. "
+                      "Samakan pose karakter dari foto pertama dengan acuan "
+                      "itu; wajah, outfit khas, dan identitas tetap sama."),
+    }.get(aksi, "Buat hasil karakter yang konsisten.")
+    bagian = [acuan + instruksi, "Identitas karakter: " + identitas]
+    if pose and aksi not in ("pose", "pose_swap"):
+        bagian.append("Pose: " + pose)
+    if ekspresi and aksi != "ekspresi":
+        bagian.append("Ekspresi: " + ekspresi)
+    if outfit and aksi not in ("outfit", "outfit_swap"):
+        bagian.append("Outfit: " + outfit)
+    if latar and aksi not in ("latar", "background_swap"):
+        bagian.append("Latar: " + latar)
+    if tambahan:
+        bagian.append(tambahan)
+    bagian.append("Fotorealistik, detail tinggi, tidak ada orang lain, "
+                  "tidak ada teks acak.")
+    return " ".join(bagian)[:5000]
+
+
+def _media_id_karakter(uid, karakter):
+    """Media id supplier segar dari foto lokal karakter (anti kedaluwarsa)."""
+    c = _web_db(db())
+    berkas = fitur.bytes_referensi_karakter(c, uid, karakter["id"])
+    if berkas:
+        data, nama, _mime = berkas
+        hasil = unggah_muller_info(data, nama)
+        media_id = hasil.get("id")
+        if media_id:
+            fitur.simpan_media_id_karakter(c, uid, karakter["id"], media_id)
+            return media_id
+    return fitur.media_id_referensi_karakter(c, uid, karakter["id"])
+
+
+def _generate_karakter(uid, data):
+    data = data or {}
+    c = _web_db(db())
+    karakter = fitur.ambil_karakter(c, uid, data.get("character_id"))
+    if not karakter:
+        return 404, {"error": "Karakter tidak ditemukan. Simpan karakter dulu."}
+    aksi = str(data.get("aksi") or "sheet")
+    if aksi not in KARAKTER_AKSI:
+        return 400, {"error": "Aksi Studio Karakter tidak dikenal."}
+    model = str(data.get("model") or KARAKTER_MODEL_KEYS[0])
+    if model not in KARAKTER_MODEL_KEYS:
+        return 400, {"error": "Model gambar karakter tidak tersedia."}
+    info_aksi = KARAKTER_AKSI[aksi]
+    ekstra = data.get("images") or []
+    if not isinstance(ekstra, list) or len(ekstra) > 2 or not all(
+            _media_id_valid(x) for x in ekstra):
+        return 400, {"error": "Foto kedua tidak valid."}
+    if info_aksi["foto_kedua"] and not ekstra:
+        return 400, {"error": info_aksi["label"] + " butuh " +
+                              info_aksi.get("label_foto_kedua", "foto kedua") +
+                              ". Upload dulu ya."}
+    if info_aksi["foto_kedua"] and not karakter.get("punya_foto"):
+        return 400, {"error": "Aksi swap butuh karakter berfoto. Upload foto "
+                              "karakter dulu."}
+    images = []
+    if karakter.get("punya_foto"):
+        if not MULLER_KEY:
+            return 503, {"error": "Server generate belum tersambung. "
+                                  "Kredit tidak dipotong."}
+        try:
+            media_id = _media_id_karakter(uid, karakter)
+        except Exception:
+            return 502, {"error": "Foto karakter gagal disiapkan. "
+                                  "Kredit tidak dipotong, coba lagi."}
+        if not media_id:
+            return 502, {"error": "Foto karakter tidak terbaca. Upload ulang "
+                                  "foto karakter."}
+        images.append(media_id)
+    for media_id in ekstra:
+        if media_id not in images:
+            images.append(media_id)
+    prompt = _prompt_karakter(karakter, aksi, data)
+    rasio = str(data.get("aspect_ratio") or info_aksi["rasio"])
+    kode_http, hasil = web_generate(
+        uid, model, prompt, rasio,
+        str(data.get("idempotency_key") or "")[:80],
+        {"mode": "default", "resolution": data.get("resolution"),
+         "count": data.get("count") or 1, "images": images},
+        source="web-character")
+    if kode_http in (200, 202):
+        order_ids = hasil.get("order_ids") or [hasil.get("order_id")]
+        fitur.tautkan_aset_karakter(
+            c, uid, karakter["id"], [x for x in order_ids if x], aksi,
+            info_aksi["label"] + " · " + karakter["nama"])
+        hasil = dict(hasil)
+        hasil["karakter"] = fitur.ambil_karakter(c, uid, karakter["id"])
+        hasil["aksi"] = aksi
+    return kode_http, hasil
+
+
+def _pakai_karakter(uid, data):
+    data = data or {}
+    c = _web_db(db())
+    karakter = fitur.ambil_karakter(c, uid, data.get("character_id"))
+    if not karakter:
+        return 404, {"error": "Karakter tidak ditemukan."}
+    tujuan = str(data.get("tujuan") or "gambar")
+    if tujuan not in ("gambar", "video", "motion"):
+        return 400, {"error": "Tujuan studio tidak dikenal."}
+    media = None
+    if karakter.get("punya_foto"):
+        if not MULLER_KEY:
+            return 503, {"error": "Server upload belum tersambung."}
+        try:
+            media_id = _media_id_karakter(uid, karakter)
+        except Exception:
+            return 502, {"error": "Foto karakter gagal disiapkan. Coba lagi."}
+        if media_id:
+            media = {"id": media_id, "nama": karakter["nama"] + " (karakter)",
+                     "preview": karakter.get("cover_url") or
+                                karakter.get("reference_url") or "",
+                     "size": 0}
+    identitas = karakter.get("prompt") or fitur.prompt_identitas_karakter(karakter)
+    if tujuan == "gambar":
+        model, mode = KARAKTER_MODEL_KEYS[0], "default"
+        prompt = ("Buat gambar karakter yang sama persis dengan foto acuan. "
+                  "Identitas: " + identitas +
+                  ". Adegan: [tulis adegan, pose, outfit, dan latar di sini]")
+    elif tujuan == "video":
+        model = "m_omni" if "m_omni" in WEB_MODELS else "m_muse"
+        mode = "ingredients" if media and model == "m_omni" else (
+            "text" if model == "m_omni" else "default")
+        prompt = ("Video karakter yang sama persis dengan foto acuan, wajah "
+                  "konsisten. Identitas: " + identitas +
+                  ". Gerakan/adegan: [tulis gerakan dan adegan di sini]")
+    else:
+        model, mode = "m_mc30std", "default"
+        prompt = ("Gerakkan karakter dari foto acuan mengikuti video gerakan. "
+                  "Identitas: " + identitas)
+    return 200, {"ok": True, "karakter": karakter, "tujuan": tujuan,
+                 "model": model, "mode": mode, "prompt": prompt[:5000],
+                 "media": media}
+
+
 ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
 def _email_web(uid):
     row = _web_db(db()).execute("SELECT email FROM web_accounts WHERE uid=?", (uid,)).fetchone()
@@ -2010,6 +2264,7 @@ def _data_admin_web():
     r["katalog_harga"] = katalog.info_harga()
     r["qris_aktif"] = pembayaran.aktif()
     r["otp_email_aktif"] = otp_email_aktif()
+    r["otp_email_status"] = email_otp.status_publik()
     r["google_aktif"] = google_aktif()
     # Saldo/order per identitas: akun terbelah langsung terlihat
     # (uid baru saldo 0 vs uid lama saldo/order besar) untuk digabung.
@@ -2938,7 +3193,15 @@ class Handler(BaseHTTPRequestHandler):
                 fitur.jadwalkan_backfill(lambda: _web_db(db()), uid)
                 self._json(200, fitur.storage_usage(c, uid))
         elif u.path in ("/api/web/catalog", "/api/web/models"):
-            self._json(200, {"models": _katalog_publik()})
+            self._json(200, {"models": _katalog_publik(),
+                             "karakter": _katalog_karakter()})
+        elif u.path == "/api/web/characters":
+            uid = _uid_dari_sesi(self._sesi_token())
+            if not uid: self._json(401, {"error": "Belum login."}); return
+            self._json(200, {"karakter": fitur.daftar_karakter(
+                                 _web_db(db()), uid),
+                             "katalog": _katalog_karakter(),
+                             "saldo": saldo(uid)})
         elif u.path == "/api/web/orders":
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."}); return
@@ -2966,7 +3229,7 @@ class Handler(BaseHTTPRequestHandler):
         else: self._send(404, "Not found", "text/plain")
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
-        batas = 100 * 1024 * 1024 if self.path == "/api/web/upload" else 5 * 1024 * 1024 if self.path in ("/api/web/profile/avatar", "/api/web/profile/cover") else 65536
+        batas = 100 * 1024 * 1024 if self.path == "/api/web/upload" else 20 * 1024 * 1024 if self.path in ("/api/web/characters/upload", "/api/web/characters/photo") else 5 * 1024 * 1024 if self.path in ("/api/web/profile/avatar", "/api/web/profile/cover") else 65536
         if n > batas:
             self._json(413, {"error": "Permintaan terlalu besar."}); return
         raw = self.rfile.read(n) if n else b""
@@ -2994,10 +3257,49 @@ class Handler(BaseHTTPRequestHandler):
                 str(data_api.get("idempotency_key") or "")[:80], data_api,
                 source="developer-rest")
             self._json(kode_http, hasil); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/moderation"):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/moderation"):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
+        if self.path in ("/api/web/characters/upload", "/api/web/characters/photo"):
+            uid_kar = _uid_dari_sesi(self._sesi_token())
+            if not uid_kar:
+                self._json(401, {"error": "Belum login."}); return
+            if not _rate_ok(f"karakter-upload:{uid_kar}", 30, 3600):
+                self._json(429, {"error": "Batas upload karakter per jam tercapai."}); return
+            mime_kar = fitur._sniff_media(raw[:32])
+            if mime_kar not in ("image/jpeg", "image/png", "image/webp"):
+                self._json(400, {"error": "Foto karakter harus JPG, PNG, atau WEBP."}); return
+            from urllib.parse import unquote as _unquote_kar
+            def _header_kar(nama):
+                return _unquote_kar(self.headers.get(nama) or "")[:2000]
+            data_kar = {k: _header_kar("X-Character-" + k.title())
+                        for k in ("nama", "peran", "ciri", "gaya", "outfit",
+                                  "latar", "prompt")}
+            c_kar = _web_db(db())
+            try:
+                reference_oid = fitur.simpan_foto_referensi_karakter(
+                    c_kar, uid_kar, raw, mime_kar)
+            except Exception as e:
+                self._json(400, {"error": str(e) or "Foto karakter gagal disimpan."}); return
+            media_id_kar = None
+            if MULLER_KEY:
+                try:
+                    nama_file_kar = _unquote_kar(
+                        self.headers.get("X-File-Name") or "karakter.jpg")[:120]
+                    hasil_up_kar = unggah_muller_info(raw, nama_file_kar)
+                    media_id_kar = hasil_up_kar.get("id")
+                except Exception:
+                    media_id_kar = None  # foto lokal tetap tersimpan; generate unggah ulang
+            if self.path == "/api/web/characters/photo":
+                kode_http, hasil = fitur.set_foto_karakter(
+                    c_kar, uid_kar,
+                    _unquote_kar(self.headers.get("X-Character-Id") or ""),
+                    reference_oid, media_id_kar)
+            else:
+                kode_http, hasil = fitur.buat_karakter(
+                    c_kar, uid_kar, data_kar, reference_oid, media_id_kar)
+            self._json(kode_http, hasil); return
         if self.path == "/api/web/upload":
             uid_upload = _uid_dari_sesi(self._sesi_token())
             if not uid_upload:
@@ -3071,7 +3373,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(429, {"error": "Terlalu banyak permintaan OTP. Tunggu 10 menit."}); return
             kode_http, hasil = minta_otp_email(data.get("email"),
                                                data.get("mode"),
-                                               data.get("nama"))
+                                               data.get("nama"),
+                                               ip=self._ip())
             self._json(kode_http, hasil); return
         if self.path == "/api/web/otp/verify":
             email_norm = _normal_email(data.get("email")) or ""
@@ -3143,6 +3446,26 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     fitur.jadwalkan_salinan(lambda: _web_db(db()), oid_copy)
                     kode_http, hasil = 202, {"ok": True, "pesan": "Salinan storage sedang dibuat.", "storage": fitur.storage_usage(c, uid)}
+            self._json(kode_http, hasil); return
+        if self.path in ("/api/web/characters", "/api/web/characters/update",
+                         "/api/web/characters/delete", "/api/web/characters/cover",
+                         "/api/web/characters/generate", "/api/web/characters/use"):
+            c = _web_db(db())
+            if self.path == "/api/web/characters":
+                kode_http, hasil = fitur.buat_karakter(c, uid, data)
+            elif self.path == "/api/web/characters/update":
+                kode_http, hasil = fitur.ubah_karakter(
+                    c, uid, data.get("character_id"), data)
+            elif self.path == "/api/web/characters/delete":
+                kode_http, hasil = fitur.hapus_karakter(
+                    c, uid, data.get("character_id"))
+            elif self.path == "/api/web/characters/cover":
+                kode_http, hasil = fitur.set_cover_karakter(
+                    c, uid, data.get("character_id"), data.get("order_id"))
+            elif self.path == "/api/web/characters/generate":
+                kode_http, hasil = _generate_karakter(uid, data)
+            else:
+                kode_http, hasil = _pakai_karakter(uid, data)
             self._json(kode_http, hasil); return
         if self.path == "/api/web/profile":
             c = _web_db(db())

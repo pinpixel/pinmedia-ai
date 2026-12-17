@@ -277,6 +277,39 @@ h4 .pm-ic{width:18px;height:18px;margin-right:2px}
 .pm-code{white-space:pre-wrap;word-break:break-word;background:#0c0a08;border:1px solid #453722;border-radius:14px;padding:14px;color:#e6c887;font-size:.84rem;line-height:1.55}
 .pm-invoice{border:1px solid #453722;border-radius:16px;padding:14px;margin:10px 0;background:#16130e}
 .pm-prof-cover img.pm-cover-user{object-fit:cover}.pm-prof-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+
+/* ===== Studio Karakter PIN MEDIA ===== */
+[data-panel="karakter"]{max-width:1120px;margin:0 auto}
+.pm-kar-hero{position:relative;overflow:hidden;border:1px solid #3a2f1c;border-radius:24px;padding:22px;margin-bottom:14px;background:radial-gradient(520px 220px at 88% -30%,rgba(201,164,92,.34),transparent 62%),linear-gradient(145deg,#211a10,#12100c 58%,#0c0a08)}
+.pm-kar-hero h3{font-size:clamp(1.65rem,5vw,2.35rem)!important;line-height:1.12;margin:0 0 8px}
+.pm-kar-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,.9fr);gap:16px;align-items:start}
+.pm-kar-form{display:grid;gap:10px}
+.pm-kar-form label{display:block;color:#a89e8a;font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.pm-kar-form label .pm-input{margin-top:7px;text-transform:none;letter-spacing:0;font-weight:500}
+.pm-kar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pm-kar-card{border:1px solid #2c2619;border-radius:20px;overflow:hidden;background:#16130e;color:#f3ecdd;text-align:left;padding:0;font:inherit;cursor:pointer}
+.pm-kar-card.aktif{border-color:#c9a45c;box-shadow:0 0 0 1px #c9a45c inset}
+.pm-kar-card img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:#201b13}
+.pm-kar-awal{width:100%;aspect-ratio:4/5;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#453722,#16130e 68%);font-family:Fraunces,Georgia,serif;font-size:3rem;color:#e6c887}
+.pm-kar-card div{padding:12px}.pm-kar-card small{color:#a89e8a;line-height:1.45}
+.pm-kar-detail-head{display:flex;gap:14px;align-items:center}
+.pm-kar-detail-head img,.pm-kar-detail-awal{width:84px;height:104px;flex:none;object-fit:cover;border-radius:16px;background:#201b13}
+.pm-kar-detail-awal{display:grid;place-items:center;font-family:Fraunces,Georgia,serif;font-size:2rem;color:#e6c887}
+.pm-kar-aksi{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.pm-kar-aksi button{border:1px solid #2c2619;background:#16130e;color:#f3ecdd;border-radius:16px;padding:12px;text-align:left;font:inherit;cursor:pointer}
+.pm-kar-aksi button.aktif{border-color:#c9a45c;background:rgba(201,164,92,.14)}
+.pm-kar-aksi b{display:block}.pm-kar-aksi small{color:#a89e8a;line-height:1.4}
+.pm-kar-model{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.pm-kar-model button{border:1px solid #2c2619;background:#16130e;color:#f3ecdd;border-radius:16px;padding:11px;text-align:left;font:inherit;cursor:pointer}
+.pm-kar-model button.aktif{border-color:#c9a45c;background:rgba(201,164,92,.14)}
+.pm-kar-model small{color:#a89e8a}
+.pm-kar-aset{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pm-kar-aset article{border:1px solid #2c2619;border-radius:18px;overflow:hidden;background:#16130e}
+.pm-kar-aset img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:#201b13}
+.pm-kar-aset .isi{padding:11px}.pm-kar-aset small{color:#a89e8a;line-height:1.45}
+.pm-kar-aset .pm-row{gap:6px;margin:10px 0 0}.pm-kar-aset .pm-btn2{padding:7px 10px;font-size:.8rem}
+@media(max-width:900px){.pm-kar-layout{grid-template-columns:1fr}}
+@media(max-width:520px){.pm-kar-aksi,.pm-kar-model{grid-template-columns:1fr 1fr}.pm-kar-grid,.pm-kar-aset{grid-template-columns:1fr 1fr}}
 </style>
 <div class="pm-top">
 <button type="button" class="pm-app-burger" id="pmAppBurger" aria-label="Buka menu" aria-expanded="false"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -481,13 +514,112 @@ h4 .pm-ic{width:18px;height:18px;margin-right:2px}
 </div>
 </div>
 <div data-panel="karakter" data-page="studio-karakter" role="region" aria-label="Halaman Studio Karakter" style="display:none">
-<h3>Studio Karakter</h3>
-<p class="pm-sub">Susun karaktermu, lalu generate sebagai gambar di Studio Kreasi.</p>
-<div style="display:flex;flex-direction:column;gap:10px;max-width:520px">
-<input id="pmKarNama" class="pm-input" maxlength="80" placeholder="Nama / peran karakter (mis. barista muda)">
-<input id="pmKarCiri" class="pm-input" maxlength="200" placeholder="Ciri khas (rambut, pakaian, ekspresi)">
-<input id="pmKarSuasana" class="pm-input" maxlength="200" placeholder="Suasana / latar (kafe hangat, cahaya sore)">
-<button class="pm-btn" id="pmKarBuat">Buat Karakter di Studio</button></div>
+<div class="pm-kar-hero">
+<p class="pm-dash-kicker">Studio Karakter</p>
+<h3>Karakter yang sama, di setiap karya.</h3>
+<p class="pm-sub" style="margin:0">Upload foto atau susun identitas karakter, simpan, lalu buat character sheet, variasi pose/ekspresi/outfit, ganti latar, face swap, background swap, outfit swap, dan pose swap. Karakter tersimpan bisa langsung dipakai ke Studio Gambar, Video, dan Motion Control.</p>
+</div>
+<div class="pm-kar-layout">
+<div>
+<div class="pm-studio-card">
+<h4>1. Buat karakter</h4>
+<div class="pm-upload" id="pmKarDrop">
+<b style="color:#f3ecdd">Upload foto karakter</b><br>
+<span>Foto wajah/badan jelas, JPG/PNG/WEBP maks 20 MB. Pakai foto milikmu atau yang kamu punya izinnya.</span><br>
+<label class="pm-btn2" for="pmKarFile" style="display:inline-block;margin-top:12px;cursor:pointer">Pilih foto karakter</label>
+<input id="pmKarFile" type="file" accept="image/jpeg,image/png,image/webp">
+<div id="pmKarFotoList" class="pm-upload-list"></div>
+</div>
+<div class="pm-kar-form" style="margin-top:14px">
+<label>Nama karakter<input id="pmKarNama" class="pm-input" maxlength="80" placeholder="Mis. Nara, barista muda"></label>
+<label>Peran / profesi<input id="pmKarPeran" class="pm-input" maxlength="160" placeholder="Mis. barista, presenter, model hijab"></label>
+<label>Ciri identitas (wajib konsisten)<textarea id="pmKarCiri" class="pm-input" rows="3" maxlength="600" placeholder="Wajah oval, kulit sawo matang, hijab krem, lesung pipi, mata cokelat…"></textarea></label>
+<div class="pm-opsi-grid">
+<label>Gaya visual<input id="pmKarGaya" class="pm-input" maxlength="240" placeholder="Fotorealistik, editorial, anime…"></label>
+<label>Outfit khas<input id="pmKarOutfitAwal" class="pm-input" maxlength="300" placeholder="Blazer krem, kemeja putih…"></label>
+</div>
+<label>Latar khas<input id="pmKarSuasana" class="pm-input" maxlength="300" placeholder="Kafe hangat, cahaya sore"></label>
+<label>Prompt identitas (opsional, kosong = disusun otomatis)<textarea id="pmKarPrompt" class="pm-input" rows="3" maxlength="2000" placeholder="Deskripsi identitas lengkap yang dipakai di setiap generate…"></textarea></label>
+</div>
+<div class="pm-row" style="margin-top:14px">
+<button class="pm-btn" id="pmKarSimpan" type="button">Simpan Karakter</button>
+<button class="pm-btn2" id="pmKarBaru" type="button">Karakter Baru</button>
+</div>
+<p id="pmKarStatus" style="line-height:1.6"></p>
+</div>
+<div class="pm-studio-card">
+<h4>Karakter Saya</h4>
+<p class="pm-sub">Klik karakter untuk membuka sheet, variasi, swap, dan pakai ke Studio.</p>
+<div id="pmKarList" class="pm-kar-grid">Memuat…</div>
+</div>
+</div>
+<aside>
+<div class="pm-studio-card" id="pmKarDetail">
+<h4>2. Sheet, variasi &amp; swap</h4>
+<div id="pmKarDetailIsi"><p class="pm-sub">Simpan atau pilih karakter dulu. Di sini muncul character sheet, pose, ekspresi, outfit, latar, face/background/outfit/pose swap, model, dan estimasi kredit.</p></div>
+<div id="pmKarAksi" class="pm-kar-aksi" style="margin-top:14px"></div>
+<div class="pm-kar-form" style="margin-top:14px">
+<div class="pm-opsi-grid">
+<label>Pose<select id="pmKarPose" class="pm-input">
+<option>Berdiri percaya diri, satu tangan di pinggang</option>
+<option>Duduk santai menatap kamera</option>
+<option>Berjalan ke arah kamera</option>
+<option>Memegang produk dengan dua tangan</option>
+<option>Pose editorial fashion</option>
+<option>Melambai ramah ke kamera</option>
+</select></label>
+<label>Ekspresi<select id="pmKarEkspresi" class="pm-input">
+<option>Senyum hangat percaya diri</option>
+<option>Tertawa lepas ceria</option>
+<option>Tenang berwibawa</option>
+<option>Terkejut kagum</option>
+<option>Serius fokus</option>
+<option>Senyum tipis manis</option>
+</select></label>
+</div>
+<label>Outfit variasi<input id="pmKarOutfit" class="pm-input" maxlength="300" placeholder="Mis. dress midi sage, blazer navy, kebaya modern…"></label>
+<label>Latar variasi<input id="pmKarLatar" class="pm-input" maxlength="300" placeholder="Mis. rooftop senja, studio putih, pantai…"></label>
+<label>Prompt tambahan<input id="pmKarTambahan" class="pm-input" maxlength="1000" placeholder="Detail tambahan hasil ini…"></label>
+</div>
+<div class="pm-upload" id="pmKarDropKedua" style="margin-top:14px;display:none">
+<b style="color:#f3ecdd" id="pmKarLabelKedua">Foto kedua</b><br>
+<span id="pmKarAturanKedua">Upload foto kedua untuk aksi swap.</span><br>
+<label class="pm-btn2" for="pmKarFileKedua" style="display:inline-block;margin-top:12px;cursor:pointer">Pilih foto kedua</label>
+<input id="pmKarFileKedua" type="file" accept="image/jpeg,image/png,image/webp">
+<div id="pmKarFotoKeduaList" class="pm-upload-list"></div>
+</div>
+<h4 style="margin-top:18px">3. Model gambar</h4>
+<div id="pmKarModel" class="pm-kar-model"></div>
+<div class="pm-opsi-grid" style="margin-top:14px">
+<div class="pm-opsi"><label for="pmKarRasio">Rasio</label><select id="pmKarRasio" class="pm-input">
+<option>3:4</option><option>9:16</option><option>1:1</option><option>16:9</option><option>4:3</option>
+</select></label></div>
+<div class="pm-opsi"><label for="pmKarResolusi">Resolusi</label><select id="pmKarResolusi" class="pm-input"></select></div>
+<div class="pm-opsi"><label for="pmKarJumlah">Jumlah hasil</label><select id="pmKarJumlah" class="pm-input">
+<option value="1">1 hasil</option><option value="2">2 hasil</option><option value="3">3 hasil</option><option value="4">4 hasil</option>
+</select></div>
+</div>
+<div class="pm-estimasi" style="margin-top:16px">
+<small style="color:#a89e8a;font-weight:800;letter-spacing:.1em;text-transform:uppercase">Estimasi biaya</small><br>
+<b id="pmKarBiaya">-</b> <span style="color:#a89e8a">kredit</span>
+<p id="pmKarBiayaRinci" style="color:#a89e8a;line-height:1.55;margin:6px 0 0"></p>
+<p style="color:#a89e8a;line-height:1.55;margin:6px 0 0">Saldo kamu <b id="pmKarSaldo" style="font-family:inherit;font-size:1rem;color:#f3ecdd">-</b> kredit.</p>
+</div>
+<button class="pm-btn" id="pmKarGenerate" type="button" style="width:100%;margin-top:14px">Generate Karakter</button>
+<p id="pmKarGenStatus" style="line-height:1.6"></p>
+<div class="pm-row">
+<button class="pm-btn2" id="pmKarPakaiGambar" type="button">Pakai ke Studio Gambar</button>
+<button class="pm-btn2" id="pmKarPakaiVideo" type="button">Pakai ke Studio Video</button>
+<button class="pm-btn2" id="pmKarPakaiMotion" type="button">Pakai ke Motion</button>
+</div>
+</div>
+<div class="pm-studio-card">
+<h4>Hasil karakter</h4>
+<p class="pm-sub">Sheet dan variasi masuk Riwayat/Aset Saya. Jadikan hasil terbaik sebagai cover agar referensi berikutnya makin konsisten.</p>
+<div id="pmKarHasil" class="pm-kar-aset"><p class="pm-sub">Belum ada hasil karakter.</p></div>
+</div>
+</aside>
+</div>
 </div>
 
 <div data-panel="riwayat" data-page="riwayat" role="region" aria-label="Halaman Riwayat" style="display:none">
@@ -810,6 +942,7 @@ if(view==='riwayat')riwayat();
 if(view==='aset')muatAset();
 if(view==='afiliasi'||view==='topup')muatPoin();
 if(view==='harga')muatHarga();
+if(view==='karakter')muatKarakter();
 if(view==='profil')muatProfil();
 if(view==='posting')muatPosting();
 if(view==='autopost')muatAuto();
@@ -885,7 +1018,7 @@ try{var pp=sessionStorage.getItem('pm_prompt');if(pp){el('pmPrompt').value=pp;se
 el('pmSaldo').textContent=fmt(d.saldo);el('pmPoin').textContent=fmt(d.poin||0);el('pmTopKredit').textContent=fmt(d.saldo);el('pmTopAvatar').textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();el('pmSideKredit').textContent=fmt(d.saldo);el('pmSidePoin').textContent=fmt(d.poin||0);el('pmSideAvatar').textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();
 el('pmDashKredit').textContent=fmt(d.saldo);el('pmDashPoin').textContent=fmt(d.poin||0);
 saldoWeb=d.saldo||0;
-var m=await (await fetch('/api/web/catalog')).json();modelsWeb=m.models||[];katalogWeb=modelsWeb;hargaCache=modelsWeb;
+var m=await (await fetch('/api/web/catalog')).json();modelsWeb=m.models||[];katalogWeb=modelsWeb;hargaCache=modelsWeb;karakterTools=m.karakter||karakterTools;
 var awal=modelsWeb.filter(function(x){return x.key==='m_muse'})[0]||modelsWeb[0];
 if(awal)pilihModel(awal.key,false);
 var kunciPopuler=['m_kling3','m_seed25','m_veolite','g_nbp','m_omni','g_gpt26','m_wan','g_sd55'];
@@ -982,8 +1115,11 @@ el('pmHarga').innerHTML=list.length?'<div class="pm-katalog-grid">'+list.map(fun
 var res=[...new Set((x.varian||[]).map(function(v){return v.resolusi}).filter(Boolean))];
 var modes=(x.modes||[]).map(function(m){return m.label||m.mode}).join(' · ');
 return '<article class="pm-katalog-card">'+ikonModel(x.nama)+'<b>'+esc(x.nama)+'</b><div class="pm-model-meta"><span class="pm-model-jenis">'+esc(x.motion?'motion control':x.jenis)+' · '+esc(x.tier)+'</span><span class="pm-model-harga">mulai '+fmt(x.harga)+' <small>kredit</small></span></div>'+(x.deskripsi?'<p>'+esc(x.deskripsi)+'</p>':'')+'<p>'+(dur.length?'Durasi '+dur.join('/')+' detik. ':'')+(res.length?'Resolusi '+res.join('/').toUpperCase()+'. ':'')+esc(modes)+'</p><button type="button" class="pm-btn2" data-harga-pakai="'+esc(x.key)+'" style="width:100%">Pakai di Studio</button></article>'}).join('')+'</div>':'<div class="pm-dash-empty">Model tidak ditemukan.</div>';
-el('pmHarga').querySelectorAll('[data-harga-pakai]').forEach(function(b){b.onclick=function(){pilihModel(b.dataset.hargaPakai,true)}});}
-async function muatHarga(){try{if(!hargaCache.length){var d=await (await fetch('/api/web/catalog')).json();hargaCache=d.models||[];modelsWeb=hargaCache;}
+el('pmHarga').querySelectorAll('[data-harga-pakai]').forEach(function(b){b.onclick=function(){pilihModel(b.dataset.hargaPakai,true)}});
+if(karakterTools&&karakterTools.aksi){var karHtml='<h4 style="margin:4px 0 12px">Studio Karakter</h4><p class="pm-sub">Character sheet, variasi pose/ekspresi/outfit, ganti latar, face/background/outfit/pose swap. Estimasi per hasil mengikuti model gambar yang dipilih.</p><div class="pm-katalog-grid" style="margin-bottom:24px">'+karakterTools.aksi.map(function(a){return '<article class="pm-katalog-card"><b>'+esc(a.label)+'</b><div class="pm-model-meta"><span class="pm-model-jenis">karakter</span><span class="pm-model-harga">mulai '+fmt(a.harga_mulai)+' <small>kredit/hasil</small></span></div><p>'+esc(a.deskripsi)+'</p><button type="button" class="pm-btn2" data-harga-karakter="'+esc(a.key)+'" style="width:100%">Buka Studio Karakter</button></article>'}).join('')+'</div><h4 style="margin:4px 0 12px">Model AI</h4>';
+el('pmHarga').innerHTML=karHtml+el('pmHarga').innerHTML;
+el('pmHarga').querySelectorAll('[data-harga-karakter]').forEach(function(b){b.onclick=function(){karakterAksi=b.dataset.hargaKarakter;buka('karakter')}});}}
+async function muatHarga(){try{if(!hargaCache.length||!karakterTools){var d=await (await fetch('/api/web/catalog')).json();hargaCache=d.models||[];modelsWeb=hargaCache;karakterTools=d.karakter||karakterTools;}
 renderHarga();}catch(e){el('pmHarga').textContent='Katalog gagal dimuat.'}}
 ['pmHargaCari','pmHargaJenis','pmHargaTier','pmHargaUrut'].forEach(function(id){el(id).oninput=renderHarga;el(id).onchange=renderHarga});
 async function muatPoin(){var d=await (await fetch('/api/web/points')).json();
@@ -1029,7 +1165,7 @@ el('pmAdminRingkasan').innerHTML='<div class="pm-grid">'
 +kartu('Poin beredar',fmt(d.total_poin),'1 poin = Rp1')
 +kartu('Pencairan menunggu',fmt(d.cair_menunggu),'Rp'+fmt(d.cair_total_rp))
 +kartu('QRIS',d.qris_aktif?'AKTIF':'Segera hadir','gateway top up')
-+kartu('OTP email',d.otp_email_aktif?'AKTIF':'Belum aktif','noreply@pinmedia.biz.id')
++kartu('OTP email',d.otp_email_aktif?'AKTIF':'Belum aktif',esc((d.otp_email_status||{}).pengirim||'noreply@pinmedia.biz.id')+' · '+esc((d.otp_email_status||{}).mode||''))
 +kartu('Login Google',d.google_aktif?'AKTIF':'Belum aktif','OAuth web')
 +'</div><h4>Order per status</h4><p class="pm-baris">'+esc(JSON.stringify(d.order_per_status))+'</p>'
 +'<h4>Saldo teratas</h4>'+d.saldo_teratas.map(function(x){return '<p class="pm-baris">User '+x.user+' — '+fmt(x.kredit)+' kredit • '+fmt(x.poin)+' poin</p>'}).join('');
@@ -1116,15 +1252,24 @@ setTimeout(function(){if(el('pmLogin').style.display!=='none')el('pmEmail').focu
 document.querySelectorAll('[data-open-auth]').forEach(function(a){
 a.addEventListener('click',function(e){e.preventDefault();
 history.replaceState(null,'','#studio-web');window.pmOpenAuth(a.dataset.openAuth);});});
+var otpJedaTimer=null;
+function jedaKirimUlang(detik){var b=el('pmOtpUlang');if(!b)return;clearInterval(otpJedaTimer);
+var sisa=Math.max(0,detik|0);b.disabled=sisa>0;
+b.textContent=sisa>0?'Kirim ulang kode ('+sisa+' dtk)':'Kirim ulang kode';
+if(sisa>0)otpJedaTimer=setInterval(function(){sisa--;b.disabled=sisa>0;
+b.textContent=sisa>0?'Kirim ulang kode ('+sisa+' dtk)':'Kirim ulang kode';
+if(sisa<=0)clearInterval(otpJedaTimer);},1000);}
 async function kirimOtp(){pesan('Mengirim kode OTP...');
 var r=await fetch('/api/web/otp/request',{method:'POST',headers:H,
 body:JSON.stringify({mode:modeAuth,email:el('pmEmail').value.trim(),nama:el('pmNama').value.trim()})});
 var d=await r.json();
-if(!r.ok){pesan(d.error||'Gagal mengirim OTP.');return}
-pesan(d.pesan||'Kode OTP terkirim. Cek email kamu.');
-el('pmOtpKodeBox').style.display='flex';el('pmOtpKode').focus({preventScroll:true});}
+if(!r.ok){pesan(d.error||'Gagal mengirim OTP.');if(d.retry_after)jedaKirimUlang(Math.min(d.retry_after,60));return}
+pesan(d.pesan||'Kode OTP terkirim. Cek email kamu, termasuk folder Spam/Promosi.');
+el('pmOtpKodeBox').style.display='flex';jedaKirimUlang(d.jeda_kirim_ulang||60);
+el('pmOtpKode').focus({preventScroll:true});}
 el('pmOtpKirim').onclick=kirimOtp;
 el('pmOtpUlang').onclick=kirimOtp;
+el('pmOtpKode').addEventListener('input',function(){this.value=this.value.replace(/[^0-9]/g,'').slice(0,6);if(this.value.length===6)el('pmOtpVerifikasi').click();});
 el('pmOtpVerifikasi').onclick=async function(){pesan('Memverifikasi...');
 var r=await fetch('/api/web/otp/verify',{method:'POST',headers:H,
 body:JSON.stringify({email:el('pmEmail').value.trim(),code:el('pmOtpKode').value.trim()})});
