@@ -91,6 +91,14 @@ Cek tabel harga: `python3 katalog.py --cek`.
   Video Downloader web, Integrasi Kalodata, Developer API,
   langganan bulanan.
 
+## Tampilan awal simple tanpa menu
+- Landing awal tanpa menu navigasi (tanpa header nav, dropdown, dan
+  drawer): brand, hero bersih, satu tombol **Masuk / Mulai**, katalog
+  ringkas, harga, dan poin referral.
+- Menu sidebar dashboard hanya tampil setelah masuk (panel studio
+  tersembunyi sebelum login); tema hitam hangat + gading + emas
+  champagne tetap dipakai.
+
 ## SEO & indeks Google
 - `GET /robots.txt` — izinkan halaman publik, blokir `/api/`, `/auth/`,
   `/webhook/`, `/health`; menunjuk ke sitemap.
