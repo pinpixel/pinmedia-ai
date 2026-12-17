@@ -369,7 +369,7 @@ h4 .pm-ic{width:18px;height:18px;margin-right:2px}
 .pm-switch input:checked+i::after{transform:translateX(24px);background:#221a08}
 .pm-switch input:disabled{cursor:not-allowed}
 .pm-switch input:disabled+i{opacity:.45}
-.pm-generate-bar{position:sticky;bottom:12px;z-index:20;border:1px solid #453722;border-radius:22px;padding:16px;background:rgba(20,17,12,.94);backdrop-filter:blur(12px);box-shadow:0 22px 55px rgba(0,0,0,.5);margin-top:14px}
+.pm-generate-bar{position:static;border:1px solid #453722;border-radius:22px;padding:16px;background:radial-gradient(300px 130px at 100% 0,rgba(230,200,135,.18),transparent 65%),#17130d;box-shadow:0 14px 34px rgba(0,0,0,.35);margin:14px 0}
 .pm-model-popup{position:fixed;inset:0;z-index:120;display:none;align-items:flex-end;justify-content:center;background:rgba(5,4,3,.68);backdrop-filter:blur(5px)}
 .pm-model-popup.buka{display:flex}
 .pm-model-sheet{width:min(680px,100%);max-height:88dvh;display:flex;flex-direction:column;background:linear-gradient(170deg,#1d1810,#100e0a);border:1px solid #453722;border-radius:26px 26px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;box-shadow:0 -24px 70px rgba(0,0,0,.6)}
@@ -393,7 +393,7 @@ h4 .pm-ic{width:18px;height:18px;margin-right:2px}
 .pm-model-row .pm-row-cek{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;border:1px solid #453722;color:transparent;font-weight:900}
 .pm-model-row.pilih .pm-row-cek{background:#c9a45c;color:#221a08;border-color:#c9a45c}
 @media(min-width:761px){.pm-model-popup{align-items:center;padding:24px}.pm-model-sheet{border-radius:26px;max-height:86dvh}}
-@media(max-width:760px){.pm-generate-bar{bottom:92px}.pm-studio-head{align-items:flex-start}.pm-studio-saldo{padding:8px 11px;font-size:.82rem}.pm-slot-grid{gap:8px}.pm-slot{border-radius:15px;padding:7px}.pm-slot b{font-size:.78rem}}
+@media(max-width:760px){.pm-studio-head{align-items:flex-start}.pm-studio-saldo{padding:8px 11px;font-size:.82rem}.pm-slot-grid{gap:8px}.pm-slot{border-radius:15px;padding:7px}.pm-slot b{font-size:.78rem}}
 
 /* ===== Audit bug tampilan HP + desktop =====
    Studio hanya tampil sebagai aplikasi layar penuh, tidak ikut
@@ -475,6 +475,31 @@ body.pm-app #studio-web{display:flex}
  .pm-credit-pill{padding:7px 8px;font-size:.78rem}
 }
 @media(prefers-reduced-motion:reduce){.pm-side,.pm-side-scrim{transition:none}}
+
+/* ===== Bug video Studio Kreasi HP: bar Estimasi Biaya =====
+   Bar TIDAK lengket/melayang lagi. Dulu position:sticky bottom:92px
+   membuatnya menutupi prompt, pengaturan, baris Telegram, dan hasil
+   yang scroll di bawahnya, teks terlihat tumpang tindih lewat latar
+   tembus pandang. Sekarang bar statis dalam aliran halaman: scroll
+   melewatinya bersih, tidak ada konten yang tertutup bar. */
+.pm-generate-bar{position:static;bottom:auto;z-index:auto}
+.pm-generate-bar>div{min-width:0}
+.pm-generate-bar>div>*{min-width:0}
+#pmBiayaRinci,#pmStatus{overflow-wrap:anywhere}
+#pmBiayaRinci:empty,#pmStatus:empty{display:none}
+[data-panel="studio"]{padding-bottom:28px}
+.pm-main{scroll-padding-bottom:36px}
+@media(max-width:760px){
+ /* Ruang bawah cukup agar kartu Hasil terakhir tidak tertutup
+    menu bawah tetap (bottom bar) + safe area HP. */
+ .pm-main{padding-bottom:calc(124px + env(safe-area-inset-bottom));
+  scroll-padding-bottom:calc(124px + env(safe-area-inset-bottom))}
+ [data-panel="studio"] .pm-studio-card,[data-panel="studio"] .pm-generate-bar{
+  scroll-margin-bottom:calc(124px + env(safe-area-inset-bottom))}
+ /* Estimasi dan tombol Generate bertumpuk rapi, tidak sempit/overlap. */
+ .pm-generate-bar{margin:14px 0;padding:15px}
+ #pmGen{flex:1 1 100%!important;min-width:0!important;width:100%}
+}
 </style>
 <div class="pm-top">
 <button type="button" class="pm-app-burger" id="pmAppBurger" aria-label="Buka menu" aria-expanded="false"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
