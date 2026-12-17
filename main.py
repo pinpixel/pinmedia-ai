@@ -1545,15 +1545,21 @@ def masuk_google(claims, nonce_hash=None):
             uid = row[0]
             c.execute("UPDATE web_accounts SET last_login=?, nama=? WHERE google_sub=?", (kini, nama, sub))
         else:
-            ada = c.execute("SELECT google_sub FROM web_accounts WHERE email=?", (email,)).fetchone()
-            if ada:
+            ada = c.execute("SELECT uid,pw_hash FROM web_accounts WHERE email=?", (email,)).fetchone()
+            if ada and str(ada[1]).startswith("!"):
+                # Akun OTP/Google tanpa password: email Google terverifikasi,
+                # aman ditautkan (tidak ada password penyerang yang tertinggal).
+                uid = ada[0]
+                c.execute("UPDATE web_accounts SET google_sub=?, nama=?, last_login=? WHERE uid=?", (sub, nama, kini, uid))
+            elif ada:
                 c.rollback()
                 return 409, {"error": "Email ini sudah terdaftar pakai password. Masuk pakai email + password dulu."}, None
-            uid = (c.execute("SELECT MIN(id) FROM users WHERE id<0").fetchone()[0] or 0) - 1
-            c.execute("INSERT INTO users(id,kredit) VALUES(?,0)", (uid,))
-            # pw_hash sentinel "!google": tidak pernah cocok password mana pun.
-            c.execute("INSERT INTO web_accounts(email,pw_hash,uid,created,last_login,google_sub,nama) VALUES(?,?,?,?,?,?,?)",
-                      (email, "!google", uid, kini, kini, sub, nama))
+            if not ada:
+                uid = (c.execute("SELECT MIN(id) FROM users WHERE id<0").fetchone()[0] or 0) - 1
+                c.execute("INSERT INTO users(id,kredit) VALUES(?,0)", (uid,))
+                # pw_hash sentinel "!google": tidak pernah cocok password mana pun.
+                c.execute("INSERT INTO web_accounts(email,pw_hash,uid,created,last_login,google_sub,nama) VALUES(?,?,?,?,?,?,?)",
+                          (email, "!google", uid, kini, kini, sub, nama))
         token = _buat_sesi_web(c, uid)
         c.commit()
     except Exception:
@@ -2224,7 +2230,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(b)))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "same-origin")
-        for k, v in (extra or {}).items(): self.send_header(k, v)
+        for k, v in (extra or {}).items():
+            for nilai in (v if isinstance(v, (list, tuple)) else [v]):
+                self.send_header(k, nilai)
         self.end_headers()
         if not getattr(self, "_head_only", False): self.wfile.write(b)
     def _json(self, code, obj, extra=None):
@@ -2248,8 +2256,13 @@ class Handler(BaseHTTPRequestHandler):
         return True
     def _redirect(self, tujuan, extra=None):
         self._send(302, "", "text/plain", {"Location": tujuan, **(extra or {})})
+    def _https(self):
+        proto = (self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower()
+        cf = self.headers.get("CF-Visitor") or ""
+        host = (self.headers.get("Host") or "").split(":")[0].lower()
+        return proto == "https" or '"scheme":"https"' in cf.replace(" ", "") or host in ("pinmedia.biz.id", "www.pinmedia.biz.id")
     def _cookie_sesi(self, token):
-        aman = "; Secure" if (self.headers.get("X-Forwarded-Proto") == "https") else ""
+        aman = "; Secure" if self._https() else ""
         return f"pm_session={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={7*86400}" + aman
     def do_HEAD(self):
         self._head_only = True
@@ -2274,9 +2287,9 @@ class Handler(BaseHTTPRequestHandler):
                         .replace("from:'380'", f"from:'{katalog.harga_termurah('video')}'")
                         .replace("from:'250'", f"from:'{katalog.harga_termurah('gambar')}'")
                         .replace('value="380"', f'value="{katalog.harga_termurah('video')}"'))
-                self._send(200, html)
+                self._send(200, html, extra={"Cache-Control": "no-store"})
         elif u.path == "/api/web/auth-config":
-            self._json(200, {"google": google_tampil(), "google_aktif": google_aktif(), "otp_email": otp_email_aktif(), "otp_from": SMTP_FROM})
+            self._json(200, {"google": google_tampil(), "google_aktif": google_aktif(), "otp_email": otp_email_aktif(), "otp_from": SMTP_FROM}, {"Cache-Control": "no-store"})
         elif u.path == "/auth/google":
             if not google_aktif():
                 self._send(503, "Login Google belum diaktifkan.", "text/plain"); return
@@ -2284,18 +2297,19 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(429, "Terlalu banyak percobaan. Tunggu 10 menit.", "text/plain"); return
             from urllib.parse import urlencode
             state, nonce = _buat_state_google()
-            aman = "; Secure" if (self.headers.get("X-Forwarded-Proto") == "https") else ""
+            aman = "; Secure" if self._https() else ""
             tujuan = "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
                 "client_id": GOOGLE_CLIENT_ID, "redirect_uri": GOOGLE_REDIRECT_URI,
                 "response_type": "code", "scope": "openid email profile",
                 "state": state, "nonce": nonce, "prompt": "select_account"})
-            self._redirect(tujuan, {"Set-Cookie": f"pm_oauth_state={state}; HttpOnly; SameSite=Lax; Path=/auth/google; Max-Age=600" + aman})
+            self._redirect(tujuan, {"Set-Cookie": f"pm_oauth_state={state}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600" + aman})
         elif u.path == "/auth/google/callback":
             from urllib.parse import quote
             qs = parse_qs(u.query)
             def gagal(pesan):
                 self._redirect("/?pm_auth_error=" + quote(pesan) + "#studio-web",
-                               {"Set-Cookie": "pm_oauth_state=; HttpOnly; SameSite=Lax; Path=/auth/google; Max-Age=0"})
+                               {"Set-Cookie": "pm_oauth_state=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0",
+                                "Cache-Control": "no-store"})
             if not google_aktif() or qs.get("error"):
                 gagal("Login Google dibatalkan."); return
             if not _rate_ok("google-callback:" + self._ip(), 20, 600):
@@ -2315,7 +2329,10 @@ class Handler(BaseHTTPRequestHandler):
             kode_http, hasil, token = masuk_google(claims, nonce_hash)
             if not token:
                 gagal(hasil.get("error") or "Login Google gagal."); return
-            self._redirect("/#studio-web", {"Set-Cookie": self._cookie_sesi(token)})
+            self._redirect("/?pm_auth=ok#studio-web",
+                           {"Set-Cookie": [self._cookie_sesi(token),
+                                           "pm_oauth_state=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"],
+                            "Cache-Control": "no-store"})
         elif u.path == "/contoh-asli.json": self._send(200, json.dumps(_contoh_baca()), "application/json")
         elif u.path == "/health": self._send(200, '{"status":"ok","service":"pinmedia-ai"}', "application/json")
         elif u.path == "/api/web/me":
@@ -2389,7 +2406,7 @@ class Handler(BaseHTTPRequestHandler):
             if not token:
                 self._json(401, {"error": uid_atau_pesan}); return
             uid = uid_atau_pesan
-            aman = "; Secure" if (self.headers.get("X-Forwarded-Proto") == "https") else ""
+            aman = "; Secure" if self._https() else ""
             cookie = f"pm_session={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={7*86400}" + aman
             self._json(200, {"uid": uid, "saldo": saldo(uid)}, {"Set-Cookie": cookie}); return
         if self.path == "/api/web/otp/request":
@@ -2426,7 +2443,7 @@ class Handler(BaseHTTPRequestHandler):
                 kode_http, hasil, token = masuk_web(data.get("email"), data.get("password"))
             if not token:
                 self._json(kode_http, hasil); return
-            aman = "; Secure" if (self.headers.get("X-Forwarded-Proto") == "https") else ""
+            aman = "; Secure" if self._https() else ""
             cookie = f"pm_session={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={7*86400}" + aman
             self._json(kode_http, hasil, {"Set-Cookie": cookie}); return
         uid = _uid_dari_sesi(self._sesi_token())
