@@ -192,7 +192,7 @@ def daftar_harga_jenis(chat, jenis):
         if j != jenis or kunci.startswith("f_"):
             continue
         dur = f" {durasi} detik" if durasi else ""
-        baris.append(f"{ikon} {model}{dur} — {harga:,} kredit".replace(",", "."))
+        baris.append(f"{ikon} {katalog.nama_tampil(kunci, model)}{dur} — {harga:,} kredit".replace(",", "."))
     teks = "\n".join(baris)
     lain = ("🎬 DAFTAR HARGA VIDEO", "harga_video") if jenis == "gambar" else ("🖼 DAFTAR HARGA GAMBAR", "harga_gambar")
     kirim(chat, teks, [[lain], [("⬅️ Menu Utama", "menu")]])
@@ -783,7 +783,7 @@ def main():
                  "eko_seed": ("🎼 SEEDANCE", [("🎼 Seedance 2 15s · 5.190","m_seed2")]),
                  "eko_wan": ("🟣 WAN & HAPPYWAN", [("🟣 Wan 3.0 Video · 5.000","m_wanv1")]),
                  "eko_grok": ("⚫ GROK & MUSE", [("🌟 Muse AI 10s · 380","m_muse"),("⚫ Grok 1.5 Lite · 560","m_groklite"),("⚫ Grok 1.5 · 1.440","m_grok15")]),
-                 "eko_lip": ("🎙 LIPSYNC & PERJELAS", [("🎙 Lipsync HD · 320/detik","m_lipsync"),("⚡ Motion Control · 310/detik","m_motion")]),
+                 "eko_lip": ("🎙 LIPSYNC & PERJELAS", [("🎙 Lipsync HD · 320/detik","m_lipsync")]),
                 }[data]
                 kirim(chat, f"{grup[0]}\n💰 {saldo(uid):,} Kredit\n\nHarga dalam Kredit, sudah termasuk margin layanan kami.".replace(",","."),
                   [[(t,d)] for t,d in grup[1]] + [[("Jenis Lain","video_eko"),("💰 Semua Harga","harga_video")]])
@@ -1102,7 +1102,7 @@ def main():
                     batas = "15 detik / 10 MB" if data == "m_wanmotion" else "30 detik / 20 MB"
                     kirim(chat, f"✅ 🔥 MOTION CONTROL\n━━━━━━━━━━━━━━\n🖼 Langkah 1: Kirim GAMBAR Referensi\nSilakan kirimkan foto karakter yang ingin digerakkan.\n\n💡 Tips: tubuh terlihat jelas & terang (maks 10 MB), video referensi maks {batas}, satu adegan tanpa potongan (hasil berhenti di pergantian adegan).\n\nBiaya: {harga:,} kredit • Saldo: {saldo(uid):,} kredit".replace(",","."), [[("⬅️ Kembali","video_eko"),("🔄 Ulang",data),("⬅️ Menu Utama","menu")]])
                 else:
-                    kirim(chat, f"✅ KONFIRMASI GENERATE\n━━━━━━━━━━━━━━\nModel: {model}\nJenis: {jenis}" + (f" • Durasi {durasi} detik" if durasi else "") + f"\n💰 Biaya: {harga:,} kredit\n👛 Saldo sekarang: {saldo(uid):,} kredit\n👛 Saldo sesudah: {saldo(uid)-harga:,} kredit\n\nKredit baru dipotong setelah kamu kirim prompt. Gagal render = kredit kembali otomatis.".replace(",","."),
+                    kirim(chat, f"✅ KONFIRMASI GENERATE\n━━━━━━━━━━━━━━\nModel: {katalog.nama_tampil(data, model)}\nJenis: {jenis}" + (f" • Durasi {durasi} detik" if durasi else "") + f"\n💰 Biaya: {harga:,} kredit\n👛 Saldo sekarang: {saldo(uid):,} kredit\n👛 Saldo sesudah: {saldo(uid)-harga:,} kredit\n\nKredit baru dipotong setelah kamu kirim prompt. Gagal render = kredit kembali otomatis.".replace(",","."),
                       [[(f"🚀 LANJUTKAN · {harga:,} Kredit".replace(",","."), "gen_"+data)],[("⬅️ Batal","menu")]])
             elif data.startswith("gen_") and data[4:] in MODELS:
                 key = data[4:]; model, jenis, harga, durasi = MODELS[key]
@@ -2365,7 +2365,7 @@ class Handler(BaseHTTPRequestHandler):
             else: self._json(200, _data_admin_web())
         elif u.path == "/api/web/catalog":
             self._json(200, {"models": [
-                {"key": k, "nama": WEB_MODELS.get(k, v[0]), "jenis": v[1],
+                {"key": k, "nama": WEB_MODELS.get(k, katalog.nama_tampil(k, v[0])), "jenis": v[1],
                  "harga": v[2], "durasi": v[3], "web": k in WEB_MODELS,
                  "tier": katalog.tier(k)}
                 for k, v in sorted(MODELS.items(), key=lambda kv: (kv[1][1], kv[1][2]))

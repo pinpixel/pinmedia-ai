@@ -86,6 +86,26 @@ PREMIUM = {
 }
 
 
+# Model supplier yang namanya membawa merek supplier (mis. motion
+# per-detik) TIDAK ditawarkan ke user: tidak ada di PENAWARAN, jadi
+# tidak tampil di katalog dan tidak bisa digenerate. Motion Control
+# yang dijual memakai model Kling/Wan di atas. nama_tampil() adalah
+# pengaman kedua: slug/nama berlabel supplier tidak pernah dirender
+# ke user/admin, diganti nama generik PIN MEDIA.
+def nama_tampil(kunci=None, model=None):
+    slug = str(model or (PENAWARAN.get(kunci) or ("",))[0] or "")
+    rendah = slug.lower()
+    if "muller" in rendah:
+        if "motion" in rendah:
+            return "Motion Control"
+        if "lipsync" in rendah:
+            return "Lipsync AI"
+        if "upscale" in rendah:
+            return "Upscale AI"
+        return "Model AI PIN MEDIA"
+    return slug
+
+
 def tier(kunci):
     return "premium" if kunci in PREMIUM else "standar"
 
@@ -112,7 +132,7 @@ def info_harga():
     """Rincian biaya supplier internal + margin + harga jual,
     untuk konsol admin (Harga & margin)."""
     with _KUNCI:
-        return {k: {"model": PENAWARAN[k][0], "jenis": PENAWARAN[k][1],
+        return {k: {"model": nama_tampil(k), "jenis": PENAWARAN[k][1],
                     "durasi": PENAWARAN[k][2], "tier": tier(k),
                     "biaya_supplier": _biaya.get(k, PENAWARAN[k][3]),
                     "markup": markup(k),
@@ -284,7 +304,7 @@ if __name__ == "__main__":
 def daftar_tertahan():
     """Perubahan biaya >20% yang ditahan, untuk admin panel."""
     with _KUNCI:
-        return {k: {"model": PENAWARAN[k][0], "biaya_lama": v["lama"],
+        return {k: {"model": nama_tampil(k), "biaya_lama": v["lama"],
                     "biaya_baru": v["baru"],
                     "jual_lama": harga_jual(v["lama"], k),
                     "jual_baru": harga_jual(v["baru"], k), "ts": v.get("ts")}
