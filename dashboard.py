@@ -1643,7 +1643,7 @@ else{pesanTerakhir=t;box.textContent=t}
 pesanTimer=setTimeout(function(){pesanTerakhir='';box.textContent=''},(detik||5)*1000)}
 var sudahMasuk=false;
 var uidWeb=null,refKlaimSelesai=false,refKlaimBerjalan=false;
-function refValid(v){return typeof v==='string'&&/^[0-9]{1,20}$/.test(v)}
+function refValid(v){return typeof v==='string'&&/^-?[0-9]{1,19}$/.test(v)&&v!=='0'&&v!=='-0'}
 (function tangkapRef(){try{var q=new URLSearchParams(location.search);if(!q.has('ref'))return;var v=q.get('ref')||'';
 if(refValid(v)){try{localStorage.setItem('pm_ref',v)}catch(e){}}
 q.delete('ref');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash)}catch(e){}})();
@@ -2695,7 +2695,7 @@ el('pmRmSalin').onclick=function(){if(!rmHasil)buatRemake();salinTeks(gabungNega
 function renderReferral(d){d=d||{};var info=d.referral||{};
 var link=d.link_referral_web||info.link_referral_web||info.link_web||'';
 var uid=d.uid||info.uid||uidWeb;
-if(!link&&uid)link=location.origin+location.pathname+'?ref='+Math.abs(uid);
+if(!link&&uid)link=location.origin+location.pathname+'?ref='+uid;
 el('pmRefLink').value=link||'';
 el('pmRefLink').placeholder=link?'':'Link referral belum tersedia, muat ulang halaman ini.';
 var total=[d.total_bawaan,d.referral_total,d.jumlah_bawaan,d.bawaan,info.total_bawaan,info.total,info.jumlah_bawaan].filter(function(x){return x!=null&&x!==''})[0];
