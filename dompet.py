@@ -1,0 +1,395 @@
+#!/usr/bin/env python3
+"""Dompet PIN MEDIA AI: kredit atomik, order, dan ledger poin.
+
+Aturan (keputusan CEO 17 Des 2026):
+- Kredit khusus generate. 1 kredit = Rp1.
+- Poin terpisah dari kredit. 1 poin = Rp1.
+- Referral: pengajak dapat poin 10% dari nilai rupiah top up rujukan.
+- Kreator: poin per generate berhasil (video 25 / gambar 10 / musik 15).
+- Tukar poin -> kredit 1:1. Cair rupiah minimal Rp50.000,
+  status menunggu -> dibayar/ditolak (ditolak = poin kembali).
+- Top up di-refund -> poin referral ditarik kembali (clawback),
+  saldo poin boleh minus (utang poin) bila sudah terlanjur dicairkan.
+
+Keamanan saldo:
+- Semua mutasi dalam satu transaksi BEGIN IMMEDIATE; potong kredit/poin
+  memakai UPDATE bersyarat (saldo >= jumlah) sehingga race dan
+  double-submit tidak bisa membuat saldo minus.
+- Setiap mutasi ledger punya `ref` unik (idempotency key): panggilan
+  ulang dengan ref sama tidak menggandakan mutasi.
+- Order dibuat di DB (status 'dibuat', kredit sudah dipotong atomik)
+  SEBELUM generate Muller dimulai. Gagal/timeout -> refund tepat
+  sekali lewat transisi status yang diklaim atomik.
+"""
+import os, sqlite3, time, uuid
+
+POIN_REFERRAL_PERSEN = 10
+POIN_KREATOR = {"video": 25, "gambar": 10, "musik": 15, "audio": 15}
+POIN_KREATOR_DEFAULT = 10
+CAIR_MINIMAL = 50000
+ORDER_TIMEOUT_DETIK = int(os.environ.get("ORDER_TIMEOUT_DETIK", "7200"))
+
+
+def koneksi(path):
+    c = sqlite3.connect(path, timeout=30, isolation_level=None)
+    c.execute("PRAGMA journal_mode=WAL")
+    c.execute("PRAGMA busy_timeout=30000")
+    c.execute("PRAGMA foreign_keys=ON")
+    return c
+
+
+def _kolom(c, tabel):
+    return {r[1] for r in c.execute(f"PRAGMA table_info({tabel})")}
+
+
+def _tambah_kolom(c, tabel, kolom, tipe):
+    if kolom not in _kolom(c, tabel):
+        c.execute(f"ALTER TABLE {tabel} ADD COLUMN {kolom} {tipe}")
+
+
+def migrasi(c):
+    """Idempotent; aman dipanggil tiap start."""
+    c.execute("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, kredit INTEGER DEFAULT 0, pengajak INTEGER, komisi INTEGER DEFAULT 0)")
+    _tambah_kolom(c, "users", "poin", "INTEGER DEFAULT 0")
+    c.execute("CREATE TABLE IF NOT EXISTS trx(id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER, jumlah INTEGER, ket TEXT, ts INTEGER)")
+    _tambah_kolom(c, "trx", "ref", "TEXT")
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_trx_ref ON trx(ref) WHERE ref IS NOT NULL")
+    c.execute("""CREATE TABLE IF NOT EXISTS poin_trx(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER, jumlah INTEGER,
+        ket TEXT, ref TEXT UNIQUE, ts INTEGER)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS orders(
+        oid TEXT PRIMARY KEY, uid INTEGER, chat INTEGER, cbkey TEXT,
+        harga INTEGER, status TEXT)""")
+    for kol, tipe in (("prompt", "TEXT"), ("source", "TEXT"), ("url", "TEXT"),
+                      ("idem", "TEXT"), ("muller_oid", "TEXT"), ("jenis", "TEXT"),
+                      ("dibuat", "INTEGER"), ("diperbarui", "INTEGER")):
+        _tambah_kolom(c, "orders", kol, tipe)
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(uid, idem) WHERE idem IS NOT NULL")
+    c.execute("""CREATE TABLE IF NOT EXISTS topup(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER, jumlah_rp INTEGER,
+        status TEXT DEFAULT 'paid', ref TEXT UNIQUE, pengajak INTEGER,
+        poin_referral INTEGER DEFAULT 0, ts INTEGER)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS pencairan(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER, jumlah INTEGER,
+        status TEXT DEFAULT 'menunggu', ref TEXT UNIQUE, ts INTEGER,
+        diputus INTEGER)""")
+    # Order lama (sebelum tahap 2): oid adalah id Muller, belum ada cap waktu.
+    c.execute("UPDATE orders SET muller_oid=oid WHERE muller_oid IS NULL AND status='processing'")
+    c.execute("UPDATE orders SET dibuat=? WHERE dibuat IS NULL", (int(time.time()),))
+
+
+def _pastikan_user(c, uid):
+    c.execute("INSERT OR IGNORE INTO users(id) VALUES(?)", (uid,))
+
+
+def _ledger_kredit(c, uid, jumlah, ket, ref):
+    c.execute("INSERT INTO trx(user,jumlah,ket,ts,ref) VALUES(?,?,?,?,?)",
+              (uid, jumlah, ket, int(time.time()), ref))
+
+
+def _ledger_poin(c, uid, jumlah, ket, ref):
+    c.execute("INSERT INTO poin_trx(user,jumlah,ket,ref,ts) VALUES(?,?,?,?,?)",
+              (uid, jumlah, ket, ref, int(time.time())))
+
+
+def saldo_kredit(c, uid):
+    _pastikan_user(c, uid)
+    return c.execute("SELECT kredit FROM users WHERE id=?", (uid,)).fetchone()[0]
+
+
+def saldo_poin(c, uid):
+    _pastikan_user(c, uid)
+    return c.execute("SELECT poin FROM users WHERE id=?", (uid,)).fetchone()[0]
+
+
+def tambah_kredit(c, uid, jumlah, ket, ref=None):
+    """Kredit masuk, idempotent per ref. Return True bila mutasi baru."""
+    ref = ref or ("kredit:" + uuid.uuid4().hex)
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        if c.execute("SELECT 1 FROM trx WHERE ref=?", (ref,)).fetchone():
+            c.execute("COMMIT"); return False
+        _pastikan_user(c, uid)
+        c.execute("UPDATE users SET kredit=kredit+? WHERE id=?", (jumlah, uid))
+        _ledger_kredit(c, uid, jumlah, ket, ref)
+        c.execute("COMMIT"); return True
+    except Exception:
+        c.execute("ROLLBACK"); raise
+
+
+def potong_kredit(c, uid, jumlah, ket, ref=None):
+    """Potong atomik; False bila saldo kurang. Idempotent per ref:
+    ref yang sudah tercatat dianggap sudah terpotong (True)."""
+    if jumlah <= 0:
+        return True
+    ref = ref or ("potong:" + uuid.uuid4().hex)
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        if c.execute("SELECT 1 FROM trx WHERE ref=?", (ref,)).fetchone():
+            c.execute("COMMIT"); return True
+        _pastikan_user(c, uid)
+        cur = c.execute("UPDATE users SET kredit=kredit-? WHERE id=? AND kredit>=?",
+                        (jumlah, uid, jumlah))
+        if cur.rowcount != 1:
+            c.execute("ROLLBACK"); return False
+        _ledger_kredit(c, uid, -jumlah, ket, ref)
+        c.execute("COMMIT"); return True
+    except Exception:
+        c.execute("ROLLBACK"); raise
+
+
+def tambah_poin(c, uid, jumlah, ket, ref):
+    """Poin masuk/keluar paksa (clawback boleh minus), idempotent per ref."""
+    if jumlah == 0:
+        return False
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        if c.execute("SELECT 1 FROM poin_trx WHERE ref=?", (ref,)).fetchone():
+            c.execute("COMMIT"); return False
+        _pastikan_user(c, uid)
+        c.execute("UPDATE users SET poin=poin+? WHERE id=?", (jumlah, uid))
+        _ledger_poin(c, uid, jumlah, ket, ref)
+        c.execute("COMMIT"); return True
+    except Exception:
+        c.execute("ROLLBACK"); raise
+
+
+# ---------- Order generate ----------
+
+def buat_order(c, uid, chat, cbkey, jenis, harga, prompt="", source="bot", idem=None):
+    """Buat order + potong kredit atomik dalam satu transaksi.
+
+    Return (oid, status): status 'baru' (kredit terpotong, silakan
+    mulai Muller), 'sudah_ada' (idem sama, jangan generate ulang),
+    atau (None, 'saldo_kurang').
+    """
+    idem = idem or ("auto:" + uuid.uuid4().hex)
+    oid = "pm-" + uuid.uuid4().hex[:20]
+    kini = int(time.time())
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        lama = c.execute("SELECT oid FROM orders WHERE uid=? AND idem=?",
+                         (uid, idem)).fetchone()
+        if lama:
+            c.execute("COMMIT"); return lama[0], "sudah_ada"
+        _pastikan_user(c, uid)
+        cur = c.execute("UPDATE users SET kredit=kredit-? WHERE id=? AND kredit>=?",
+                        (harga, uid, harga))
+        if cur.rowcount != 1:
+            c.execute("ROLLBACK"); return None, "saldo_kurang"
+        c.execute("""INSERT INTO orders(oid,uid,chat,cbkey,harga,status,prompt,
+                     source,idem,jenis,dibuat,diperbarui)
+                     VALUES(?,?,?,?,?,'dibuat',?,?,?,?,?,?)""",
+                  (oid, uid, chat, cbkey, harga, prompt, source, idem, jenis, kini, kini))
+        _ledger_kredit(c, uid, -harga, f"generate {cbkey} order {oid}", f"order:{oid}")
+        c.execute("COMMIT"); return oid, "baru"
+    except Exception:
+        c.execute("ROLLBACK"); raise
+
+
+def tandai_processing(c, oid, muller_oid):
+    c.execute("UPDATE orders SET status='processing', muller_oid=?, diperbarui=? "
+              "WHERE oid=? AND status='dibuat'",
+              (str(muller_oid), int(time.time()), oid))
+
+
+def ambil_order(c, oid):
+    row = c.execute("""SELECT oid,uid,chat,cbkey,harga,status,prompt,source,
+                       url,muller_oid,jenis,dibuat FROM orders WHERE oid=?""",
+                    (oid,)).fetchone()
+    if not row:
+        return None
+    kunci = ("oid", "uid", "chat", "cbkey", "harga", "status", "prompt",
+             "source", "url", "muller_oid", "jenis", "dibuat")
+    return dict(zip(kunci, row))
+
+
+def selesai_order(c, oid, url):
+    """Klaim sukses tepat sekali + poin kreator. True bila baru selesai."""
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        row = c.execute("SELECT uid,jenis FROM orders WHERE oid=? AND status IN ('dibuat','processing')",
+                        (oid,)).fetchone()
+        if not row:
+            c.execute("COMMIT"); return False
+        uid, jenis = row
+        c.execute("UPDATE orders SET status='succeeded', url=?, diperbarui=? WHERE oid=?",
+                  (url, int(time.time()), oid))
+        poin = POIN_KREATOR.get(jenis or "", POIN_KREATOR_DEFAULT)
+        _pastikan_user(c, uid)
+        c.execute("UPDATE users SET poin=poin+? WHERE id=?", (poin, uid))
+        _ledger_poin(c, uid, poin, f"poin kreator generate {jenis or 'ai'}",
+                     f"kreator:{oid}")
+        c.execute("COMMIT"); return True
+    except Exception:
+        c.execute("ROLLBACK"); raise
+
+
+def refund_order(c, oid, alasan="gagal"):
+    """Klaim gagal tepat sekali + kredit kembali. True bila refund baru."""
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        row = c.execute("SELECT uid,harga,cbkey FROM orders WHERE oid=? AND status IN ('dibuat','processing')",
+                        (oid,)).fetchone()
+        if not row:
+            c.execute("COMMIT"); return False
+        uid, harga, cbkey = row
+        c.execute("UPDATE orders SET status='failed', diperbarui=? WHERE oid=?",
+                  (int(time.time()), oid))
+        _pastikan_user(c, uid)
+        c.execute("UPDATE users SET kredit=kredit+? WHERE id=?", (harga, uid))
+        _ledger_kredit(c, uid, harga, f"refund generate {cbkey} ({alasan})",
+                       f"refund:{oid}")
+        c.execute("COMMIT"); return True
+    except Exception:
+        c.execute("ROLLBACK"); raise
+
+
+def order_terbuka(c):
+    """Order belum tuntas untuk pemulihan setelah restart."""
+    rows = c.execute("""SELECT oid,uid,chat,cbkey,harga,status,source,muller_oid,jenis,dibuat
+                        FROM orders WHERE status IN ('dibuat','processing')""").fetchall()
+    kunci = ("oid", "uid", "chat", "cbkey", "harga", "status", "source",
+             "muller_oid", "jenis", "dibuat")
+    return [dict(zip(kunci, r)) for r in rows]
+
+
+def order_kedaluwarsa(order, kini=None):
+    kini = kini or int(time.time())
+    return kini - (order.get("dibuat") or kini) > ORDER_TIMEOUT_DETIK
+
+
+# ---------- Top up + referral + clawback ----------
+
+def catat_topup(c, uid, jumlah_rp, ref, ket="topup"):
+    """Top up terbayar: kredit masuk 1:1, pengajak dapat poin 10%.
+    Idempotent per ref. Return dict ringkasan atau None bila ref lama."""
+    poin_ref = jumlah_rp * POIN_REFERRAL_PERSEN // 100
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        if c.execute("SELECT 1 FROM topup WHERE ref=?", (ref,)).fetchone():
+            c.execute("COMMIT"); return None
+        _pastikan_user(c, uid)
+        pengajak = c.execute("SELECT pengajak FROM users WHERE id=?", (uid,)).fetchone()[0]
+        if pengajak == uid:
+            pengajak = None
+        c.execute("UPDATE users SET kredit=kredit+? WHERE id=?", (jumlah_rp, uid))
+        _ledger_kredit(c, uid, jumlah_rp, ket, f"topup:{ref}")
+        if pengajak and poin_ref:
+            _pastikan_user(c, pengajak)
+            c.execute("UPDATE users SET poin=poin+?, komisi=komisi+? WHERE id=?",
+                      (poin_ref, poin_ref, pengajak))
+            _ledger_poin(c, pengajak, poin_ref,
+                         f"poin referral 10% top up rujukan Rp{jumlah_rp:,}".replace(",", "."),
+                         f"referral:{ref}")
+        else:
+            poin_ref = 0
+        c.execute("""INSERT INTO topup(user,jumlah_rp,status,ref,pengajak,poin_referral,ts)
+                     VALUES(?,?,'paid',?,?,?,?)""",
+                  (uid, jumlah_rp, ref, pengajak, poin_ref, int(time.time())))
+        c.execute("COMMIT")
+        return {"user": uid, "jumlah_rp": jumlah_rp,
+                "pengajak": pengajak, "poin_referral": poin_ref}
+    except Exception:
+        c.execute("ROLLBACK"); raise
+
+
+def refund_topup(c, ref):
+    """Refund top up: kredit ditarik, poin referral di-clawback.
+    Tepat sekali lewat transisi paid -> refunded."""
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        row = c.execute("SELECT user,jumlah_rp,pengajak,poin_referral FROM topup "
+                        "WHERE ref=? AND status='paid'", (ref,)).fetchone()
+        if not row:
+            c.execute("COMMIT"); return False
+        uid, jumlah_rp, pengajak, poin_ref = row
+        c.execute("UPDATE topup SET status='refunded' WHERE ref=?", (ref,))
+        _pastikan_user(c, uid)
+        c.execute("UPDATE users SET kredit=kredit-? WHERE id=?", (jumlah_rp, uid))
+        _ledger_kredit(c, uid, -jumlah_rp, "refund top up", f"topup-refund:{ref}")
+        if pengajak and poin_ref:
+            _pastikan_user(c, pengajak)
+            c.execute("UPDATE users SET poin=poin-?, komisi=komisi-? WHERE id=?",
+                      (poin_ref, poin_ref, pengajak))
+            _ledger_poin(c, pengajak, -poin_ref,
+                         "clawback poin referral (top up rujukan di-refund)",
+                         f"referral-clawback:{ref}")
+        c.execute("COMMIT"); return True
+    except Exception:
+        c.execute("ROLLBACK"); raise
+
+
+# ---------- Tukar poin & pencairan ----------
+
+def tukar_poin(c, uid, jumlah, ref=None):
+    """Poin -> kredit 1:1 atomik. False bila poin kurang."""
+    if jumlah <= 0:
+        return False
+    ref = ref or ("tukar:" + uuid.uuid4().hex)
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        if c.execute("SELECT 1 FROM poin_trx WHERE ref=?", (ref,)).fetchone():
+            c.execute("COMMIT"); return True
+        _pastikan_user(c, uid)
+        cur = c.execute("UPDATE users SET poin=poin-? WHERE id=? AND poin>=?",
+                        (jumlah, uid, jumlah))
+        if cur.rowcount != 1:
+            c.execute("ROLLBACK"); return False
+        c.execute("UPDATE users SET kredit=kredit+? WHERE id=?", (jumlah, uid))
+        _ledger_poin(c, uid, -jumlah, "tukar poin ke kredit", ref)
+        _ledger_kredit(c, uid, jumlah, "tukar poin ke kredit", f"tukar-kredit:{ref}")
+        c.execute("COMMIT"); return True
+    except Exception:
+        c.execute("ROLLBACK"); raise
+
+
+def ajukan_cair(c, uid, jumlah, ref=None):
+    """Tahan poin untuk pencairan rupiah. Return id pencairan atau None
+    (di bawah minimum / poin kurang). Idempotent per ref."""
+    if jumlah < CAIR_MINIMAL:
+        return None
+    ref = ref or ("cair:" + uuid.uuid4().hex)
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        lama = c.execute("SELECT id FROM pencairan WHERE ref=?", (ref,)).fetchone()
+        if lama:
+            c.execute("COMMIT"); return lama[0]
+        _pastikan_user(c, uid)
+        cur = c.execute("UPDATE users SET poin=poin-? WHERE id=? AND poin>=?",
+                        (jumlah, uid, jumlah))
+        if cur.rowcount != 1:
+            c.execute("ROLLBACK"); return None
+        cur = c.execute("""INSERT INTO pencairan(user,jumlah,status,ref,ts)
+                           VALUES(?,?,'menunggu',?,?)""",
+                        (uid, jumlah, ref, int(time.time())))
+        _ledger_poin(c, uid, -jumlah, "pengajuan cair rupiah (ditahan)",
+                     f"cair-tahan:{ref}")
+        c.execute("COMMIT"); return cur.lastrowid
+    except Exception:
+        c.execute("ROLLBACK"); raise
+
+
+def putuskan_cair(c, pencairan_id, dibayar):
+    """menunggu -> dibayar (poin hangus) / ditolak (poin kembali).
+    Tepat sekali. True bila keputusan baru tercatat."""
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        row = c.execute("SELECT user,jumlah,ref FROM pencairan WHERE id=? AND status='menunggu'",
+                        (pencairan_id,)).fetchone()
+        if not row:
+            c.execute("COMMIT"); return False
+        uid, jumlah, ref = row
+        status = "dibayar" if dibayar else "ditolak"
+        c.execute("UPDATE pencairan SET status=?, diputus=? WHERE id=?",
+                  (status, int(time.time()), pencairan_id))
+        if dibayar:
+            _ledger_poin(c, uid, 0, "pencairan rupiah dibayar", f"cair-dibayar:{ref}")
+        else:
+            _pastikan_user(c, uid)
+            c.execute("UPDATE users SET poin=poin+? WHERE id=?", (jumlah, uid))
+            _ledger_poin(c, uid, jumlah, "pencairan ditolak, poin kembali",
+                         f"cair-ditolak:{ref}")
+        c.execute("COMMIT"); return True
+    except Exception:
+        c.execute("ROLLBACK"); raise

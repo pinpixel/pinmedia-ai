@@ -3,7 +3,7 @@
 top-up manual (admin), generate video/gambar via fal.ai bila FAL_KEY tersedia.
 Token & kunci dibaca dari environment, tidak pernah ditulis di kode."""
 import os, json, sqlite3, time, urllib.request, threading, requests, re as _re_harga
-import katalog
+import katalog, dompet, hashlib as _hashlib_idem, uuid as _uuid
 SESI = requests.Session()
 
 def _bersihkan_nilai_env(kunci, nilai):
@@ -73,21 +73,34 @@ MENU = [[("🗂 GALERI KREATOR", "galeri")],
         [("⬇️ DOWNLOAD VIDEO TIKTOK, YOUTUBE, FB & IG", "download")],
         [("🌱 Baru di sini? Mulai 30 detik", "panduan")], [("👥 GRUP DISKUSI", "grup"), ("🎧 CS 24 JAM", "cs")]]
 
+_MIGRASI_SELESAI = False
+_MIGRASI_LOCK = threading.Lock()
 def db():
-    c = sqlite3.connect(DB)
-    c.execute("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, kredit INTEGER DEFAULT 0, pengajak INTEGER, komisi INTEGER DEFAULT 0)")
-    c.execute("CREATE TABLE IF NOT EXISTS trx(id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER, jumlah INTEGER, ket TEXT, ts INTEGER)")
+    global _MIGRASI_SELESAI
+    c = dompet.koneksi(DB)
+    if not _MIGRASI_SELESAI:
+        with _MIGRASI_LOCK:
+            if not _MIGRASI_SELESAI:
+                dompet.migrasi(c); _MIGRASI_SELESAI = True
     return c
 
 def saldo(uid):
-    c = db(); c.execute("INSERT OR IGNORE INTO users(id) VALUES(?)", (uid,)); c.commit()
-    return c.execute("SELECT kredit FROM users WHERE id=?", (uid,)).fetchone()[0]
+    return dompet.saldo_kredit(db(), uid)
 
-def ubah_saldo(uid, jumlah, ket):
-    c = db(); saldo(uid)
-    c.execute("UPDATE users SET kredit=kredit+? WHERE id=?", (jumlah, uid))
-    c.execute("INSERT INTO trx(user,jumlah,ket,ts) VALUES(?,?,?,?)", (uid, jumlah, ket, int(time.time())))
-    c.commit()
+def saldo_poin(uid):
+    return dompet.saldo_poin(db(), uid)
+
+def ubah_saldo(uid, jumlah, ket, ref=None):
+    if jumlah >= 0:
+        dompet.tambah_kredit(db(), uid, jumlah, ket, ref)
+    else:
+        dompet.potong_kredit(db(), uid, -jumlah, ket, ref)
+
+def _idem_bot(uid, cbkey, bahan):
+    # Double-tap / kirim ulang prompt sama dalam 30 detik = satu order.
+    jendela = int(time.time()) // 30
+    h = _hashlib_idem.sha256(f"{uid}|{cbkey}|{bahan}|{jendela}".encode()).hexdigest()[:24]
+    return f"bot:{h}"
 
 def api(method, payload):
     r = SESI.post(f"https://api.telegram.org/bot{TOKEN}/{method}", json=payload, timeout=65)
@@ -205,7 +218,13 @@ def generate(chat, uid, cbkey, prompt):
             try: api("sendMessage", {"chat_id": a, "text": f"⚠️ Stok Muller menipis: {stok} kredit. Segera top-up stok."})
             except Exception: pass
         return
-    ubah_saldo(uid, -harga, f"generate {model}")
+    # Order dibuat + kredit dipotong atomik SEBELUM Muller dimulai.
+    oid, status = dompet.buat_order(db(), uid, chat, cbkey, jenis, harga,
+                                    prompt, "bot", _idem_bot(uid, cbkey, prompt))
+    if status == "sudah_ada":
+        kirim(chat, "⏳ Generate yang sama sedang berjalan, hasil kukirim ke sini. Kredit tidak dipotong dua kali."); return
+    if status != "baru":
+        kirim(chat, f"💰 Saldo kamu {saldo(uid):,} kredit, butuh {harga:,} kredit. Top up dulu ya.".replace(",","."), [[("⚡ Top Up","topup")],[("⬅️ Menu Utama","menu")]]); return
     kirim(chat, f"🎬 Generate {jenis} dimulai ({harga:,} kredit dipotong). Tunggu beberapa menit, hasil kukirim ke sini.".replace(",","."))
     def kerja():
         try:
@@ -213,38 +232,41 @@ def generate(chat, uid, cbkey, prompt):
                 r = mcp("buat_video", {"model": model, "prompt": prompt, "duration": durasi, "aspect_ratio": "9:16", "setuju_biaya": True})
             else:
                 r = mcp("buat_gambar", {"model": model, "prompt": prompt, "aspect_ratio": "9:16", "setuju_biaya": True})
-            oid = r.get("id") or r.get("order_id") or r.get("orderId")
-            if not oid:
+            moid = r.get("id") or r.get("order_id") or r.get("orderId")
+            if not moid:
                 raise RuntimeError(str(r)[:200])
-            catat_order(oid, uid, chat, cbkey, harga, prompt)
+            dompet.tandai_processing(db(), oid, moid)
             for _ in range(240):
                 time.sleep(15)
-                try: st = mcp("cek_order", {"id": str(oid)})
+                try: st = mcp("cek_order", {"id": str(moid)})
                 except Exception: continue
-                status = str(st.get("status","")).lower()
-                if status in ("selesai","done","completed","success","berhasil"):
+                status_m = str(st.get("status","")).lower()
+                if status_m in ("selesai","done","completed","success","berhasil","succeeded"):
                     url = st.get("url") or st.get("result_url") or st.get("hasil") or st.get("file_url") or (st.get("output") or {}).get("url","")
-                    tutup_order(oid, "succeeded")
+                    dompet.selesai_order(db(), oid, url or "")
                     if url and kirim_hasil(chat, url, jenis): return
                     api("sendMessage", {"chat_id": chat, "text": f"✅ Generate selesai! Hasil: {url or st}"}); return
-                if status in ("gagal","failed","error"):
-                    tutup_order(oid, "failed")
-                    raise RuntimeError(status)
-            api("sendMessage", {"chat_id": chat, "text": "⏳ Render masih berjalan di server, hasil kukirim begitu selesai. Kredit tidak hilang."}); return
-        except Exception as e:
-            ubah_saldo(uid, harga, f"refund generate {model}")
-            try: api("sendMessage", {"chat_id": chat, "text": f"❌ Generate gagal, {harga:,} kreditmu sudah dikembalikan. Coba lagi ya.".replace(",",".")})
-            except Exception: pass
+                if status_m in ("gagal","failed","error"):
+                    raise RuntimeError(status_m)
+            # Timeout pantau: refund tepat sekali.
+            if dompet.refund_order(db(), oid, "timeout"):
+                api("sendMessage", {"chat_id": chat, "text": f"⏳ Render melewati batas waktu, {harga:,} kreditmu sudah dikembalikan.".replace(",",".")})
+            return
+        except Exception:
+            if dompet.refund_order(db(), oid, "gagal"):
+                try: api("sendMessage", {"chat_id": chat, "text": f"❌ Generate gagal, {harga:,} kreditmu sudah dikembalikan. Coba lagi ya.".replace(",",".")})
+                except Exception: pass
     threading.Thread(target=kerja, daemon=True).start()
 
-
 def catat_order(oid, uid, chat, cbkey, harga, prompt=""):
-    c=db(); c.execute("CREATE TABLE IF NOT EXISTS orders(oid TEXT PRIMARY KEY, uid INTEGER, chat INTEGER, cbkey TEXT, harga INTEGER, status TEXT)")
-    try: c.execute("ALTER TABLE orders ADD COLUMN prompt TEXT")
-    except Exception: pass
-    c.execute("INSERT OR REPLACE INTO orders VALUES(?,?,?,?,?,?,?)",(str(oid),uid,chat,cbkey,harga,"processing",prompt)); c.commit()
+    # Kompatibilitas lama: order baru dibuat via dompet.buat_order.
+    dompet.tandai_processing(db(), oid, oid)
 def tutup_order(oid, status):
-    c=db(); c.execute("UPDATE orders SET status=? WHERE oid=?",(status,str(oid))); c.commit()
+    if status == "succeeded":
+        dompet.selesai_order(db(), oid, "")
+    elif status == "failed":
+        dompet.refund_order(db(), oid, "gagal")
+
 def kirim_hasil(chat, url, jenis):
     # coba URL langsung, gagal -> unduh lalu unggah file
     metode = "sendVideo" if jenis=="video" else "sendPhoto"
@@ -267,27 +289,54 @@ def kirim_hasil(chat, url, jenis):
         try: api("sendMessage", {"chat_id":chat, "text":f"✅ Generate selesai! Hasil: {url}"}); return True
         except Exception: return False
 def pulihkan_order():
-    # saat bot start: lanjutkan pemantauan order yang belum tuntas
+    # Saat start: lanjutkan order belum tuntas; yang kedaluwarsa di-refund.
     try:
-        c=db(); rows=c.execute("SELECT oid,uid,chat,cbkey,harga FROM orders WHERE status='processing'").fetchall()
+        terbuka = dompet.order_terbuka(db())
     except Exception:
         return
-    for oid,uid,chat,cbkey,harga in rows:
-        def kerja(oid=oid,uid=uid,chat=chat,cbkey=cbkey,harga=harga):
-            model,jenis,_,_=MODELS.get(cbkey,("","video",0,0))
+    for o in terbuka:
+        oid, uid, chat, cbkey, harga = o["oid"], o["uid"], o["chat"], o["cbkey"], o["harga"]
+        jenis = o.get("jenis") or MODELS.get(cbkey, ("", "video", 0, 0))[1]
+        if o["status"] == "dibuat" and not o.get("muller_oid"):
+            # Muller belum sempat dimulai sebelum restart. Beri tenggang
+            # singkat untuk order sangat baru, selebihnya refund.
+            if time.time() - (o.get("dibuat") or 0) > 600:
+                dompet.refund_order(db(), oid, "terputus sebelum mulai")
+            continue
+        if dompet.order_kedaluwarsa(o):
+            if dompet.refund_order(db(), oid, "timeout") and chat and o.get("source") == "bot":
+                try: api("sendMessage", {"chat_id": chat, "text": f"⏳ Render melewati batas waktu, {harga:,} kreditmu sudah dikembalikan.".replace(",",".")})
+                except Exception: pass
+            continue
+        moid = o.get("muller_oid") or oid
+        def kerja(oid=oid, uid=uid, chat=chat, cbkey=cbkey, harga=harga, jenis=jenis, moid=moid, source=o.get("source")):
             for _ in range(240):
                 time.sleep(30)
-                try: st=rest("GET","/tasks/"+oid)
-                except Exception: continue
-                if st.get("status")=="succeeded":
-                    url=(st.get("output") or {}).get("url","")
-                    kirim_hasil(chat,url,jenis); tutup_order(oid,"succeeded"); return
-                if st.get("status")=="failed":
-                    ubah_saldo(uid,harga,f"refund order {oid}"); tutup_order(oid,"failed")
-                    try: api("sendMessage",{"chat_id":chat,"text":f"❌ Generate gagal, {harga:,} kreditmu sudah dikembalikan.".replace(",",".")})
-                    except Exception: pass
+                try:
+                    if cbkey.startswith(("m_mc", "f_")) or source == "bot-rest":
+                        st = rest("GET", "/tasks/" + str(moid))
+                        status_m = str(st.get("status", "")).lower()
+                        url = (st.get("output") or {}).get("url", "")
+                    else:
+                        st = mcp("cek_order", {"id": str(moid)})
+                        status_m = str(st.get("status", "")).lower()
+                        url = st.get("url") or st.get("result_url") or st.get("hasil") or st.get("file_url") or (st.get("output") or {}).get("url", "")
+                except Exception:
+                    continue
+                if status_m in ("selesai", "done", "completed", "success", "berhasil", "succeeded"):
+                    dompet.selesai_order(db(), oid, url or "")
+                    if chat and source == "bot":
+                        kirim_hasil(chat, url, jenis)
                     return
-        threading.Thread(target=kerja,daemon=True).start()
+                if status_m in ("gagal", "failed", "error"):
+                    if dompet.refund_order(db(), oid, "gagal") and chat and source == "bot":
+                        try: api("sendMessage", {"chat_id": chat, "text": f"❌ Generate gagal, {harga:,} kreditmu sudah dikembalikan.".replace(",",".")})
+                        except Exception: pass
+                    return
+            if dompet.refund_order(db(), oid, "timeout") and chat and source == "bot":
+                try: api("sendMessage", {"chat_id": chat, "text": f"⏳ Render melewati batas waktu, {harga:,} kreditmu sudah dikembalikan.".replace(",",".")})
+                except Exception: pass
+        threading.Thread(target=kerja, daemon=True).start()
 
 
 # ===== Contoh asli model (admin): generate via Muller, cek stok dulu =====
@@ -377,45 +426,51 @@ def unggah_muller(data, nama):
 
 def generate_mc(chat, uid, cbkey, foto_id, video_id):
     model, jenis, harga, durasi = MODELS[cbkey]
-    if saldo(uid) < harga:
+    oid, status = dompet.buat_order(db(), uid, chat, cbkey, "video", harga,
+                                    "", "bot-rest", _idem_bot(uid, cbkey, f"{foto_id}|{video_id}"))
+    if status == "sudah_ada":
+        kirim(chat, "⏳ Motion Control yang sama sedang berjalan. Kredit tidak dipotong dua kali."); return
+    if status != "baru":
         kirim(chat, f"💰 Saldo kamu {saldo(uid):,} kredit, butuh {harga:,} kredit. Top up dulu ya.".replace(",","."), [[("⚡ Top Up","topup")],[("⬅️ Menu Utama","menu")]]); return
-    ubah_saldo(uid, -harga, f"motion control {model}")
     kirim(chat, f"🎬 Motion Control dimulai ({harga:,} kredit dipotong). Tunggu beberapa menit, hasil kukirim ke sini.".replace(",","."))
     def kerja():
         try:
             fdata, fnama = unduh_tg(foto_id); upl_foto = unggah_muller(fdata, fnama)
             vdata, vnama = unduh_tg(video_id); upl_video = unggah_muller(vdata, vnama)
-            import uuid
             r = rest("POST", "/tasks", {"model": model, "images": [upl_foto], "video": upl_video, "send_to_telegram": False},
-                     {"Idempotency-Key": "pin-" + uuid.uuid4().hex[:24]})
-            oid = r["id"]; catat_order(oid, uid, chat, cbkey, harga)
+                     {"Idempotency-Key": "pin-" + oid})
+            moid = r["id"]; dompet.tandai_processing(db(), oid, moid)
             for _ in range(240):
                 time.sleep(15)
-                try: st = rest("GET", "/tasks/" + oid)
+                try: st = rest("GET", "/tasks/" + str(moid))
                 except Exception: continue
                 if st.get("status") == "succeeded":
                     url = (st.get("output") or {}).get("url","")
-                    tutup_order(oid, "succeeded"); kirim_hasil(chat, url, "video"); return
+                    dompet.selesai_order(db(), oid, url); kirim_hasil(chat, url, "video"); return
                 if st.get("status") == "failed":
-                    tutup_order(oid, "failed")
                     raise RuntimeError(str(st.get("error"))[:200])
-            api("sendMessage", {"chat_id": chat, "text": "⏳ Motion Control masih berjalan di server, hasil kukirim begitu selesai. Kredit tidak hilang."}); return
-        except Exception as e:
-            ubah_saldo(uid, harga, f"refund motion control {model}")
-            try: api("sendMessage", {"chat_id": chat, "text": f"❌ Motion Control gagal, {harga:,} kreditmu sudah dikembalikan. Pastikan foto jelas & video acuan satu adegan, lalu coba lagi.".replace(",",".")})
-            except Exception: pass
+            if dompet.refund_order(db(), oid, "timeout"):
+                api("sendMessage", {"chat_id": chat, "text": f"⏳ Motion Control melewati batas waktu, {harga:,} kreditmu sudah dikembalikan.".replace(",",".")})
+            return
+        except Exception:
+            if dompet.refund_order(db(), oid, "gagal"):
+                try: api("sendMessage", {"chat_id": chat, "text": f"❌ Motion Control gagal, {harga:,} kreditmu sudah dikembalikan. Pastikan foto jelas & video acuan satu adegan, lalu coba lagi.".replace(",",".")})
+                except Exception: pass
     threading.Thread(target=kerja, daemon=True).start()
 
 def generate_ref(chat, uid, cbkey, prompt, file_ids):
     # Fitur referensi via Muller REST /tasks: images[] / video dari unggahan Telegram
     model, jenis, harga, durasi = MODELS[cbkey]
-    if saldo(uid) < harga:
+    bahan = prompt + "|" + "|".join(f for f, _ in file_ids)
+    oid, status = dompet.buat_order(db(), uid, chat, cbkey, jenis, harga,
+                                    prompt, "bot-rest", _idem_bot(uid, cbkey, bahan))
+    if status == "sudah_ada":
+        kirim(chat, "⏳ Proses yang sama sedang berjalan. Kredit tidak dipotong dua kali."); return
+    if status != "baru":
         kirim(chat, f"💰 Saldo kamu {saldo(uid):,} kredit, butuh {harga:,} kredit. Top up dulu ya.".replace(",","."), [[("⚡ Top Up","topup")],[("⬅️ Menu Utama","menu")]]); return
-    ubah_saldo(uid, -harga, f"fitur {model}")
     kirim(chat, f"🎬 Proses dimulai ({harga:,} kredit dipotong). Tunggu beberapa menit, hasil kukirim ke sini.".replace(",","."))
     def kerja():
         try:
-            import uuid
             body = {"model": model, "prompt": prompt, "aspect_ratio": "9:16", "send_to_telegram": False}
             if durasi: body["duration"] = durasi
             if cbkey == "f_ref": body["mode"] = "reference"
@@ -425,22 +480,24 @@ def generate_ref(chat, uid, cbkey, prompt, file_ids):
                 if kind == "video": body["video"] = upl
                 else: imgs.append(upl)
             if imgs: body["images"] = imgs
-            r = rest("POST", "/tasks", body, {"Idempotency-Key": "pin-" + uuid.uuid4().hex[:24]})
-            oid = r["id"]; catat_order(oid, uid, chat, cbkey, harga, prompt)
+            r = rest("POST", "/tasks", body, {"Idempotency-Key": "pin-" + oid})
+            moid = r["id"]; dompet.tandai_processing(db(), oid, moid)
             for _ in range(240):
                 time.sleep(15)
-                try: st = rest("GET", "/tasks/" + oid)
+                try: st = rest("GET", "/tasks/" + str(moid))
                 except Exception: continue
                 if st.get("status") == "succeeded":
                     url = (st.get("output") or {}).get("url","")
-                    tutup_order(oid, "succeeded"); kirim_hasil(chat, url, jenis); return
+                    dompet.selesai_order(db(), oid, url); kirim_hasil(chat, url, jenis); return
                 if st.get("status") == "failed":
-                    tutup_order(oid, "failed"); raise RuntimeError(str(st.get("error"))[:200])
-            api("sendMessage", {"chat_id": chat, "text": "⏳ Masih berjalan di server, hasil kukirim begitu selesai. Kredit tidak hilang."}); return
+                    raise RuntimeError(str(st.get("error"))[:200])
+            if dompet.refund_order(db(), oid, "timeout"):
+                api("sendMessage", {"chat_id": chat, "text": f"⏳ Proses melewati batas waktu, {harga:,} kreditmu sudah dikembalikan.".replace(",",".")})
+            return
         except Exception:
-            ubah_saldo(uid, harga, f"refund fitur {model}")
-            try: api("sendMessage", {"chat_id": chat, "text": f"❌ Gagal, {harga:,} kreditmu sudah dikembalikan. Coba lagi ya.".replace(",",".")})
-            except Exception: pass
+            if dompet.refund_order(db(), oid, "gagal"):
+                try: api("sendMessage", {"chat_id": chat, "text": f"❌ Gagal, {harga:,} kreditmu sudah dikembalikan. Coba lagi ya.".replace(",",".")})
+                except Exception: pass
     threading.Thread(target=kerja, daemon=True).start()
 
 KATEGORI = {
@@ -799,7 +856,7 @@ def main():
             elif data == "saldo":
                 kirim(chat, "🙂 PROFIL SAYA\nKredit, riwayat, aset, gudang prompt, dan akun kamu ada di sini.\n\n🌐 Mau login di web pinmedia.biz.id? Tap tombol SAMBUNGKAN KE WEB di bawah untuk dapat kode login.", [[("💰 KREDIT", "profil_kredit"), ("🕐 RIWAYAT", "profil_riwayat")], [("🌐 SAMBUNGKAN KE WEB — KODE LOGIN", "profil_web")], [("📁 ASET SAYA", "profil_aset")], [("🗄 GUDANG PROMPT", "prompt")], [("🪪 CEK ID", "profil_id")], [("⬅️ Menu Utama", "menu")]])
             elif data == "profil_kredit":
-                kirim(chat, f"💰 INFORMASI KREDIT ANDA\n————————————\n👤 User ID: {uid}\n⭐ Status: Member\n📦 Paket: Basic • Storage 1 GB\n🪪 Telegram ID: {uid}\n🌐 Web Studio: belum terhubung\n\n💰 TOTAL KREDIT:\n👉 {saldo(uid):,} Kredit\n————————————\n💡 Top Up & Paket Langganan tersedia di tombol ⚡ Top Up Kredit dan Langganan.".replace(",", "."), [[("⚡ Top Up & Langganan","topup")],[("📜 RIWAYAT KREDIT","profil_mutasi")],[("⬅️ Menu Utama","menu")]])
+                kirim(chat, f"💰 INFORMASI KREDIT ANDA\n————————————\n👤 User ID: {uid}\n⭐ Status: Member\n📦 Paket: Basic • Storage 1 GB\n🪪 Telegram ID: {uid}\n🌐 Web Studio: belum terhubung\n\n💰 TOTAL KREDIT:\n👉 {saldo(uid):,} Kredit\n🪙 Poin: {saldo_poin(uid):,} poin (1 poin = Rp1; tukar ke kredit 1:1 / cair mulai Rp50.000)\n————————————\n💡 Top Up & Paket Langganan tersedia di tombol ⚡ Top Up Kredit dan Langganan.".replace(",", "."), [[("⚡ Top Up & Langganan","topup")],[("📜 RIWAYAT KREDIT","profil_mutasi")],[("⬅️ Menu Utama","menu")]])
             elif data == "profil_riwayat":
                 c = db(); rows = c.execute("SELECT oid,cbkey,harga,status,prompt FROM orders WHERE uid=? ORDER BY rowid DESC LIMIT 10", (uid,)).fetchall()
                 if rows:
@@ -822,7 +879,7 @@ def main():
                 c = db(); saldo(uid)
                 bawaan = c.execute("SELECT COUNT(*) FROM users WHERE pengajak=?", (uid,)).fetchone()[0]
                 komisi = c.execute("SELECT komisi FROM users WHERE id=?", (uid,)).fetchone()[0]
-                kirim(chat, f"🧳 AFILIASI PIN MEDIA AI\n\nAjak temanmu dan dapatkan komisi 10% dari setiap top-up mereka!\n\n🔗 Link afiliasimu:\nhttps://t.me/pinmediaai_bot?start=ref_{uid}\n\n👥 Total bawaan: {bawaan} user\n💰 Total komisi: {komisi:,} kredit\n\nKomisi masuk sebagai kredit dan bisa dicairkan mulai Rp50.000.".replace(",", "."), [[("⬅️ Kembali", "menu")]])
+                kirim(chat, f"🧳 AFILIASI PIN MEDIA AI\n\nAjak temanmu dan dapatkan poin 10% dari nilai top-up mereka!\n\n🔗 Link afiliasimu:\nhttps://t.me/pinmediaai_bot?start=ref_{uid}\n\n👥 Total bawaan: {bawaan} user\n🪙 Saldo poin: {saldo_poin(uid):,} poin\n\nPoin bisa ditukar ke kredit 1:1 atau dicairkan ke rupiah mulai Rp50.000.".replace(",", "."), [[("⬅️ Kembali", "menu")]])
             elif data in MODELS:
                 model, jenis, harga, durasi = MODELS[data]
                 c = db(); c.execute("CREATE TABLE IF NOT EXISTS gen_sesi(id INTEGER PRIMARY KEY, cbkey TEXT, tahap TEXT, foto TEXT)")
@@ -920,14 +977,11 @@ def main():
             elif teks.startswith("/tambah") and uid in ADMIN_IDS:
                 try:
                     _, target, jumlah = teks.split()
-                    ubah_saldo(int(target), int(jumlah), "topup manual admin")
-                    c = db()
-                    pengajak = c.execute("SELECT pengajak FROM users WHERE id=?", (int(target),)).fetchone()
-                    if pengajak and pengajak[0]:
-                        komisi = int(jumlah) // 10
-                        ubah_saldo(pengajak[0], komisi, "komisi afiliasi 10%")
-                        c.execute("UPDATE users SET komisi=komisi+? WHERE id=?", (komisi, pengajak[0])); c.commit()
-                    kirim(chat, f"✅ {int(jumlah):,} kredit ditambahkan ke user {target}.")
+                    hasil = dompet.catat_topup(db(), int(target), int(jumlah),
+                                               "manual:" + _uuid.uuid4().hex,
+                                               "topup manual admin")
+                    ekstra = f" Pengajak dapat {hasil['poin_referral']:,} poin referral." if hasil and hasil["poin_referral"] else ""
+                    kirim(chat, f"✅ {int(jumlah):,} kredit ditambahkan ke user {target}.{ekstra}")
                 except Exception:
                     kirim(chat, "Format: /tambah <user_id> <jumlah>")
 
@@ -1180,53 +1234,40 @@ def _uid_dari_sesi(token):
     if not row or row[1] < int(time.time()): return None
     return row[0]
 def _potong_atomik(uid, harga, ket):
-    c = db(); saldo(uid)
-    cur = c.execute("UPDATE users SET kredit=kredit-? WHERE id=? AND kredit>=?", (harga, uid, harga))
-    if cur.rowcount != 1:
-        c.commit(); return False
-    c.execute("INSERT INTO trx(user,jumlah,ket,ts) VALUES(?,?,?,?)", (uid, -harga, ket, int(time.time())))
-    c.commit(); return True
+    return dompet.potong_kredit(db(), uid, harga, ket)
 def _refund_order_web(oid, uid, harga, model):
-    c = _web_db(db())
-    cur = c.execute("UPDATE orders SET status='failed' WHERE oid=? AND status='processing'", (str(oid),))
-    c.commit()
-    if cur.rowcount == 1:
-        ubah_saldo(uid, harga, f"refund web generate {model}")
-        return True
-    return False
+    return dompet.refund_order(db(), oid, "gagal")
 def _selesai_order_web(oid, url):
-    c = _web_db(db())
-    c.execute("UPDATE orders SET status='succeeded', url=? WHERE oid=? AND status='processing'", (url, str(oid)))
-    c.commit()
+    dompet.selesai_order(db(), oid, url)
 def _cek_order_web(uid, oid):
-    c = _web_db(db())
-    row = c.execute("SELECT oid,uid,cbkey,harga,status,url FROM orders WHERE oid=? AND uid=?", (str(oid), uid)).fetchone()
-    if not row: return None
-    oid_, _, cbkey, harga, status, url = row
-    if status == "processing":
+    o = dompet.ambil_order(db(), oid)
+    if not o or o["uid"] != uid: return None
+    status, url = o["status"], o.get("url")
+    if status in ("dibuat", "processing") and o.get("muller_oid"):
         try:
-            st = mcp("cek_order", {"id": str(oid_)})
-            s = str(st.get("status", "")).lower()
-            if s in ("selesai", "done", "completed", "success", "berhasil", "succeeded"):
+            st = mcp("cek_order", {"id": str(o["muller_oid"])})
+            sm = str(st.get("status", "")).lower()
+            if sm in ("selesai", "done", "completed", "success", "berhasil", "succeeded"):
                 url = st.get("url") or st.get("result_url") or st.get("hasil") or st.get("file_url") or (st.get("output") or {}).get("url", "")
                 if url and str(url).startswith("https://"):
-                    _selesai_order_web(oid_, url); status = "succeeded"
-            elif s in ("gagal", "failed", "error"):
-                model = MODELS.get(cbkey, ("",))[0]
-                if _refund_order_web(oid_, uid, harga, model): status = "failed"
+                    _selesai_order_web(oid, url); status = "succeeded"
+            elif sm in ("gagal", "failed", "error"):
+                if dompet.refund_order(db(), oid, "gagal"): status = "failed"
         except Exception:
             pass
-    return {"order_id": oid_, "model": cbkey, "harga": harga, "status": status,
-            "url": url if status == "succeeded" else None, "saldo": saldo(uid)}
+    if status in ("dibuat", "processing") and dompet.order_kedaluwarsa(o):
+        if dompet.refund_order(db(), oid, "timeout"): status = "failed"
+    return {"order_id": oid, "model": o["cbkey"], "harga": o["harga"], "status": status,
+            "url": url if status == "succeeded" else None,
+            "saldo": saldo(uid), "poin": saldo_poin(uid)}
 def _pantau_order_web(uid, oid, cbkey, harga):
-    model = MODELS[cbkey][0]
     for _ in range(240):
         time.sleep(15)
         hasil = _cek_order_web(uid, oid)
-        if not hasil or hasil["status"] != "processing":
+        if not hasil or hasil["status"] not in ("dibuat", "processing"):
             return
-    # masih processing setelah ~60 menit: biarkan, status endpoint tetap bisa cek;
-    # kredit tidak di-refund sepihak karena render mungkin masih jalan.
+    # Batas pantau habis: refund tepat sekali (timeout).
+    dompet.refund_order(db(), oid, "timeout")
 def web_generate(uid, cbkey, prompt, aspect, idem):
     """Return (http_code, dict). Harga & model ditentukan server."""
     if cbkey not in WEB_MODELS:
@@ -1243,7 +1284,7 @@ def web_generate(uid, cbkey, prompt, aspect, idem):
         lama = c.execute("SELECT oid FROM orders WHERE uid=? AND idem=?", (uid, idem)).fetchone()
         if lama:
             return 200, _cek_order_web(uid, lama[0])
-    jalan = c.execute("SELECT COUNT(*) FROM orders WHERE uid=? AND status='processing' AND source='web'", (uid,)).fetchone()[0]
+    jalan = c.execute("SELECT COUNT(*) FROM orders WHERE uid=? AND status IN ('dibuat','processing') AND source='web'", (uid,)).fetchone()[0]
     if jalan >= 2:
         return 429, {"error": "Masih ada 2 generate berjalan. Tunggu selesai dulu."}
     if not _rate_ok(f"gen:{uid}", 5, 3600):
@@ -1258,25 +1299,28 @@ def web_generate(uid, cbkey, prompt, aspect, idem):
             try: api("sendMessage", {"chat_id": a, "text": f"⚠️ Stok Muller menipis: {stok} kredit. Segera top-up stok."})
             except Exception: pass
         return 503, {"error": "Stok generate sedang menipis/antre. Kredit tidak dipotong, coba lagi nanti."}
-    if not _potong_atomik(uid, harga, f"web generate {model}"):
+    # Order dibuat + kredit dipotong atomik SEBELUM Muller dimulai.
+    oid, status = dompet.buat_order(db(), uid, uid, cbkey, jenis, harga,
+                                    prompt, "web", idem or ("web:" + _uuid.uuid4().hex))
+    if status == "sudah_ada":
+        return 200, _cek_order_web(uid, oid)
+    if status != "baru":
         return 402, {"error": f"Saldo {saldo(uid):,} kredit; butuh {harga:,} kredit. Top up lewat bot ya.".replace(",", "."), "saldo": saldo(uid)}
     try:
         if jenis == "video":
             r = mcp("buat_video", {"model": model, "prompt": prompt, "duration": durasi, "aspect_ratio": aspect, "setuju_biaya": True})
         else:
             r = mcp("buat_gambar", {"model": model, "prompt": prompt, "aspect_ratio": aspect, "setuju_biaya": True})
-        oid = r.get("id") or r.get("order_id") or r.get("orderId")
-        if not oid:
+        moid = r.get("id") or r.get("order_id") or r.get("orderId")
+        if not moid:
             raise RuntimeError("order tanpa id")
     except Exception:
-        ubah_saldo(uid, harga, f"refund web generate {model}")
+        dompet.refund_order(db(), oid, "gagal mulai")
         return 502, {"error": "Generate gagal dimulai, kredit sudah dikembalikan.", "saldo": saldo(uid)}
-    c = _web_db(db())
-    c.execute("INSERT OR REPLACE INTO orders(oid,uid,chat,cbkey,harga,status,prompt,source,idem) VALUES(?,?,?,?,?,'processing',?,'web',?)",
-              (str(oid), uid, uid, cbkey, harga, prompt, idem or None))
-    c.commit()
-    threading.Thread(target=_pantau_order_web, args=(uid, str(oid), cbkey, harga), daemon=True).start()
-    return 202, {"order_id": str(oid), "status": "processing", "harga": harga, "saldo": saldo(uid)}
+    dompet.tandai_processing(db(), oid, moid)
+    threading.Thread(target=_pantau_order_web, args=(uid, oid, cbkey, harga), daemon=True).start()
+    return 202, {"order_id": oid, "status": "processing", "harga": harga, "saldo": saldo(uid)}
+
 WEB_PANEL = """
 <section id="studio-web" style="max-width:980px;margin:48px auto;padding:0;border:1px solid rgba(41,199,255,.5);border-radius:22px;overflow:hidden;background:#050914;color:#eaf6ff;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-shadow:0 0 42px rgba(41,199,255,.16)">
 <div style="display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid rgba(41,199,255,.25);background:rgba(10,18,38,.9)">
