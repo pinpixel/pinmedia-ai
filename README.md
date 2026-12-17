@@ -449,3 +449,33 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   `README.md`. `gudang_prompt.py` tetap wajib (data Template 320
   lewat `GET /api/web/gudang-prompt`). Jangan timpa
   `.env`/`bot.db`/`storage/`.
+
+## Remake Video generate langsung (belum deploy)
+- Halaman **Remake Video** (`#/remake-video`) bukan composer prompt
+  lagi: upload video acuan wajib (MP4/WEBM/MOV maks 100 MB, batas
+  detik mengikuti mode model) + foto karakter/produk target sesuai
+  batas model (maks 3 slot), pernyataan hak milik/izin, jenis
+  remake (karakter/gaya/latar/gerakan), pilihan model katalog yang
+  mode-nya benar-benar menerima video acuan (Omni Flash reference,
+  Motion Control, Wan Motion, Extend, video-ke-video lain), mode,
+  rasio, durasi, resolusi, jumlah hasil 1-4, prompt final yang bisa
+  disusun otomatis lalu diedit, negative prompt, dan toggle kirim
+  hasil ke Telegram bila akun bot terhubung.
+- Harga dan saldo tampil sebelum generate; Guest bisa melihat
+  model/harga, upload dan generate wajib login. Endpoint khusus
+  `POST /api/web/remake/generate` memvalidasi hak, model video,
+  mode wajib-video, dan video acuan, lalu memakai jalur
+  `web_generate` yang sama dengan Studio (harga server dari
+  katalog standar x1,40/premium x1,30, potong saldo atomik,
+  idempotency anti dobel, cek stok supplier, kepemilikan media).
+  Order dicatat `source=web-remake`.
+- Hasil dipantau dan tampil langsung di halaman Remake (video,
+  buka/unduh, posting/aset), riwayat khusus Remake tampil di
+  halaman yang sama dan tetap masuk Riwayat/Aset Saya umum.
+  Render gagal/timeout di-refund tepat sekali oleh dompet dan
+  status riwayat menyatakan kredit sudah kembali. Bila pricing
+  supplier hanya memberi varian default untuk model bermode
+  reference/v2v, varian default durasi/resolusi yang sama dipakai
+  sebagai dasar harga agar estimasi UI dan potongan server sama.
+- Deploy file: `main.py`, `dashboard.py`, `katalog.py`
+  (+ README opsional). Jangan timpa `.env`/`bot.db`/`storage/`.

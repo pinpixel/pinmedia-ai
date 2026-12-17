@@ -461,21 +461,30 @@ def pilih_varian(kunci, mode=None, durasi=None, resolusi=None):
                   for v in publik]
     mode = str(mode or "default")
     kandidat = []
-    for v in daftar:
-        modes = v.get("modes") or [v.get("mode") or "default"]
-        if mode not in modes and not (mode == "default" and
-                                      "default" in modes):
-            continue
-        if durasi not in (None, "") and v.get("durasi") not in (None, int(durasi)):
-            continue
-        if resolusi and v.get("resolusi") not in (None, resolusi):
-            continue
-        skor = 0
-        if durasi not in (None, "") and v.get("durasi") == int(durasi):
-            skor += 2
-        if resolusi and v.get("resolusi") == resolusi:
-            skor += 2
-        kandidat.append((skor, -int(v.get("biaya_supplier") or 0), v))
+    # Dua putaran: varian mode persis selalu menang. Bila pricing
+    # supplier hanya memberi varian default (atau katalog belum
+    # tersinkron sehingga baru ada harga seed default), varian
+    # default model/durasi/resolusi yang sama dipakai sebagai dasar
+    # harga mode lain (mis. Omni Flash reference untuk Remake).
+    # Mode yang dikirim ke supplier tetap mode pilihan user.
+    for mode_dicari in (mode, "default"):
+        kandidat = []
+        for v in daftar:
+            modes = v.get("modes") or [v.get("mode") or "default"]
+            if mode_dicari not in modes:
+                continue
+            if durasi not in (None, "") and v.get("durasi") not in (None, int(durasi)):
+                continue
+            if resolusi and v.get("resolusi") not in (None, resolusi):
+                continue
+            skor = 0
+            if durasi not in (None, "") and v.get("durasi") == int(durasi):
+                skor += 2
+            if resolusi and v.get("resolusi") == resolusi:
+                skor += 2
+            kandidat.append((skor, -int(v.get("biaya_supplier") or 0), v))
+        if kandidat or mode == "default":
+            break
     if not kandidat:
         return None
     # Varian tersedia selalu menang atas varian mati, walau yang

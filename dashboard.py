@@ -859,23 +859,39 @@ textarea.pm-input{min-height:0}
 .pm-mg-draft-list button{text-align:left;border:1px solid #3a2f1d;background:#14100a;color:#f3ead8;border-radius:11px;padding:9px 11px;cursor:pointer;font:inherit}
 .pm-mg-draft-list small{display:block;color:#b7a888;margin-top:2px}
 /* Panel alat lokal: Faceless / Prompt AI / Remake / Gudang / Referral */
-.pm-tool{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
-.pm-tool .pm-card{padding:16px;margin:0}
+.pm-tool{width:100%;min-width:0;max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.pm-tool>*{min-width:0}
+.pm-tool .pm-card{padding:16px;margin:0;min-width:0}
 .pm-tool h3{font-size:1.15rem}
 .pm-tool .pm-sub{font-size:.86rem;margin-bottom:10px}
-.pm-tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.pm-tool label{display:flex;flex-direction:column;gap:6px;font-size:.8rem;color:#d8c9a3;font-weight:600}
+.pm-tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;min-width:0}
+.pm-tool-grid>*{min-width:0}
+.pm-tool label{display:flex;flex-direction:column;gap:6px;font-size:.8rem;color:#d8c9a3;font-weight:600;min-width:0}
 .pm-tool .pm-input{padding:10px 11px;font-size:.88rem;border-radius:11px}
 .pm-tool textarea.pm-input{line-height:1.55;resize:vertical}
 .pm-tool .pm-btn,.pm-tool .pm-btn2{padding:10px 16px;font-size:.88rem;border-radius:13px}
 .pm-tool-out{background:#0d0a06;border-color:#3a2f1d}
 .pm-tool-status{color:#e8d5a8;font-size:.84rem;line-height:1.55;margin:8px 0 0;min-height:1.2em}
+/* Remake Video: generate langsung di halaman ini */
+.pm-rm-media{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px;margin-top:10px}
+.pm-rm-media-kartu{position:relative;border:1px solid #3a2f1d;background:#100c07;border-radius:13px;overflow:hidden}
+.pm-rm-media-kartu img,.pm-rm-media-kartu video{width:100%;height:112px;object-fit:cover;display:block;background:#000}
+.pm-rm-media-kartu span{display:block;padding:6px 8px;font-size:.72rem;color:#cdbd9d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-rm-media-kartu button{position:absolute;top:5px;right:5px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(0,0,0,.74);color:#fff;cursor:pointer;font-size:1rem;line-height:1}
+.pm-rm-hak{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:9px!important;font-weight:500!important;line-height:1.5;cursor:pointer}
+.pm-rm-hak input{margin-top:3px;accent-color:#c9a45c}
+.pm-rm-hasil video{width:100%;max-height:560px;background:#000;border-radius:14px}
+.pm-rm-riwayat{display:flex;flex-direction:column;gap:9px}
+.pm-rm-order{border:1px solid #2c2619;background:#14100a;border-radius:13px;padding:11px}
+.pm-rm-order video{width:100%;max-height:360px;background:#000;border-radius:11px;margin-bottom:9px}
+.pm-rm-order b{font-size:.9rem}.pm-rm-order p{color:#b7a888;font-size:.8rem;line-height:1.55;margin:4px 0}
+@media(max-width:560px){.pm-rm-media{grid-template-columns:1fr 1fr}.pm-rm-media-kartu img,.pm-rm-media-kartu video{height:92px}}
 .pm-ref-link{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pm-ref-link input{flex:1 1 260px;min-width:0;padding:10px 11px;font-size:.88rem}
 .pm-ref-link .pm-btn{padding:10px 16px;font-size:.88rem;border-radius:13px}
 .pm-ref-stat{display:flex;gap:18px;flex-wrap:wrap;font-size:.86rem;color:#cdbd9d;margin-top:10px}
 .pm-ref-stat b{color:#f3ecdd;word-break:break-all}
-@media(max-width:560px){.pm-tool-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.pm-tool-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 /* Template Prompt Tool (320 prompt): kartu font kecil ringkas */
 .pm-gudang-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
 .pm-gudang-kartu{background:#16130e;border:1px solid #2c2619;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
@@ -1523,27 +1539,49 @@ label>.pm-dd{margin-top:6px}
 <div data-panel="remake" data-page="remake-video" role="region" aria-label="Halaman Remake Video" style="display:none">
 <div class="pm-tool">
 <div class="pm-card pm-mg-hero"><h3>Remake Video</h3>
-<p>Buat ulang video acuan dengan karakter, gaya, latar, atau gerakan baru. Susun prompt-nya di sini (gratis, lokal), lalu upload video/foto acuan di Studio dan generate setelah masuk.</p>
-<div class="pm-mg-steps"><span><b>1</b> Pilih jenis remake</span><span><b>2</b> Deskripsikan acuan &amp; target</span><span><b>3</b> Upload acuan di Studio, generate</span></div></div>
-<div class="pm-card"><p class="pm-mg-label">1 · Jenis remake</p>
+<p>Upload video acuan, pilih model, atur prompt, lalu generate langsung di halaman ini. Hasil, riwayat, dan refund gagal juga tampil di sini — tidak perlu pindah ke Studio.</p>
+<div class="pm-mg-steps"><span><b>1</b> Upload acuan</span><span><b>2</b> Model &amp; prompt</span><span><b>3</b> Generate di sini</span><span><b>4</b> Hasil &amp; riwayat</span></div></div>
+<div class="pm-card"><p class="pm-mg-label">1 · Video acuan &amp; foto target</p>
+<p class="pm-sub" id="pmRmMediaInfo">Video acuan wajib. Foto karakter/produk mengikuti batas model yang dipilih.</p>
+<input id="pmRmFileVideo" type="file" accept="video/mp4,video/webm,video/quicktime" style="display:none">
+<input id="pmRmFileFoto" type="file" accept="image/png,image/jpeg,image/webp" multiple style="display:none">
+<div class="pm-row"><button type="button" class="pm-btn" id="pmRmUploadVideo">Upload video acuan</button><button type="button" class="pm-btn2" id="pmRmUploadFoto">Upload foto target</button></div>
+<div class="pm-rm-media" id="pmRmMediaList"></div>
+<label class="pm-rm-hak" style="margin-top:12px"><input type="checkbox" id="pmRmHak"><span>Saya pemilik video/foto acuan ini atau sudah berizin memakainya untuk remake.</span></label>
+</div>
+<div class="pm-card"><p class="pm-mg-label">2 · Jenis, model &amp; hasil</p>
 <div class="pm-tool-grid">
 <label>Jenis remake<select id="pmRmJenis" class="pm-input"><option value="karakter">Ganti karakter</option><option value="gaya">Ganti gaya visual</option><option value="latar">Ganti latar</option><option value="gerakan">Ikuti gerakan acuan</option></select></label>
-<label>Rasio<select id="pmRmRasio" class="pm-input"><option value="9:16">9:16 vertikal</option><option value="16:9">16:9 landscape</option><option value="1:1">1:1 persegi</option></select></label>
-<label>Durasi<select id="pmRmDurasi" class="pm-input"><option value="5">±5 detik</option><option value="10" selected>±10 detik</option><option value="15">±15 detik</option><option value="30">±30 detik</option></select></label>
-</div></div>
-<div class="pm-card"><p class="pm-mg-label">2 · Acuan &amp; target baru</p>
+<label>Model AI<select id="pmRmModel" class="pm-input"></select></label>
+<label>Mode model<select id="pmRmMode" class="pm-input"></select></label>
+<label>Rasio<select id="pmRmRasio" class="pm-input"></select></label>
+<label id="pmRmDurasiBox">Durasi hasil<select id="pmRmDurasi" class="pm-input"></select></label>
+<label id="pmRmResolusiBox">Resolusi<select id="pmRmResolusi" class="pm-input"></select></label>
+<label>Jumlah hasil<select id="pmRmJumlah" class="pm-input"><option value="1">1 hasil</option><option value="2">2 hasil</option><option value="3">3 hasil</option><option value="4">4 hasil</option></select></label>
+</div>
+<p class="pm-sub" id="pmRmModelInfo" style="margin:11px 0 0">Memuat model yang menerima video acuan…</p></div>
+<div class="pm-card"><p class="pm-mg-label">3 · Prompt remake</p>
 <div class="pm-tool-grid">
-<label style="grid-column:1/-1">Prompt / deskripsi video acuan<textarea id="pmRmAcuan" class="pm-input" rows="3" maxlength="500" placeholder="mis. perempuan menari di jalan kota, kamera mengikuti dari depan"></textarea></label>
+<label style="grid-column:1/-1">Deskripsi video acuan<textarea id="pmRmAcuan" class="pm-input" rows="3" maxlength="500" placeholder="mis. perempuan menari di jalan kota, kamera mengikuti dari depan"></textarea></label>
 <label>Target baru<input id="pmRmTarget" class="pm-input" maxlength="200" placeholder="mis. robot lucu / gaya anime / pantai Bali"></label>
 <label>Negative prompt<input id="pmRmNegative" class="pm-input" maxlength="200" placeholder="mis. wajah berubah, gerakan patah"></label>
+<label style="grid-column:1/-1">Prompt final yang dikirim<textarea id="pmRmHasil" class="pm-input pm-tool-out" rows="5" maxlength="5000"></textarea></label>
+<label style="grid-column:1/-1">Negative prompt final<textarea id="pmRmHasilNegative" class="pm-input pm-tool-out" rows="2" maxlength="500"></textarea></label>
 </div>
-<div class="pm-row"><button type="button" class="pm-btn" id="pmRmBuat">Susun Prompt Remake</button></div>
-<p class="pm-sub" style="margin:0">Langkah 3 di Studio: upload video acuan (dan foto karakter bila diminta model), cek harga, lalu Generate.</p></div>
-<div class="pm-card" id="pmRmHasilBox" style="display:none"><p class="pm-mg-label">3 · Hasil prompt remake</p>
-<label>Prompt<textarea id="pmRmHasil" class="pm-input pm-tool-out" rows="5"></textarea></label>
-<label style="margin-top:10px">Negative prompt<textarea id="pmRmHasilNegative" class="pm-input pm-tool-out" rows="2"></textarea></label>
-<div class="pm-row"><button type="button" class="pm-btn" id="pmRmStudio">Pakai di Studio Video</button><button type="button" class="pm-btn2" id="pmRmMotion">Pakai di Motion Control</button><button type="button" class="pm-btn2" id="pmRmSalin">Salin prompt</button></div>
-<p class="pm-tool-status" id="pmRmStatus" role="status"></p></div>
+<div class="pm-row"><button type="button" class="pm-btn2" id="pmRmBuat">Susun ulang prompt</button><button type="button" class="pm-btn2" id="pmRmSalin">Salin prompt</button></div>
+<label class="pm-mg-news" style="margin-top:11px"><input type="checkbox" id="pmRmTelegram"><span><b>Kirim hasil ke Telegram</b><small id="pmRmTelegramInfo">Sambungkan akun bot di Profil Saya untuk mengaktifkan.</small></span></label>
+</div>
+<div class="pm-mg-estimasi">
+<div><b id="pmRmHarga">Menghitung harga…</b><small id="pmRmSaldo">Saldo dan harga tampil sebelum generate · gagal = kredit kembali</small></div>
+<button type="button" class="pm-btn" id="pmRmGenerate">Generate Remake</button>
+</div>
+<p class="pm-tool-status" id="pmRmStatus" role="status"></p>
+<div class="pm-card pm-rm-hasil" id="pmRmHasilBox" style="display:none"><p class="pm-mg-label">Hasil remake</p>
+<div id="pmRmHasilList"></div>
+<div class="pm-row"><button type="button" class="pm-btn2" data-goto="aset">Lihat di Aset Saya</button><button type="button" class="pm-btn2" data-goto="posting">Posting Karya</button></div></div>
+<div class="pm-card"><p class="pm-mg-label">Riwayat Remake</p>
+<p class="pm-sub">Order dari halaman ini saja. Status gagal berarti kredit order itu sudah dikembalikan otomatis.</p>
+<div class="pm-rm-riwayat" id="pmRmRiwayat"><p class="pm-sub">Masuk untuk melihat riwayat remake kamu.</p></div></div>
 </div>
 </div>
 <div data-panel="motion" data-page="motion-grafis" role="region" aria-label="Halaman Motion Grafis" style="display:none">
@@ -2146,6 +2184,7 @@ if(view==='topup')muatTopup();
 if(view==='devapi')muatApiKeys();
 if(view==='motion')muatMotion();
 if(view==='faceless')muatFaceless();
+if(view==='remake')muatRemake();
 if(view==='gudang')muatPromptTool();
 if(view==='support')muatTiketSupport();
 }
@@ -2680,6 +2719,7 @@ else flStatus('Browser tidak mendukung salin otomatis, salin manual ya.');};
 async function muatKatalog(){var m=await (await fetch('/api/web/catalog')).json();modelsWeb=m.models||[];katalogWeb=modelsWeb;hargaCache=modelsWeb;karakterTools=m.karakter||karakterTools;
 var awal=modelsWeb.filter(function(x){return x.key==='g_nb3v17'})[0]||modelsWeb.filter(function(x){return jenisModel(x)==='gambar'})[0]||modelsWeb[0];
 if(awal)pilihModel(awal.key,false);
+rmIsiModel(true);
 var kunciPopuler=['m_kling3','m_seed25','m_veolite','g_nbp','m_omni','g_gpt26','m_wan','g_sd55'];
 var populer=kunciPopuler.map(function(k){return modelsWeb.filter(function(y){return y.key===k})[0]}).filter(Boolean);
 if(!populer.length)populer=modelsWeb.slice(0,8);
@@ -3806,13 +3846,202 @@ el('pmPrHasilBox').style.display='block';el('pmPrStatus').textContent='Prompt di
 el('pmPrBuat').onclick=buatPrompt;
 el('pmPrPakai').onclick=function(){var h=prHasil||buatPrompt();keStudioRasio(gabungNegative(el('pmPrHasil').value,el('pmPrHasilNegative').value),el('pmPrJenis').value,el('pmPrJenis').value==='musik'?'':el('pmPrRasio').value)};
 el('pmPrSalin').onclick=function(){if(!prHasil)buatPrompt();salinTeks(gabungNegative(el('pmPrHasil').value,el('pmPrHasilNegative').value),el('pmPrStatus'),'Prompt tersalin.')};
-function buatRemake(){rmHasil=susunRemake({jenis:el('pmRmJenis').value,acuan:el('pmRmAcuan').value,target:el('pmRmTarget').value,negative:el('pmRmNegative').value,rasio:el('pmRmRasio').value,durasi:el('pmRmDurasi').value});
+function rmModes(m){return (m&&m.modes||[]).filter(function(x){return x.video&&x.video.required})}
+function rmModel(){return modelsWeb.filter(function(m){return m.key===el('pmRmModel').value})[0]||null}
+function rmMode(){var m=rmModel();return rmModes(m).filter(function(x){return x.mode===el('pmRmMode').value})[0]||rmModes(m)[0]||null}
+function rmHargaMulai(m){var modes=rmModes(m).map(function(x){return x.mode});var v=(m.varian||[]).filter(function(x){return x.tersedia&&(x.modes||[x.mode]).some(function(z){return modes.indexOf(z)>=0})}).map(function(x){return x.harga});if(!v.length)v=(m.varian||[]).filter(function(x){return x.tersedia}).map(function(x){return x.harga});return v.length?Math.min.apply(null,v):m.harga}
+function rmModelLayak(){return modelsWeb.filter(function(m){return m.jenis==='video'&&rmModes(m).length}).sort(function(a,b){return ((a.tier==='premium')-(b.tier==='premium'))||rmHargaMulai(a)-rmHargaMulai(b)})}
+function rmVarian(){var m=rmModel(),mode=rmMode();if(!m||!mode)return null;var dur=el('pmRmDurasi').value?+el('pmRmDurasi').value:null,res=el('pmRmResolusi').value||null;
+var cocok=(m.varian||[]).filter(function(v){return (v.modes||[v.mode]).indexOf(mode.mode)>=0&&(!dur||!v.durasi||v.durasi===dur)&&(!res||!v.resolusi||v.resolusi===res)});
+if(!cocok.length)cocok=(m.varian||[]).filter(function(v){return (v.modes||[v.mode]).indexOf('default')>=0&&(!dur||!v.durasi||v.durasi===dur)&&(!res||!v.resolusi||v.resolusi===res)});
+cocok.sort(function(a,b){return (b.tersedia-a.tersedia)||((b.durasi===dur)-(a.durasi===dur))||((b.resolusi===res)-(a.resolusi===res))||a.harga-b.harga});
+return cocok[0]||null}
+var rmVideo=null,rmFoto=[],rmPromptManual=false,rmIdem=null,rmSedangGenerate=false,rmPollTimer=null,rmPollIds={},rmHasilOrders={};
+function rmStatus(t){el('pmRmStatus').textContent=t||''}
+function rmIsiModel(pertahankan){
+var daftar=rmModelLayak(),kini=pertahankan?el('pmRmModel').value:'';
+el('pmRmModel').innerHTML=daftar.map(function(m){return '<option value="'+esc(m.key)+'">'+esc(m.nama)+' · '+labelTier(m.tier)+' · mulai '+fmt(rmHargaMulai(m))+' kredit</option>'}).join('');
+if(daftar.some(function(m){return m.key===kini}))el('pmRmModel').value=kini;
+else if(daftar.length)rmPilihRekomendasi(false);
+rmIsiModeOpsi();}
+function rmPilihRekomendasi(perbarui){
+var daftar=rmModelLayak();if(!daftar.length)return;
+var jenis=el('pmRmJenis').value;
+var urutan=jenis==='gerakan'?['m_mc30std','m_mc26std','m_wanmotion','m_omni','m_mc26pro','m_mc30pro']:['m_omni','m_omniext','m_omniext15','m_mc30std','m_mc26std'];
+var m=urutan.map(function(k){return daftar.filter(function(x){return x.key===k})[0]}).filter(Boolean)[0]||daftar[0];
+el('pmRmModel').value=m.key;
+var modes=rmModes(m),pref=jenis==='gerakan'?['default','reference','v2v']:['reference','v2v','default'];
+var mode=pref.map(function(k){return modes.filter(function(x){return x.mode===k})[0]}).filter(Boolean)[0]||modes[0];
+el('pmRmMode').innerHTML=modes.map(function(x){return '<option value="'+esc(x.mode)+'">'+esc(x.label||x.mode)+'</option>'}).join('');
+if(mode)el('pmRmMode').value=mode.mode;
+if(perbarui!==false)rmIsiModeOpsi();}
+function rmIsiModeOpsi(){
+var m=rmModel();if(!m){el('pmRmModelInfo').textContent='Belum ada model katalog yang menerima video acuan.';return}
+var modes=rmModes(m),kini=el('pmRmMode').value;
+el('pmRmMode').innerHTML=modes.map(function(x){var img=x.images||{min:0,max:0};return '<option value="'+esc(x.mode)+'">'+esc(x.label||x.mode)+' · foto '+img.min+'-'+img.max+'</option>'}).join('');
+if(modes.some(function(x){return x.mode===kini}))el('pmRmMode').value=kini;
+var mode=rmMode(),varian=(m.varian||[]).filter(function(v){return mode&&(v.modes||[v.mode]).indexOf(mode.mode)>=0});
+if(!varian.length)varian=(m.varian||[]).filter(function(v){return (v.modes||[v.mode]).indexOf('default')>=0});
+var durasi=[...new Set(varian.map(function(v){return v.durasi}).filter(Boolean))].sort(function(a,b){return a-b});
+var resolusi=[...new Set(varian.map(function(v){return v.resolusi}).filter(Boolean))];
+var durKini=el('pmRmDurasi').value,resKini=el('pmRmResolusi').value,rasioKini=el('pmRmRasio').value;
+isiPilihan('pmRmDurasi',durasi,durasi.indexOf(+durKini)>=0?durKini:(durasi.indexOf(m.durasi)>=0?m.durasi:durasi[0]),function(x){return '±'+x+' detik'});
+isiPilihan('pmRmResolusi',resolusi,resolusi.indexOf(resKini)>=0?resKini:(m.resolusi_bawaan&&resolusi.indexOf(m.resolusi_bawaan)>=0?m.resolusi_bawaan:resolusi[0]),function(x){return String(x).toUpperCase()});
+el('pmRmDurasiBox').style.display=durasi.length?'block':'none';
+el('pmRmResolusiBox').style.display=resolusi.length?'block':'none';
+var aspek=m.aspek&&m.aspek.length?m.aspek:['original'];
+isiPilihan('pmRmRasio',aspek,aspek.indexOf(rasioKini)>=0?rasioKini:(aspek.indexOf('9:16')>=0?'9:16':aspek[0]),function(x){return x==='original'?'Ikuti video acuan':x});
+if(!rmPromptManual)buatRemake(true);
+rmRenderMedia();rmPerbarui();}
+function rmRenderMedia(){
+var mode=rmMode(),img=(mode&&mode.images)||{min:0,max:0},maks=Math.min(3,img.max||0);
+var kartu=[];
+if(rmVideo)kartu.push('<div class="pm-rm-media-kartu"><video src="'+esc(rmVideo.preview)+'" muted playsinline controls></video><span>Video acuan · '+esc(rmVideo.nama)+'</span><button type="button" data-rm-hapus-video aria-label="Hapus video acuan">×</button></div>');
+rmFoto.forEach(function(x,i){kartu.push('<div class="pm-rm-media-kartu"><img src="'+esc(x.preview)+'" alt=""><span>Foto target '+(i+1)+' · '+esc(x.nama)+'</span><button type="button" data-rm-hapus-foto="'+i+'" aria-label="Hapus foto target">×</button></div>')});
+el('pmRmMediaList').innerHTML=kartu.join('');
+var vid=mode&&mode.video||{},batas=[];
+if(vid.min_seconds)batas.push('min '+vid.min_seconds+' detik');
+if(vid.max_seconds)batas.push('maks '+vid.max_seconds+' detik');
+el('pmRmMediaInfo').textContent='Video acuan wajib (MP4/WEBM/MOV maks 100 MB'+(batas.length?', '+batas.join(', '):'')+'). Foto target '+img.min+'-'+maks+' (JPG/PNG/WEBP maks 20 MB per foto).';
+el('pmRmUploadFoto').disabled=!maks||rmFoto.length>=maks;
+el('pmRmUploadFoto').textContent=maks?('Upload foto target ('+rmFoto.length+'/'+maks+')'):'Mode ini tanpa foto target';
+var hapusVideo=el('pmRmMediaList').querySelector('[data-rm-hapus-video]');
+if(hapusVideo)hapusVideo.onclick=function(){if(rmVideo&&rmVideo.preview)URL.revokeObjectURL(rmVideo.preview);rmVideo=null;rmIdem=null;rmRenderMedia();rmPerbarui()};
+el('pmRmMediaList').querySelectorAll('[data-rm-hapus-foto]').forEach(function(b){b.onclick=function(){var x=rmFoto.splice(+b.dataset.rmHapusFoto,1)[0];if(x&&x.preview)URL.revokeObjectURL(x.preview);rmIdem=null;rmRenderMedia();rmPerbarui()}});}
+function rmPerbarui(){
+var m=rmModel(),mode=rmMode(),v=rmVarian(),jumlah=+el('pmRmJumlah').value||1;
+var tg=el('pmRmTelegram');tg.disabled=!telegramTerhubung;if(!telegramTerhubung)tg.checked=false;
+el('pmRmTelegramInfo').textContent=telegramTerhubung?'Hasil remake juga dikirim ke bot Telegram yang terhubung.':'Sambungkan akun bot di Profil Saya untuk mengaktifkan.';
+if(!m||!mode||!v){el('pmRmHarga').textContent='Model belum tersedia';el('pmRmSaldo').textContent='Katalog model belum termuat atau varian tidak tersedia.';el('pmRmGenerate').disabled=true;return}
+var total=v.harga*jumlah,img=mode.images||{min:0,max:0};
+el('pmRmModelInfo').textContent=m.nama+' · '+(mode.label||mode.mode)+' · video acuan wajib · foto target '+img.min+'-'+Math.min(3,img.max||0)+(m.deskripsi?' · '+m.deskripsi:'');
+el('pmRmHarga').textContent='Generate '+fmt(total)+' kredit';
+el('pmRmSaldo').textContent=(sudahMasuk?('Saldo kamu '+fmt(saldoWeb)+' kredit · '):'Guest bisa lihat model & harga · ')+fmt(v.harga)+' kredit/hasil × '+jumlah+' hasil'+(v.perkiraan?' · harga perkiraan':'')+(v.tersedia?' · gagal = kredit kembali':' · varian sedang tidak tersedia');
+var btn=el('pmRmGenerate');
+btn.disabled=rmSedangGenerate||!v.tersedia||(sudahMasuk&&total>saldoWeb);
+btn.textContent=rmSedangGenerate?'Memulai generate…':(!v.tersedia?'Model tidak tersedia':(!sudahMasuk?'Masuk untuk Generate · '+fmt(total)+' kredit':(total>saldoWeb?'Saldo tidak cukup':'Generate Remake · '+fmt(total)+' kredit')));}
+function buatRemake(otomatis){
+rmHasil=susunRemake({jenis:el('pmRmJenis').value,acuan:el('pmRmAcuan').value,target:el('pmRmTarget').value,negative:el('pmRmNegative').value,rasio:el('pmRmRasio').value||'9:16',durasi:el('pmRmDurasi').value||'10'});
 el('pmRmHasil').value=rmHasil.prompt;el('pmRmHasilNegative').value=rmHasil.negative;
-el('pmRmHasilBox').style.display='block';el('pmRmStatus').textContent='Prompt remake siap. Di Studio, upload video acuan (dan foto karakter bila perlu) lalu Generate — wajib masuk.';return rmHasil}
-el('pmRmBuat').onclick=buatRemake;
-el('pmRmStudio').onclick=function(){if(!rmHasil)buatRemake();keStudioRasio(gabungNegative(el('pmRmHasil').value,el('pmRmHasilNegative').value),'video',el('pmRmRasio').value)};
-el('pmRmMotion').onclick=function(){if(!rmHasil)buatRemake();keStudioRasio(gabungNegative(el('pmRmHasil').value,el('pmRmHasilNegative').value),'motion',el('pmRmRasio').value)};
-el('pmRmSalin').onclick=function(){if(!rmHasil)buatRemake();salinTeks(gabungNegative(el('pmRmHasil').value,el('pmRmHasilNegative').value),el('pmRmStatus'),'Prompt remake tersalin.')};
+if(!otomatis)rmStatus('Prompt remake disusun ulang. Cek prompt final, lalu Generate Remake di halaman ini.');
+return rmHasil}
+async function rmCekDurasiVideo(file){
+var mode=rmMode(),vid=mode&&mode.video||{};
+if(!vid.min_seconds&&!vid.max_seconds)return;
+var url=URL.createObjectURL(file);
+try{var durasi=await new Promise(function(resolve,reject){var v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=function(){resolve(v.duration)};v.onerror=reject;v.src=url});
+if(vid.min_seconds&&durasi<vid.min_seconds)throw new Error('Video acuan terlalu pendek untuk mode ini, minimal '+vid.min_seconds+' detik.');
+if(vid.max_seconds&&durasi>vid.max_seconds)throw new Error('Video acuan terlalu panjang untuk mode ini, maksimal '+vid.max_seconds+' detik. Potong dulu atau pilih model lain.');
+}catch(e){if(e&&e.message&&e.message.indexOf('Video acuan')===0)throw e}
+finally{URL.revokeObjectURL(url)}}
+async function rmUpload(file,jenis){
+if(wajibMasuk('upload media Remake'))throw new Error('Masuk dulu untuk upload media Remake.');
+var batas=jenis==='video'?100:20;
+if(file.size>batas*1024*1024)throw new Error(file.name+' melewati batas '+batas+' MB.');
+if(jenis==='video')await rmCekDurasiVideo(file);
+rmStatus('Mengunggah '+file.name+'…');
+var r=await fetch('/api/web/upload',{method:'POST',headers:{'X-Pinmedia-Web':'1','X-File-Name':encodeURIComponent(file.name),'Content-Type':file.type||'application/octet-stream'},credentials:'same-origin',body:file});
+var d={};try{d=await r.json()}catch(e){}
+if(!r.ok)throw new Error(d.error||'Upload gagal.');
+return {id:d.id,kind:d.kind||jenis,nama:file.name,size:file.size,preview:URL.createObjectURL(file)}}
+function rmKartuOrder(o){
+var status=labelStatusOrder(o.status),catatan='';
+if(o.status==='succeeded')catatan='Berhasil · juga ada di Riwayat dan Aset Saya.';
+else if(o.status==='failed')catatan='Gagal · kredit order ini sudah dikembalikan otomatis.';
+else catatan='Sedang dirender · halaman boleh ditinggal, status lanjut di riwayat ini.';
+return '<article class="pm-rm-order" id="pmRmOrder-'+esc(o.order_id)+'">'+(o.status==='succeeded'&&o.url?'<video src="'+esc(o.url)+'" controls playsinline preload="metadata"></video>':'')+'<b>'+esc(o.model||'Remake Video')+'</b> <span class="pm-status">'+esc(status)+'</span><p>'+fmt(o.harga)+' kredit'+(tanggalOrder(o)?' · '+esc(tanggalOrder(o)):'')+' · '+esc(catatan)+'</p>'+(o.prompt?'<p>'+esc(o.prompt)+'</p>':'')+'<div class="pm-row" style="margin-bottom:0">'+(o.url?'<a class="pm-btn2" href="'+esc(o.url)+'" target="_blank" rel="noopener" style="text-decoration:none">Buka hasil</a><a class="pm-btn2" href="'+esc(o.url)+'" download target="_blank" rel="noopener" style="text-decoration:none">Unduh</a>':'')+'<button type="button" class="pm-btn2" data-rm-ulang="'+esc(o.order_id)+'">Buat lagi di sini</button></div></article>'}
+function rmIkatUlang(box){
+box.querySelectorAll('[data-rm-ulang]').forEach(function(b){b.onclick=function(){
+var o=ordersCache.filter(function(x){return x.order_id===b.dataset.rmUlang})[0]||rmHasilOrders[b.dataset.rmUlang];if(!o)return;
+if(o.model_key&&rmModelLayak().some(function(m){return m.key===o.model_key})){el('pmRmModel').value=o.model_key;rmIsiModeOpsi()}
+el('pmRmHasil').value=o.prompt||'';rmPromptManual=true;rmIdem=null;
+rmStatus('Prompt dan model lama dimuat. Upload ulang video acuan dan foto target, lalu generate.');
+el('pmRmUploadVideo').scrollIntoView({behavior:'smooth',block:'center'});}})}
+function rmRenderHasil(){
+var daftar=Object.keys(rmHasilOrders).map(function(k){return rmHasilOrders[k]});
+el('pmRmHasilBox').style.display=daftar.length?'block':'none';
+el('pmRmHasilList').innerHTML=daftar.map(rmKartuOrder).join('');
+rmIkatUlang(el('pmRmHasilList'))}
+async function rmMuatRiwayat(){
+if(!sudahMasuk){el('pmRmRiwayat').innerHTML='<p class="pm-sub">Masuk untuk melihat riwayat remake kamu.</p>';return}
+try{var orders=(await ambilOrders()).filter(function(o){return o.source==='web-remake'});
+el('pmRmRiwayat').innerHTML=orders.length?orders.slice(0,12).map(rmKartuOrder).join(''):'<p class="pm-sub">Belum ada remake dari halaman ini.</p>';
+rmIkatUlang(el('pmRmRiwayat'));
+var jalan=orders.filter(function(o){return o.status==='dibuat'||o.status==='processing'}).map(function(o){return o.order_id});
+if(jalan.length)rmMulaiPoll(jalan);
+}catch(e){el('pmRmRiwayat').innerHTML='<p class="pm-sub">Riwayat remake gagal dimuat.</p>'}}
+function rmUpdateSaldo(saldo){
+if(saldo===undefined||saldo===null)return;
+saldoWeb=saldo;el('pmSaldo').textContent=fmt(saldo);el('pmTopKredit').textContent=fmt(saldo);el('pmSideKredit').textContent=fmt(saldo);el('pmDashKredit').textContent=fmt(saldo);rmPerbarui()}
+function rmMulaiPoll(ids){
+ids.forEach(function(id){rmPollIds[id]=1});
+if(rmPollTimer)return;
+async function cek(){
+var daftar=Object.keys(rmPollIds);
+for(var i=0;i<daftar.length;i++){var oid=daftar[i];
+try{var o=await (await fetch('/api/web/order?id='+encodeURIComponent(oid),{cache:'no-store',credentials:'same-origin'})).json();
+if(o&&o.order_id){rmHasilOrders[oid]=o;rmUpdateSaldo(o.saldo);
+if(o.status==='succeeded'||o.status==='failed'){delete rmPollIds[oid];
+rmStatus(o.status==='succeeded'?'Remake selesai. Hasil tampil di halaman ini dan Aset Saya.':'Remake gagal. Kredit order itu sudah dikembalikan otomatis.')}}}catch(e){}}
+rmRenderHasil();
+if(!Object.keys(rmPollIds).length){clearInterval(rmPollTimer);rmPollTimer=null;rmMuatRiwayat();muatDashboard();}}
+cek();rmPollTimer=setInterval(cek,10000);}
+async function muatRemake(){
+if(modelsWeb.length&&!el('pmRmModel').options.length)rmIsiModel(false);
+else if(modelsWeb.length)rmPerbarui();
+if(!el('pmRmHasil').value)buatRemake(true);
+rmRenderMedia();rmPerbarui();rmMuatRiwayat();}
+el('pmRmJenis').onchange=function(){rmIdem=null;rmPilihRekomendasi(true);if(!rmPromptManual)buatRemake(true)};
+el('pmRmModel').onchange=function(){rmIdem=null;rmIsiModeOpsi()};
+el('pmRmMode').onchange=function(){rmIdem=null;rmIsiModeOpsi()};
+['pmRmRasio','pmRmDurasi','pmRmResolusi','pmRmJumlah'].forEach(function(id){el(id).onchange=function(){rmIdem=null;if(!rmPromptManual)buatRemake(true);rmPerbarui()}});
+['pmRmAcuan','pmRmTarget','pmRmNegative'].forEach(function(id){el(id).oninput=function(){rmIdem=null;if(!rmPromptManual)buatRemake(true)}});
+el('pmRmHasil').oninput=function(){rmPromptManual=true;rmIdem=null};
+el('pmRmHasilNegative').oninput=function(){rmIdem=null};
+el('pmRmHak').onchange=function(){rmIdem=null};
+el('pmRmBuat').onclick=function(){rmPromptManual=false;rmIdem=null;buatRemake(false)};
+el('pmRmSalin').onclick=function(){salinTeks(gabungNegative(el('pmRmHasil').value,el('pmRmHasilNegative').value),el('pmRmStatus'),'Prompt remake tersalin.')};
+el('pmRmUploadVideo').onclick=function(){if(wajibMasuk('upload video acuan'))return;el('pmRmFileVideo').click()};
+el('pmRmUploadFoto').onclick=function(){if(wajibMasuk('upload foto target'))return;el('pmRmFileFoto').click()};
+el('pmRmFileVideo').onchange=async function(){var file=this.files&&this.files[0];this.value='';if(!file)return;
+try{var hasil=await rmUpload(file,'video');if(rmVideo&&rmVideo.preview)URL.revokeObjectURL(rmVideo.preview);rmVideo=hasil;rmIdem=null;rmRenderMedia();rmPerbarui();rmStatus('Video acuan siap. Atur prompt lalu Generate Remake.')}catch(e){rmStatus(e.message||'Upload video gagal.')}};
+el('pmRmFileFoto').onchange=async function(){var files=[].slice.call(this.files||[]);this.value='';if(!files.length)return;
+var mode=rmMode(),maks=Math.min(3,((mode&&mode.images&&mode.images.max)||0));
+try{for(var i=0;i<files.length&&rmFoto.length<maks;i++){rmFoto.push(await rmUpload(files[i],'image'));rmRenderMedia()}
+rmIdem=null;rmPerbarui();rmStatus('Foto target siap.')}catch(e){rmRenderMedia();rmPerbarui();rmStatus(e.message||'Upload foto gagal.')}};
+el('pmRmGenerate').onclick=async function(){
+if(rmSedangGenerate)return;
+if(wajibMasuk('generate Remake Video'))return;
+var m=rmModel(),mode=rmMode(),v=rmVarian(),jumlah=+el('pmRmJumlah').value||1;
+if(!m||!mode||!v){rmStatus('Model Remake belum tersedia.');return}
+if(!el('pmRmHak').checked){rmStatus('Centang pernyataan hak video/foto acuan dulu.');el('pmRmHak').focus();return}
+if(!rmVideo){rmStatus('Upload video acuan dulu.');el('pmRmUploadVideo').focus();return}
+var img=mode.images||{min:0,max:0},maks=Math.min(3,img.max||0);
+if(rmFoto.length<img.min||rmFoto.length>maks){rmStatus('Mode ini butuh '+img.min+'-'+maks+' foto target.');return}
+var prompt=el('pmRmHasil').value.trim();
+if(prompt.length<3){rmStatus('Prompt final minimal 3 karakter.');el('pmRmHasil').focus();return}
+if(!v.tersedia){rmStatus('Model/varian sedang tidak tersedia. Kredit tidak dipotong.');return}
+if(v.harga*jumlah>saldoWeb){rmStatus('Saldo tidak cukup. Top up dulu ya.');return}
+if(!rmIdem)rmIdem='remake-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+rmSedangGenerate=true;rmPerbarui();rmStatus('Memulai remake '+m.nama+'…');
+var body={model:m.key,mode:mode.mode,prompt:gabungNegative(prompt,el('pmRmHasilNegative').value.trim()),
+aspect_ratio:el('pmRmRasio').value||'9:16',duration:el('pmRmDurasi').value?+el('pmRmDurasi').value:null,
+resolution:el('pmRmResolusi').value||null,count:jumlah,images:rmFoto.map(function(x){return x.id}),
+video:rmVideo.id,hak:true,send_to_telegram:!!(telegramTerhubung&&el('pmRmTelegram').checked),
+idempotency_key:rmIdem};
+try{
+var r=await fetch('/api/web/remake/generate',{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify(body)});
+var d={};try{d=await r.json()}catch(e){}
+if(!r.ok){rmStatus(d.error||'Generate Remake gagal dimulai.');if(d.saldo!==undefined)rmUpdateSaldo(d.saldo);return}
+rmIdem=null;rmUpdateSaldo(d.saldo);
+var ids=d.order_ids||[d.order_id];
+(d.orders||[]).forEach(function(o){if(o&&o.order_id)rmHasilOrders[o.order_id]=o});
+ids.forEach(function(id){if(!rmHasilOrders[id])rmHasilOrders[id]={order_id:id,model:m.nama,model_key:m.key,harga:d.harga_per_hasil||v.harga,status:'processing',prompt:body.prompt,source:'web-remake'}});
+rmRenderHasil();
+rmStatus('Remake berjalan ('+ids.length+' hasil). Hasil tampil di halaman ini; gagal = kredit kembali otomatis.'+(d.kirim_telegram?' Hasil juga dikirim ke Telegram.':''));
+rmMulaiPoll(ids);rmMuatRiwayat();
+}catch(e){rmStatus('Koneksi terputus saat memulai remake. Klik Generate lagi dengan data yang sama untuk cek tanpa potong dobel.')}
+finally{rmSedangGenerate=false;rmPerbarui()}};
 /* ===== Referral web di panel Kreator & Afiliasi ===== */
 function renderReferral(d){d=d||{};var info=d.referral||{};
 var link=d.link_referral_web||info.link_referral_web||info.link_web||'';
