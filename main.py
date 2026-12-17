@@ -47,7 +47,8 @@ TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 FAL_KEY = os.environ.get("FAL_KEY", "")
 MULLER_KEY = os.environ.get("MULLER_API_KEY", "")
 # Login Google (OAuth web): diisi CEO langsung di .env Altare, tidak pernah
-# lewat chat. Tombol Google hanya tampil bila keduanya terisi.
+# lewat chat. Tombol Google tampil server-side bila GOOGLE_CLIENT_ID terisi
+# (tidak bergantung JS/fetch); OAuth penuh tetap butuh secret juga.
 GOOGLE_CLIENT_ID = "".join(os.environ.get("GOOGLE_CLIENT_ID", "").split())
 GOOGLE_CLIENT_SECRET = "".join(os.environ.get("GOOGLE_CLIENT_SECRET", "").split())
 GOOGLE_REDIRECT_URI = os.environ.get("GOOGLE_REDIRECT_URI", "https://pinmedia.biz.id/auth/google/callback").strip()
@@ -1478,6 +1479,9 @@ def verifikasi_otp_email(email, kode):
 # --- Masuk dengan Google (OAuth 2.0 web, scope openid email profile) ---
 def google_aktif():
     return bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
+def google_tampil():
+    """Tombol Lanjutkan dengan Google tampil bila GOOGLE_CLIENT_ID ada."""
+    return bool(GOOGLE_CLIENT_ID)
 def _buat_state_google():
     state = _secrets.token_urlsafe(32); nonce = _secrets.token_urlsafe(24)
     c = _web_db(db()); kini = int(time.time())
@@ -2169,6 +2173,11 @@ header{position:sticky;top:0;z-index:50;background:rgba(10,9,7,.88);backdrop-fil
 </html>
 """
 LANDING = LANDING.replace("<!--STUDIO-->", WEB_PANEL, 1)
+# Tombol Google dirender server-side: langsung tampil di HTML bila
+# GOOGLE_CLIENT_ID terisi, tanpa menunggu JS/fetch auth-config.
+LANDING = (LANDING
+           .replace("__PM_GOOGLE_DISPLAY__", "flex" if google_tampil() else "none")
+           .replace("__PM_GOOGLE_OFF_DISPLAY__", "none" if google_tampil() else "block"))
 
 # --- SEO: robots.txt, sitemap.xml, gambar Open Graph ---
 SITE_URL = "https://pinmedia.biz.id"
@@ -2267,7 +2276,7 @@ class Handler(BaseHTTPRequestHandler):
                         .replace('value="380"', f'value="{katalog.harga_termurah('video')}"'))
                 self._send(200, html)
         elif u.path == "/api/web/auth-config":
-            self._json(200, {"google": google_aktif(), "otp_email": otp_email_aktif(), "otp_from": SMTP_FROM})
+            self._json(200, {"google": google_tampil(), "google_aktif": google_aktif(), "otp_email": otp_email_aktif(), "otp_from": SMTP_FROM})
         elif u.path == "/auth/google":
             if not google_aktif():
                 self._send(503, "Login Google belum diaktifkan.", "text/plain"); return
