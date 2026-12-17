@@ -64,7 +64,7 @@ SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
 SMTP_FROM = os.environ.get("SMTP_FROM", "noreply@pinmedia.biz.id").strip()
 AFFILIATE_URL = os.environ.get("AFFILIATE_URL", "")
 ADMIN_IDS = {int(x) for x in os.environ.get("ADMIN_IDS", "").split(",") if x.strip()}
-DB = os.path.join(os.path.dirname(__file__), "bot.db")
+DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bot.db")
 
 MENU = [[("🗂 GALERI KREATOR", "galeri")],
         [("🎞 BUAT VIDEO AI", "video"), ("🖼 BUAT GAMBAR AI", "gambar")],
@@ -1234,16 +1234,139 @@ def _web_db(c):
     c.execute("CREATE TABLE IF NOT EXISTS web_accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, pw_hash TEXT NOT NULL, uid INTEGER UNIQUE NOT NULL, created INTEGER, last_login INTEGER)")
     c.execute("CREATE TABLE IF NOT EXISTS web_oauth_states(state_hash TEXT PRIMARY KEY, nonce_hash TEXT, expires INTEGER, used INTEGER DEFAULT 0)")
     c.execute("CREATE TABLE IF NOT EXISTS web_email_otps(email TEXT PRIMARY KEY, mode TEXT, nama TEXT, code_hash TEXT, expires INTEGER, attempts INTEGER DEFAULT 0, created INTEGER)")
+    # Alias hasil penggabungan akun terbelah (mis. Google membuat uid web
+    # baru padahal saldo/order ada di uid bot/lama). Baris lama tidak
+    # dihapus: alias menunjuk uid kanonik pemilik saldo & order.
+    c.execute("CREATE TABLE IF NOT EXISTS user_aliases(alias_uid INTEGER PRIMARY KEY, canonical_uid INTEGER NOT NULL, created INTEGER, alasan TEXT)")
+    c.execute("CREATE TABLE IF NOT EXISTS user_merges(id INTEGER PRIMARY KEY AUTOINCREMENT, source_uid INTEGER, target_uid INTEGER, kredit INTEGER, poin INTEGER, orders INTEGER, alasan TEXT, created INTEGER)")
     for kol, tipe in (("google_sub", "TEXT"), ("nama", "TEXT")):
         try: c.execute(f"ALTER TABLE web_accounts ADD COLUMN {kol} {tipe}")
         except Exception: pass
+    try: c.execute("ALTER TABLE web_oauth_states ADD COLUMN link_uid INTEGER")
+    except Exception: pass
+    # Skema lama: web_accounts.uid UNIQUE -> satu uid hanya boleh punya
+    # satu identitas login, sehingga Google tidak bisa menempel ke akun
+    # bot/lama dan terpaksa membuat uid baru bersaldo 0. Bangun ulang
+    # tabel tanpa UNIQUE(uid); semua baris dipertahankan apa adanya.
+    _sql_akun = c.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='web_accounts'"
+    ).fetchone()
+    if _sql_akun and "uid INTEGER UNIQUE" in (_sql_akun[0] or ""):
+        try:
+            c.execute("BEGIN IMMEDIATE")
+            c.execute("DROP TABLE IF EXISTS web_accounts_baru")
+            c.execute("CREATE TABLE web_accounts_baru(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, pw_hash TEXT NOT NULL, uid INTEGER NOT NULL, created INTEGER, last_login INTEGER, google_sub TEXT, nama TEXT)")
+            c.execute("INSERT INTO web_accounts_baru(id,email,pw_hash,uid,created,last_login,google_sub,nama) SELECT id,email,pw_hash,uid,created,last_login,google_sub,nama FROM web_accounts")
+            c.execute("DROP TABLE web_accounts")
+            c.execute("ALTER TABLE web_accounts_baru RENAME TO web_accounts")
+            c.execute("COMMIT")
+        except Exception:
+            try: c.execute("ROLLBACK")
+            except Exception: pass
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_web_accounts_google_sub ON web_accounts(google_sub) WHERE google_sub IS NOT NULL")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_web_accounts_uid ON web_accounts(uid)")
     c.execute("CREATE TABLE IF NOT EXISTS orders(oid TEXT PRIMARY KEY, uid INTEGER, chat INTEGER, cbkey TEXT, harga INTEGER, status TEXT)")
     for kol, tipe in (("prompt", "TEXT"), ("source", "TEXT"), ("url", "TEXT"), ("idem", "TEXT")):
         try: c.execute(f"ALTER TABLE orders ADD COLUMN {kol} {tipe}")
         except Exception: pass
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(uid, idem) WHERE idem IS NOT NULL")
     return c
+def _uid_kanonik(c, uid):
+    """Ikuti alias penggabungan sampai uid pemilik saldo/order saat ini."""
+    try:
+        uid = int(uid)
+    except Exception:
+        return uid
+    for _ in range(20):
+        try:
+            row = c.execute("SELECT canonical_uid FROM user_aliases WHERE alias_uid=?",
+                            (uid,)).fetchone()
+        except Exception:
+            return uid
+        if not row or int(row[0]) == uid:
+            return uid
+        uid = int(row[0])
+    return uid
+def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
+    """Gabung akun terbelah sumber -> tujuan di dalam transaksi pemanggil.
+
+    Saldo kredit/poin/komisi, order, ledger, top up, pencairan, invoice,
+    identitas web, sesi, dan kode bot dipindah ke tujuan. Baris users
+    sumber dipertahankan sebagai penanda (saldo 0 + alias), tidak ada
+    data yang dihapus. Return ringkasan yang dipindah."""
+    sumber, tujuan = int(sumber), int(tujuan)
+    if sumber == tujuan:
+        return {"source_uid": sumber, "target_uid": tujuan,
+                "kredit": 0, "poin": 0, "orders": 0}
+    for uid in (sumber, tujuan):
+        c.execute("INSERT OR IGNORE INTO users(id,kredit,poin) VALUES(?,0,0)", (uid,))
+    kolom_user = {r[1] for r in c.execute("PRAGMA table_info(users)")}
+    pilih = "kredit,poin,komisi,pengajak" + (",bahasa" if "bahasa" in kolom_user else "")
+    asal = c.execute(f"SELECT {pilih} FROM users WHERE id=?", (sumber,)).fetchone()
+    akhir = c.execute(f"SELECT {pilih} FROM users WHERE id=?", (tujuan,)).fetchone()
+    kredit, poin, komisi = int(asal[0] or 0), int(asal[1] or 0), int(asal[2] or 0)
+    pengajak_tujuan = akhir[3]
+    if pengajak_tujuan == sumber:
+        pengajak_tujuan = asal[3] if asal[3] != tujuan else None
+    elif not pengajak_tujuan and asal[3] and asal[3] != tujuan:
+        pengajak_tujuan = asal[3]
+    c.execute("UPDATE users SET kredit=COALESCE(kredit,0)+?, poin=COALESCE(poin,0)+?, "
+              "komisi=COALESCE(komisi,0)+?, pengajak=? WHERE id=?",
+              (kredit, poin, komisi, pengajak_tujuan, tujuan))
+    if "bahasa" in kolom_user and asal[4] and not akhir[4]:
+        c.execute("UPDATE users SET bahasa=? WHERE id=?", (asal[4], tujuan))
+    c.execute("UPDATE users SET kredit=0, poin=0, komisi=0 WHERE id=?", (sumber,))
+    tabel = {r[0] for r in c.execute(
+        "SELECT name FROM sqlite_master WHERE type='table'")}
+    jumlah_order = 0
+    if "orders" in tabel:
+        jumlah_order = c.execute("SELECT COUNT(*) FROM orders WHERE uid=?",
+                                 (sumber,)).fetchone()[0]
+        c.execute("UPDATE orders SET uid=? WHERE uid=?", (tujuan, sumber))
+        c.execute("UPDATE orders SET chat=? WHERE chat=? AND source='web'",
+                  (tujuan, sumber))
+    for nama_tabel, kolom in (("trx", "user"), ("poin_trx", "user"),
+                              ("topup", "user"), ("pencairan", "user"),
+                              ("invoice_topup", "user"),
+                              ("web_accounts", "uid"),
+                              ("web_sessions", "uid"), ("web_codes", "uid")):
+        if nama_tabel in tabel:
+            c.execute(f"UPDATE {nama_tabel} SET {kolom}=? WHERE {kolom}=?",
+                      (tujuan, sumber))
+    if "topup" in tabel:
+        c.execute("UPDATE topup SET pengajak=? WHERE pengajak=?", (tujuan, sumber))
+    c.execute("UPDATE users SET pengajak=? WHERE pengajak=? AND id<>?",
+              (tujuan, sumber, tujuan))
+    # Sesi bot sementara: pindah hanya bila tujuan belum punya, agar
+    # tidak menimpa/menghapus baris yang sudah ada.
+    for nama_tabel in ("gen_sesi", "sesi"):
+        if nama_tabel in tabel and not c.execute(
+                f"SELECT 1 FROM {nama_tabel} WHERE id=?", (tujuan,)).fetchone():
+            c.execute(f"UPDATE {nama_tabel} SET id=? WHERE id=?", (tujuan, sumber))
+    kini = int(time.time())
+    c.execute("INSERT INTO user_aliases(alias_uid,canonical_uid,created,alasan) "
+              "VALUES(?,?,?,?) ON CONFLICT(alias_uid) DO UPDATE SET "
+              "canonical_uid=excluded.canonical_uid, created=excluded.created, "
+              "alasan=excluded.alasan", (sumber, tujuan, kini, alasan))
+    c.execute("UPDATE user_aliases SET canonical_uid=? WHERE canonical_uid=?",
+              (tujuan, sumber))
+    c.execute("INSERT INTO user_merges(source_uid,target_uid,kredit,poin,orders,alasan,created) "
+              "VALUES(?,?,?,?,?,?,?)",
+              (sumber, tujuan, kredit, poin, jumlah_order, alasan, kini))
+    # Audit nol di ledger: riwayat lama sudah dipindah, jadi jumlah
+    # ledger tetap sama dengan saldo (tidak dobel hitung).
+    ref = f"gabung-akun:{sumber}->{tujuan}:{kini}:{_uuid.uuid4().hex[:8]}"
+    if "trx" in tabel:
+        c.execute("INSERT INTO trx(user,jumlah,ket,ts,ref) VALUES(?,0,?,?,?)",
+                  (tujuan, f"Akun {sumber} digabung ke akun ini ({alasan}); "
+                           f"{kredit} kredit & {jumlah_order} order dipindah",
+                   kini, ref))
+    if "poin_trx" in tabel:
+        c.execute("INSERT INTO poin_trx(user,jumlah,ket,ref,ts) VALUES(?,0,?,?,?)",
+                  (tujuan, f"Akun {sumber} digabung ke akun ini ({alasan}); "
+                           f"{poin} poin dipindah", ref, kini))
+    return {"source_uid": sumber, "target_uid": tujuan,
+            "kredit": kredit, "poin": poin, "orders": jumlah_order}
 def buat_kode_web(uid):
     saldo(uid)
     c = _web_db(db()); kini = int(time.time())
@@ -1266,25 +1389,71 @@ def buat_kode_web(uid):
 def kirim_kode_web(chat, uid):
     kode = buat_kode_web(uid)
     kirim(chat, "🌐 SAMBUNGKAN KE WEB\n\n1. Buka pinmedia.biz.id\n2. Scroll ke panel Studio Web\n3. Masukkan kode ini di kolom \"Kode 6 angka\", lalu tap \"Masuk dengan Kode Bot\":\n\n🔑 " + kode + "\n\nKode berlaku 30 menit, sekali pakai. Jangan berikan ke siapa pun — kode ini membuka saldo kreditmu di web. Saldo web = saldo bot ini, sama persis.", [[("🌐 Buka pinmedia.biz.id", "https://pinmedia.biz.id/#studio-web")], [("⬅️ Menu Utama", "menu")]])
-def _tukar_kode_web(kode):
-    """Return (token, uid) atau (None, pesan_error)."""
+def _klaim_kode_web(c, kode):
+    """Klaim kode bot sekali pakai di transaksi pemanggil.
+    Return (uid_bot, None) atau (None, pesan_error)."""
     kode = "".join(ch for ch in str(kode or "") if ch.isdigit())
     if len(kode) != 6:
         return None, "Kode harus 6 angka. Cek lagi kode dari bot (/web)."
-    c = _web_db(db()); kini = int(time.time())
-    row = c.execute("SELECT uid, expires, used FROM web_codes WHERE code_hash=?", (_hash_rahasia(kode),)).fetchone()
+    kini = int(time.time())
+    row = c.execute("SELECT uid, expires, used FROM web_codes WHERE code_hash=?",
+                    (_hash_rahasia(kode),)).fetchone()
     if not row:
         return None, "Kode tidak ditemukan. Minta kode baru di bot: ketik /web."
     if row[2]:
         return None, "Kode sudah pernah dipakai. Minta kode baru di bot: ketik /web."
     if row[1] < kini:
         return None, "Kode sudah kedaluwarsa (30 menit). Minta kode baru di bot: ketik /web."
-    cur = c.execute("UPDATE web_codes SET used=1 WHERE code_hash=? AND used=0", (_hash_rahasia(kode),))
+    cur = c.execute("UPDATE web_codes SET used=1 WHERE code_hash=? AND used=0",
+                    (_hash_rahasia(kode),))
     if cur.rowcount != 1:
-        c.commit(); return None, "Kode sudah pernah dipakai. Minta kode baru di bot: ketik /web."
-    token = _buat_sesi_web(c, row[0])
-    c.commit()
-    return token, row[0]
+        return None, "Kode sudah pernah dipakai. Minta kode baru di bot: ketik /web."
+    return _uid_kanonik(c, row[0]), None
+def _tukar_kode_web(kode):
+    """Return (token, uid) atau (None, pesan_error)."""
+    c = _web_db(db())
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        uid, pesan = _klaim_kode_web(c, kode)
+        if not uid:
+            c.rollback(); return None, pesan
+        token = _buat_sesi_web(c, uid)
+        c.commit()
+        return token, uid
+    except Exception:
+        try: c.rollback()
+        except Exception: pass
+        return None, "Login kode bot gagal, coba lagi."
+def sambung_akun_bot(uid_sekarang, kode):
+    """Sambungkan akun web yang sedang login ke akun bot pemilik kode.
+
+    Ini jalur pemulihan akun terbelah: Google membuat uid web baru
+    (mis. -2, saldo 0) sedangkan saldo/order lama ada di uid bot.
+    Kode bot membuktikan kepemilikan uid lama; akun sekarang digabung
+    ke uid bot (saldo/order/identitas dipindah, tidak dihapus).
+    Return (http_code, dict, token|None)."""
+    c = _web_db(db())
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        uid_bot, pesan = _klaim_kode_web(c, kode)
+        if not uid_bot:
+            c.rollback(); return 401, {"error": pesan}, None
+        if int(uid_bot) <= 0:
+            c.rollback()
+            return 400, {"error": "Kode itu bukan kode akun bot Telegram."}, None
+        uid_sekarang = _uid_kanonik(c, uid_sekarang)
+        gabung = _gabung_user(c, uid_sekarang, uid_bot,
+                              "sambung kode bot dari web")
+        token = _buat_sesi_web(c, uid_bot)
+        c.commit()
+    except Exception:
+        try: c.rollback()
+        except Exception: pass
+        return 500, {"error": "Penyambungan akun gagal, coba lagi."}, None
+    return 200, {"ok": True, "uid": uid_bot, "saldo": saldo(uid_bot),
+                 "poin": saldo_poin(uid_bot), "digabung": gabung,
+                 "pesan": "Akun tersambung. Saldo dan riwayat akun bot "
+                          "sekarang tampil di web ini."}, token
 def _buat_sesi_web(c, uid):
     token = _secrets.token_urlsafe(32)
     kini = int(time.time())
@@ -1482,22 +1651,28 @@ def google_aktif():
 def google_tampil():
     """Tombol Lanjutkan dengan Google tampil bila GOOGLE_CLIENT_ID ada."""
     return bool(GOOGLE_CLIENT_ID)
-def _buat_state_google():
+def _buat_state_google(link_uid=None):
+    """State OAuth; link_uid = uid sesi aktif (bot/lama) yang akan
+    ditempeli identitas Google agar tidak lahir akun terbelah baru."""
     state = _secrets.token_urlsafe(32); nonce = _secrets.token_urlsafe(24)
     c = _web_db(db()); kini = int(time.time())
     c.execute("DELETE FROM web_oauth_states WHERE expires<?", (kini,))
-    c.execute("INSERT INTO web_oauth_states VALUES(?,?,?,0)", (_hash_rahasia(state), _hash_rahasia(nonce), kini + 600))
+    c.execute("INSERT INTO web_oauth_states(state_hash,nonce_hash,expires,used,link_uid) "
+              "VALUES(?,?,?,0,?)",
+              (_hash_rahasia(state), _hash_rahasia(nonce), kini + 600, link_uid))
     c.commit()
     return state, nonce
 def _pakai_state_google(state):
-    """Return nonce_hash bila state sah & belum dipakai (sekali pakai)."""
-    if not state: return None
+    """Return (nonce_hash, link_uid) bila state sah & belum dipakai."""
+    if not state: return None, None
     c = _web_db(db()); kini = int(time.time())
-    row = c.execute("SELECT nonce_hash, expires, used FROM web_oauth_states WHERE state_hash=?", (_hash_rahasia(state),)).fetchone()
-    if not row or row[2] or row[1] < kini: return None
-    cur = c.execute("UPDATE web_oauth_states SET used=1 WHERE state_hash=? AND used=0", (_hash_rahasia(state),))
+    row = c.execute("SELECT nonce_hash, expires, used, link_uid FROM web_oauth_states "
+                    "WHERE state_hash=?", (_hash_rahasia(state),)).fetchone()
+    if not row or row[2] or row[1] < kini: return None, None
+    cur = c.execute("UPDATE web_oauth_states SET used=1 WHERE state_hash=? AND used=0",
+                    (_hash_rahasia(state),))
     c.commit()
-    return row[0] if cur.rowcount == 1 else None
+    return (row[0], row[3]) if cur.rowcount == 1 else (None, None)
 def _tukar_code_google(code):
     """Tukar authorization code -> claims id_token terverifikasi Google.
     Verifikasi via endpoint tokeninfo resmi Google (aud/iss/exp dicek di sini).
@@ -1524,11 +1699,15 @@ def _tukar_code_google(code):
     except Exception:
         return None
     return claims
-def masuk_google(claims, nonce_hash=None):
+def masuk_google(claims, nonce_hash=None, link_uid=None):
     """Return (http_code, dict, token|None) dari claims Google terverifikasi.
-    Akun baru: uid negatif, saldo 0, tabel users sama. Email yang sudah
-    terdaftar pakai password TIDAK ditautkan otomatis (anti pre-hijack):
-    pemiliknya masuk pakai email dulu."""
+
+    Urutan identitas: google_sub -> email terverifikasi -> uid sesi
+    aktif (link_uid, mis. login kode bot) -> akun web baru. Identitas
+    yang terbelah di uid berbeda digabung ke uid kanonik (sesi aktif
+    menang, lalu uid sub) dengan saldo/order dipindah, tidak dihapus.
+    Email password milik uid lain TIDAK ditautkan otomatis
+    (anti pre-hijack): pemiliknya masuk pakai email dulu."""
     if nonce_hash and _hash_rahasia(str(claims.get("nonce") or "")) != nonce_hash:
         return 401, {"error": "Sesi login Google tidak valid. Coba lagi."}, None
     sub = str(claims.get("sub") or "").strip()
@@ -1540,39 +1719,60 @@ def masuk_google(claims, nonce_hash=None):
     c = _web_db(db()); kini = int(time.time())
     try:
         c.execute("BEGIN IMMEDIATE")
-        row = c.execute("SELECT uid FROM web_accounts WHERE google_sub=?", (sub,)).fetchone()
-        if row:
-            uid = row[0]
-            c.execute("UPDATE web_accounts SET last_login=?, nama=? WHERE google_sub=?", (kini, nama, sub))
+        row_sub = c.execute("SELECT uid,email FROM web_accounts WHERE google_sub=?",
+                            (sub,)).fetchone()
+        row_email = c.execute("SELECT uid,pw_hash FROM web_accounts WHERE email=?",
+                              (email,)).fetchone()
+        uid_sub = _uid_kanonik(c, row_sub[0]) if row_sub else None
+        uid_email = _uid_kanonik(c, row_email[0]) if row_email else None
+        uid_link = _uid_kanonik(c, link_uid) if link_uid else None
+        # Akun password dengan email sama di uid lain: jangan rebut.
+        if (row_email and not str(row_email[1]).startswith("!")
+                and uid_email not in (uid_sub, uid_link)):
+            c.rollback()
+            return 409, {"error": "Email ini sudah terdaftar pakai password. Masuk pakai email + password dulu."}, None
+        uid = uid_link or uid_sub or uid_email
+        if uid is None:
+            uid = (c.execute("SELECT MIN(id) FROM users WHERE id<0").fetchone()[0] or 0) - 1
+            c.execute("INSERT INTO users(id,kredit,poin) VALUES(?,0,0)", (uid,))
+        # Gabung identitas terbelah ke uid kanonik yang sama.
+        for uid_lain in (uid_sub, uid_email):
+            if uid_lain is not None and uid_lain != uid:
+                _gabung_user(c, uid_lain, uid, "identitas Google sama")
+        if row_sub:
+            # Email Google bisa berubah; perbarui bila tidak bentrok.
+            bentrok = c.execute("SELECT uid FROM web_accounts WHERE email=? AND google_sub IS NOT ?",
+                                (email, sub)).fetchone()
+            if bentrok:
+                c.execute("UPDATE web_accounts SET last_login=?, nama=? WHERE google_sub=?",
+                          (kini, nama, sub))
+            else:
+                c.execute("UPDATE web_accounts SET email=?, last_login=?, nama=?, uid=? "
+                          "WHERE google_sub=?", (email, kini, nama, uid, sub))
+        elif row_email:
+            c.execute("UPDATE web_accounts SET google_sub=?, nama=?, last_login=?, uid=? "
+                      "WHERE email=?", (sub, nama, kini, uid, email))
         else:
-            ada = c.execute("SELECT uid,pw_hash FROM web_accounts WHERE email=?", (email,)).fetchone()
-            if ada and str(ada[1]).startswith("!"):
-                # Akun OTP/Google tanpa password: email Google terverifikasi,
-                # aman ditautkan (tidak ada password penyerang yang tertinggal).
-                uid = ada[0]
-                c.execute("UPDATE web_accounts SET google_sub=?, nama=?, last_login=? WHERE uid=?", (sub, nama, kini, uid))
-            elif ada:
-                c.rollback()
-                return 409, {"error": "Email ini sudah terdaftar pakai password. Masuk pakai email + password dulu."}, None
-            if not ada:
-                uid = (c.execute("SELECT MIN(id) FROM users WHERE id<0").fetchone()[0] or 0) - 1
-                c.execute("INSERT INTO users(id,kredit) VALUES(?,0)", (uid,))
-                # pw_hash sentinel "!google": tidak pernah cocok password mana pun.
-                c.execute("INSERT INTO web_accounts(email,pw_hash,uid,created,last_login,google_sub,nama) VALUES(?,?,?,?,?,?,?)",
-                          (email, "!google", uid, kini, kini, sub, nama))
+            # Identitas baru menempel ke uid kanonik (sesi bot/lama bila
+            # ada), bukan membuat dompet baru bersaldo 0.
+            c.execute("INSERT OR IGNORE INTO users(id,kredit,poin) VALUES(?,0,0)", (uid,))
+            c.execute("INSERT INTO web_accounts(email,pw_hash,uid,created,last_login,google_sub,nama) "
+                      "VALUES(?,?,?,?,?,?,?)",
+                      (email, "!google", uid, kini, kini, sub, nama))
         token = _buat_sesi_web(c, uid)
         c.commit()
     except Exception:
         try: c.rollback()
         except Exception: pass
         return 500, {"error": "Login Google gagal, coba lagi."}, None
-    return 200, {"uid": uid, "email": email, "saldo": saldo(uid)}, token
+    return 200, {"uid": uid, "email": email, "saldo": saldo(uid),
+                 "poin": saldo_poin(uid)}, token
 def _uid_dari_sesi(token):
     if not token: return None
     c = _web_db(db())
     row = c.execute("SELECT uid, expires FROM web_sessions WHERE token_hash=?", (_hash_rahasia(token),)).fetchone()
     if not row or row[1] < int(time.time()): return None
-    return row[0]
+    return _uid_kanonik(c, row[0])
 def _potong_atomik(uid, harga, ket):
     return dompet.potong_kredit(db(), uid, harga, ket)
 def _refund_order_web(oid, uid, harga, model):
@@ -1687,12 +1887,20 @@ def _data_admin_web():
     r["qris_aktif"] = pembayaran.aktif()
     r["otp_email_aktif"] = otp_email_aktif()
     r["google_aktif"] = google_aktif()
+    # Saldo/order per identitas: akun terbelah langsung terlihat
+    # (uid baru saldo 0 vs uid lama saldo/order besar) untuk digabung.
     r["pengguna"] = [
         {"email": x[0], "nama": x[1], "uid": x[2], "created": x[3],
-         "last_login": x[4], "via_google": bool(x[5])}
+         "last_login": x[4], "via_google": bool(x[5]),
+         "saldo": int(x[6] or 0), "poin": int(x[7] or 0),
+         "orders": int(x[8] or 0), "karya": int(x[9] or 0)}
         for x in c.execute(
-            "SELECT email,nama,uid,created,last_login,google_sub "
-            "FROM web_accounts ORDER BY id DESC LIMIT 50").fetchall()]
+            "SELECT a.email,a.nama,a.uid,a.created,a.last_login,a.google_sub,"
+            "COALESCE(u.kredit,0),COALESCE(u.poin,0),"
+            "(SELECT COUNT(*) FROM orders o WHERE o.uid=a.uid),"
+            "(SELECT COUNT(*) FROM orders o WHERE o.uid=a.uid AND o.status='succeeded') "
+            "FROM web_accounts a LEFT JOIN users u ON u.id=a.uid "
+            "ORDER BY a.id DESC LIMIT 50").fetchall()]
     r["invoice_terbaru"] = [
         {"ref": x[0], "user": x[1], "jumlah_rp": x[2], "status": x[3],
          "dibuat": x[4]}
@@ -2392,7 +2600,8 @@ class Handler(BaseHTTPRequestHandler):
             if not _rate_ok("google-start:" + self._ip(), 20, 600):
                 self._send(429, "Terlalu banyak percobaan. Tunggu 10 menit.", "text/plain"); return
             from urllib.parse import urlencode
-            state, nonce = _buat_state_google()
+            state, nonce = _buat_state_google(
+                _uid_dari_sesi(self._sesi_token()))
             aman = "; Secure" if self._https() else ""
             tujuan = "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
                 "client_id": GOOGLE_CLIENT_ID, "redirect_uri": GOOGLE_REDIRECT_URI,
@@ -2415,14 +2624,16 @@ class Handler(BaseHTTPRequestHandler):
             for bagian in (self.headers.get("Cookie") or "").split(";"):
                 bagian = bagian.strip()
                 if bagian.startswith("pm_oauth_state="): cookie_state = bagian[len("pm_oauth_state="):]
-            nonce_hash = _pakai_state_google(state) if state and _hmac.compare_digest(state, cookie_state) else None
+            nonce_hash, link_uid = (_pakai_state_google(state)
+                                    if state and _hmac.compare_digest(state, cookie_state)
+                                    else (None, None))
             if not nonce_hash:
                 gagal("Sesi login Google kedaluwarsa. Coba lagi."); return
             code = (qs.get("code") or [""])[0]
             claims = _tukar_code_google(code) if code else None
             if not claims:
                 gagal("Login Google gagal diverifikasi. Coba lagi."); return
-            kode_http, hasil, token = masuk_google(claims, nonce_hash)
+            kode_http, hasil, token = masuk_google(claims, nonce_hash, link_uid)
             if not token:
                 gagal(hasil.get("error") or "Login Google gagal."); return
             self._redirect("/?pm_auth=ok#studio-web",
@@ -2464,8 +2675,10 @@ class Handler(BaseHTTPRequestHandler):
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."}); return
             c = _web_db(db())
-            rows = c.execute("SELECT oid,cbkey,harga,status,url FROM orders WHERE uid=? AND source='web' ORDER BY rowid DESC LIMIT 20", (uid,)).fetchall()
-            self._json(200, {"orders": [{"order_id": r[0], "model": r[1], "harga": r[2], "status": r[3], "url": r[4] if r[3] == "succeeded" else None} for r in rows]})
+            # Semua sumber (web + bot): akun yang baru tersambung harus
+            # langsung melihat karya/riwayat lamanya, bukan kosong.
+            rows = c.execute("SELECT oid,cbkey,harga,status,url,source FROM orders WHERE uid=? ORDER BY rowid DESC LIMIT 50", (uid,)).fetchall()
+            self._json(200, {"orders": [{"order_id": r[0], "model": r[1], "harga": r[2], "status": r[3], "url": r[4] if r[3] == "succeeded" else None, "source": r[5]} for r in rows]})
         elif u.path == "/api/web/order":
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."}); return
@@ -2489,7 +2702,7 @@ class Handler(BaseHTTPRequestHandler):
                           _parse_qs(raw.decode("utf-8", "replace")).items()}
             kode, teks = pembayaran.proses_callback(db(), params)
             self._send(kode, teks, "text/plain"); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices"):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/link-bot", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users"):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
@@ -2548,6 +2761,14 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/web/logout":
             c = _web_db(db()); c.execute("DELETE FROM web_sessions WHERE token_hash=?", (_hash_rahasia(self._sesi_token()),)); c.commit()
             self._json(200, {"ok": True}, {"Set-Cookie": "pm_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"}); return
+        if self.path == "/api/web/link-bot":
+            if not _rate_ok(f"link-bot:{uid}", 10, 600):
+                self._json(429, {"error": "Terlalu banyak percobaan. Tunggu 10 menit."}); return
+            kode_http, hasil, token = sambung_akun_bot(uid, data.get("code"))
+            if not token:
+                self._json(kode_http, hasil); return
+            self._json(kode_http, hasil,
+                       {"Set-Cookie": self._cookie_sesi(token)}); return
         if self.path == "/api/web/points/exchange":
             try: jumlah = int(data.get("jumlah") or 0)
             except Exception: jumlah = 0
@@ -2591,9 +2812,39 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._json(400, {"error": hasil.get("error", "Top up gagal.")})
             return
-        if self.path in ("/api/web/admin/payout-decision", "/api/web/admin/approve-prices"):
+        if self.path in ("/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users"):
             if not _is_admin_web(uid):
                 self._json(403, {"error": "Khusus admin."}); return
+            if self.path == "/api/web/admin/merge-users":
+                try:
+                    sumber = int(data.get("source_uid"))
+                    tujuan = int(data.get("target_uid"))
+                except Exception:
+                    self._json(400, {"error": "source_uid dan target_uid wajib angka."}); return
+                if sumber == tujuan:
+                    self._json(400, {"error": "Akun sumber dan tujuan sama."}); return
+                c = _web_db(db())
+                try:
+                    c.execute("BEGIN IMMEDIATE")
+                    sumber = _uid_kanonik(c, sumber)
+                    tujuan = _uid_kanonik(c, tujuan)
+                    if sumber == tujuan:
+                        c.rollback()
+                        self._json(409, {"error": "Kedua akun sudah tergabung."}); return
+                    ada = {r[0] for r in c.execute(
+                        "SELECT id FROM users WHERE id IN (?,?)", (sumber, tujuan))}
+                    if ada != {sumber, tujuan}:
+                        c.rollback()
+                        self._json(404, {"error": "Akun sumber/tujuan tidak ditemukan."}); return
+                    gabung = _gabung_user(c, sumber, tujuan, "gabung admin")
+                    c.commit()
+                except Exception:
+                    try: c.rollback()
+                    except Exception: pass
+                    self._json(500, {"error": "Penggabungan akun gagal."}); return
+                self._json(200, {"ok": True, "digabung": gabung,
+                                 "saldo": saldo(tujuan),
+                                 "poin": saldo_poin(tujuan)}); return
             if self.path == "/api/web/admin/approve-prices":
                 diterapkan = katalog.setujui_tertahan()
                 self._json(200, {"ok": True, "diterapkan": len(diterapkan)}); return
