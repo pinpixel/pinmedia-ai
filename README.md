@@ -45,3 +45,27 @@ Cek tabel harga: `python3 katalog.py --cek`.
   (video 25 / gambar 10 / musik 15).
 - Tukar poin -> kredit 1:1. Cair rupiah minimal Rp50.000,
   status menunggu -> dibayar/ditolak (ditolak = poin kembali).
+
+## UI poin, admin panel & top up QRIS (tahap 3)
+- Bot: menu 🪙 POIN SAYA / perintah `/poin` — saldo poin, tukar poin ke
+  kredit 1:1, ajukan cair rupiah (min Rp50.000), riwayat poin &
+  pencairan. Profil kredit dan afiliasi menaut ke layar poin.
+- Web: tab **Poin & Top Up** di Studio Web (saldo poin di header,
+  tukar, cair, riwayat, tombol nominal top up bila QRIS aktif) lewat
+  API `/api/web/points`, `/api/web/points/exchange`,
+  `/api/web/points/payout`, `/api/web/topup`.
+- Admin panel dasar: bot `/admin` dan tab **Admin** di web (khusus
+  `ADMIN_IDS` Telegram atau email di env `ADMIN_EMAILS`) — ringkasan
+  saldo beredar, saldo teratas, order terbaru, pencairan menunggu
+  (putuskan dibayar/ditolak, user dikabari), harga katalog tertahan
+  >20% (setujui semua).
+- Top up QRIS (`pembayaran.py`, Duitku v2): **nonaktif secara bawaan**
+  dan klaim QRIS di landing/bot ditandai "segera hadir". Aktif hanya
+  bila env server terisi `QRIS_AKTIF=1`, `DUITKU_MERCHANT_CODE`,
+  `DUITKU_API_KEY` (opsional `DUITKU_SANDBOX=1`,
+  `DUITKU_PAYMENT_METHOD`, `QRIS_CALLBACK_URL`, `QRIS_RETURN_URL`).
+  Invoice dicatat dulu di DB; webhook `/webhook/duitku` memverifikasi
+  tanda tangan HMAC-SHA256 + jumlah persis, kredit masuk tepat sekali
+  (idempotent, callback ganda aman) plus poin referral pengajak.
+  Sebelum mengaktifkan produksi: cocokkan skema tanda tangan & kode
+  metode QRIS ke dokumentasi resmi Duitku terbaru dan uji sandbox.

@@ -246,3 +246,13 @@ if __name__ == "__main__":
     for kunci, (model, jenis, harga, durasi) in sorted(MODELS.items()):
         print(f"{kunci:12} {model:28} {jenis:6} durasi={durasi:2} "
               f"biaya={_biaya[kunci]:6} jual={harga:6}")
+
+
+def daftar_tertahan():
+    """Perubahan biaya >20% yang ditahan, untuk admin panel."""
+    with _KUNCI:
+        return {k: {"model": PENAWARAN[k][0], "biaya_lama": v["lama"],
+                    "biaya_baru": v["baru"],
+                    "jual_lama": harga_jual(v["lama"]),
+                    "jual_baru": harga_jual(v["baru"]), "ts": v.get("ts")}
+                for k, v in _tertahan.items() if k in PENAWARAN}

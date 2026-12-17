@@ -3,7 +3,7 @@
 top-up manual (admin), generate video/gambar via fal.ai bila FAL_KEY tersedia.
 Token & kunci dibaca dari environment, tidak pernah ditulis di kode."""
 import os, json, sqlite3, time, urllib.request, threading, requests, re as _re_harga
-import katalog, dompet, hashlib as _hashlib_idem, uuid as _uuid
+import katalog, dompet, pembayaran, hashlib as _hashlib_idem, uuid as _uuid
 SESI = requests.Session()
 
 def _bersihkan_nilai_env(kunci, nilai):
@@ -68,7 +68,7 @@ MENU = [[("🗂 GALERI KREATOR", "galeri")],
         [("⚡ TOP UP KREDIT DAN LANGGANAN", "topup")],
         [("🌐 SAMBUNGKAN KE WEB — KODE LOGIN", "profil_web")],
         [("🙂 PROFIL SAYA", "saldo"), ("🏷 DAFTAR HARGA", "harga")],
-        [("🧳 AFILIASI", "afiliasi")],
+        [("🧳 AFILIASI", "afiliasi"), ("🪙 POIN SAYA", "poin")],
         [("❔ CARA TOP UP KREDIT DAN LANGGANAN", "bantuan")],
         [("⬇️ DOWNLOAD VIDEO TIKTOK, YOUTUBE, FB & IG", "download")],
         [("🌱 Baru di sini? Mulai 30 detik", "panduan")], [("👥 GRUP DISKUSI", "grup"), ("🎧 CS 24 JAM", "cs")]]
@@ -185,6 +185,107 @@ def daftar_harga_jenis(chat, jenis):
     teks = "\n".join(baris)
     lain = ("🎬 DAFTAR HARGA VIDEO", "harga_video") if jenis == "gambar" else ("🖼 DAFTAR HARGA GAMBAR", "harga_gambar")
     kirim(chat, teks, [[lain], [("⬅️ Menu Utama", "menu")]])
+
+
+def _rp(n):
+    return f"{int(n):,}".replace(",", ".")
+
+def layar_poin(chat, uid):
+    poin, kredit = saldo_poin(uid), saldo(uid)
+    tombol = []
+    if poin > 0:
+        tombol.append([("🔁 Tukar Poin ke Kredit", "poin_tukar")])
+    tombol.append([("💸 Ajukan Cair Rupiah", "poin_cair"),
+                   ("📜 Riwayat Poin", "poin_riwayat")])
+    tombol.append([("🧳 Afiliasi", "afiliasi"), ("⬅️ Menu Utama", "menu")])
+    kirim(chat, f"🪙 POIN SAYA\n————————————\n🪙 Saldo poin: {_rp(poin)} poin (1 poin = Rp1)\n"
+                f"💰 Saldo kredit: {_rp(kredit)} kredit\n\n"
+                "Poin didapat dari referral (10% nilai top up rujukan) dan "
+                "generate berhasil (video 25 / gambar 10 / musik 15 poin).\n"
+                "Poin bisa ditukar ke kredit 1:1 atau dicairkan ke rupiah "
+                f"mulai Rp{_rp(dompet.CAIR_MINIMAL)}.", tombol)
+
+def layar_tukar_poin(chat, uid):
+    poin = saldo_poin(uid)
+    if poin <= 0:
+        kirim(chat, "🪙 Saldo poin kamu 0. Ajak teman top up lewat link "
+                    "afiliasi atau generate untuk dapat poin kreator.",
+              [[("🧳 Afiliasi", "afiliasi")], [("⬅️ Kembali", "poin")]]); return
+    tombol = [[(f"Tukar Semua ({_rp(poin)} poin)", "poin_tukar_semua")]]
+    for n in (1000, 10000, 50000):
+        if n < poin:
+            tombol.append([(f"Tukar {_rp(n)} poin", f"poin_tukar_{n}")])
+    tombol.append([("⬅️ Kembali", "poin")])
+    kirim(chat, f"🔁 TUKAR POIN KE KREDIT\nSaldo poin: {_rp(poin)} • "
+                f"Saldo kredit: {_rp(saldo(uid))}\nKurs 1 poin = 1 kredit.",
+          tombol)
+
+def layar_cair_poin(chat, uid):
+    poin = saldo_poin(uid)
+    if poin < dompet.CAIR_MINIMAL:
+        kirim(chat, f"💸 Pencairan mulai Rp{_rp(dompet.CAIR_MINIMAL)}. "
+                    f"Saldo poin kamu {_rp(poin)}, kurang "
+                    f"{_rp(dompet.CAIR_MINIMAL - poin)} poin lagi. "
+                    "Poin juga bisa ditukar ke kredit 1:1 kapan saja.",
+              [[("🔁 Tukar ke Kredit", "poin_tukar")],
+               [("⬅️ Kembali", "poin")]]); return
+    tombol = [[(f"Cairkan Semua (Rp{_rp(poin)})", "poin_cair_semua")]]
+    if poin > dompet.CAIR_MINIMAL:
+        tombol.append([(f"Cairkan Rp{_rp(dompet.CAIR_MINIMAL)}",
+                        f"poin_cair_{dompet.CAIR_MINIMAL}")])
+    tombol.append([("⬅️ Kembali", "poin")])
+    kirim(chat, f"💸 AJUKAN CAIR RUPIAH\nSaldo poin: {_rp(poin)} "
+                f"(= Rp{_rp(poin)})\nPoin ditahan selama pengajuan "
+                "diperiksa admin; bila ditolak poin kembali utuh.", tombol)
+
+def layar_riwayat_poin(chat, uid):
+    c = db()
+    baris = [f"📜 RIWAYAT POIN\n🪙 Saldo poin: {_rp(saldo_poin(uid))}"]
+    riwayat = dompet.riwayat_poin(c, uid, 10)
+    if riwayat:
+        baris.append("\n".join(
+            f"{'📥' if r['jumlah'] > 0 else '📤'} {r['jumlah']:+,} poin • {r['ket']}".replace(",", ".")
+            for r in riwayat))
+    else:
+        baris.append("Belum ada mutasi poin.")
+    cair = dompet.pencairan_user(c, uid, 5)
+    if cair:
+        baris.append("💸 Pencairan terakhir:\n" + "\n".join(
+            f"#{x['id']} Rp{_rp(x['jumlah'])} — {x['status']}" for x in cair))
+    kirim(chat, "\n————————————\n".join(baris),
+          [[("⬅️ Kembali", "poin")], [("⬅️ Menu Utama", "menu")]])
+
+def layar_topup(chat, uid):
+    if pembayaran.aktif():
+        tombol = [[(f"Rp{_rp(n)} — {_rp(n)} kredit", f"tu_{n}")]
+                  for n in pembayaran.NOMINAL_PILIHAN]
+        tombol.append([("⬅️ Menu Utama", "menu")])
+        kirim(chat, f"⚡ TOP UP QRIS\n💰 Saldo: {_rp(saldo(uid))} kredit\n"
+                    "1 kredit = Rp1. Pilih nominal, bayar QRIS, kredit "
+                    "masuk otomatis setelah pembayaran terkonfirmasi.",
+              tombol)
+    else:
+        kirim(chat, "⚡ Top up QRIS segera hadir — pembayaran otomatis "
+                    "sedang disiapkan. Untuk sekarang hubungi admin "
+                    "PIN MEDIA untuk isi kredit.",
+              [[("🪙 Poin Saya", "poin")], [("⬅️ Menu Utama", "menu")]])
+
+def layar_admin(chat, uid):
+    if uid not in ADMIN_IDS:
+        kirim(chat, "Panel admin hanya untuk admin PIN MEDIA.",
+              [[("⬅️ Menu Utama", "menu")]]); return
+    r = dompet.ringkasan_admin(db())
+    tertahan = katalog.daftar_tertahan()
+    kirim(chat, "🛠 ADMIN PIN MEDIA AI\n————————————\n"
+                f"👥 User: {_rp(r['total_user'])} • 💰 Kredit beredar: {_rp(r['total_kredit'])}\n"
+                f"🪙 Poin beredar: {_rp(r['total_poin'])}\n"
+                f"🧾 Order: {r['order_per_status']}\n"
+                f"💸 Pencairan menunggu: {r['cair_menunggu']} (Rp{_rp(r['cair_total_rp'])})\n"
+                f"🏷 Harga tertahan (>20%): {len(tertahan)}\n"
+                f"⚡ QRIS: {'AKTIF' if pembayaran.aktif() else 'segera hadir (nonaktif)'}",
+          [[("💰 Saldo Teratas", "admin_saldo"), ("🧾 Order Terbaru", "admin_order")],
+           [("💸 Pencairan Menunggu", "admin_cair"), ("🏷 Harga Tertahan", "admin_harga")],
+           [("⬅️ Menu Utama", "menu")]])
 
 
 # Satu sumber katalog+harga (auto update Muller + margin): katalog.py
@@ -567,6 +668,8 @@ def main():
         {"command": "harga", "description": "🏷 Daftar Harga"},
         {"command": "topup", "description": "⚡ Top Up Kredit dan Langganan"},
         {"command": "web", "description": "🌐 Sambungkan ke Web"},
+        {"command": "poin", "description": "🪙 Poin Saya"},
+        {"command": "admin", "description": "🛠 Panel Admin"},
     ]})
     print("Bot jalan (uji coba)...")
     while True:
@@ -595,11 +698,16 @@ def main():
             elif teks.startswith("/web"):
                 kirim_kode_web(chat, uid)
             elif teks.startswith("/saldo"):
-                kirim(chat, f"💰 Saldo kamu: {saldo(uid):,} kredit", [[("⬅️ Menu Utama", "menu")]])
+                kirim(chat, f"💰 Saldo kamu: {_rp(saldo(uid))} kredit • 🪙 {_rp(saldo_poin(uid))} poin",
+                      [[("🪙 Poin Saya", "poin")], [("⬅️ Menu Utama", "menu")]])
+            elif teks.startswith("/poin"):
+                layar_poin(chat, uid)
+            elif teks.startswith("/admin"):
+                layar_admin(chat, uid)
             elif teks.startswith("/harga"):
                 daftar_harga(chat)
             elif teks.startswith("/topup"):
-                kirim(chat, "⚡ Top up QRIS sedang disiapkan. Untuk uji coba, hubungi admin PIN MEDIA.", [[("⬅️ Menu Utama", "menu")]])
+                layar_topup(chat, uid)
             elif teks.startswith("/start") or data == "menu":
                 bagian = teks.split()
                 if len(bagian) > 1 and bagian[1].startswith("ref_"):
@@ -623,12 +731,18 @@ def main():
             elif data == "harga_gambar":
                 daftar_harga_jenis(chat, "gambar")
             elif data == "topup":
-                kirim(chat, "⚡ Top up QRIS sedang disiapkan. Untuk uji coba, hubungi admin PIN MEDIA.", [[("⬅️ Kembali", "menu")]])
-            elif data == "topup":
-                kirim(chat, f"⚡ TOP UP KREDIT DAN LANGGANAN\n💰 Saldo Anda: {saldo(uid):,} kredit\n\nPilih nominal top-up (1 kredit = Rp1):".replace(",", "."), [[("Rp5.000 — 5.000 kredit", "tu_5000"), ("Rp10.000 — 10.000 kredit", "tu_10000")], [("Rp20.000 — 20.000 kredit", "tu_20000"), ("Rp50.000 — 50.000 kredit", "tu_50000")], [("Rp100.000 — 100.000 kredit", "tu_100000")], [("👑 Langganan Creator Rp75.000/30 hari", "tu_creator")], [("👑 Langganan Pro Rp299.000/30 hari", "tu_pro")], [("⬅️ Menu Utama", "menu")]])
-            elif data.startswith("tu_"):
-                nominal = data[3:]
-                kirim(chat, f"⚡ TOP UP {nominal}\n\n1. Bayar lewat QRIS PIN MEDIA AI sesuai nominal pilihanmu.\n2. Kirim bukti pembayaran (screenshot) ke chat ini.\n3. Admin memverifikasi, kredit masuk maksimal 1x24 jam (biasanya jauh lebih cepat).\n\nID Telegram kamu: {uid} — sertakan saat kirim bukti.", [[("⬅️ Kembali", "topup")]])
+                layar_topup(chat, uid)
+            elif data.startswith("tu_") and data[3:].isdigit():
+                hasil = pembayaran.buat_invoice(db(), uid, int(data[3:]))
+                if hasil["status"] == "menunggu":
+                    kirim(chat, f"⚡ Invoice top up Rp{_rp(hasil['jumlah_rp'])} dibuat. "
+                                "Bayar QRIS lewat tombol di bawah; kredit masuk "
+                                "otomatis setelah pembayaran terkonfirmasi.",
+                          [[("💳 Bayar QRIS", hasil["payment_url"])],
+                           [("⬅️ Kembali", "topup")]])
+                else:
+                    kirim(chat, "⚡ " + hasil.get("error", "Top up belum tersedia."),
+                          [[("⬅️ Kembali", "topup")]])
             elif data == "video":
                 kirim(chat, f"🎬 PILIH KATEGORI MODEL VIDEO AI\n💰 {saldo(uid):,} Kredit\n\n💰 MODEL EKONOMIS\n• Harga bisa berubah sewaktu-waktu.\n• Ketersediaan model tidak dijamin, sewaktu-waktu bisa tutup sementara.\n\n👑 MODEL PREMIUM\n• Jauh lebih stabil, harga juga stabil.\n• Kualitas hasil tetap tergantung skill kreator. Harga mahal bukan jaminan hasil pasti bagus.".replace(",","."), [[("💰 MODEL EKONOMIS", "video_eko")], [("👑 MODEL PREMIUM", "video_prem")], [("⬅️ Menu Utama", "menu")]])
             elif data == "video_eko":
@@ -856,7 +970,7 @@ def main():
             elif data == "saldo":
                 kirim(chat, "🙂 PROFIL SAYA\nKredit, riwayat, aset, gudang prompt, dan akun kamu ada di sini.\n\n🌐 Mau login di web pinmedia.biz.id? Tap tombol SAMBUNGKAN KE WEB di bawah untuk dapat kode login.", [[("💰 KREDIT", "profil_kredit"), ("🕐 RIWAYAT", "profil_riwayat")], [("🌐 SAMBUNGKAN KE WEB — KODE LOGIN", "profil_web")], [("📁 ASET SAYA", "profil_aset")], [("🗄 GUDANG PROMPT", "prompt")], [("🪪 CEK ID", "profil_id")], [("⬅️ Menu Utama", "menu")]])
             elif data == "profil_kredit":
-                kirim(chat, f"💰 INFORMASI KREDIT ANDA\n————————————\n👤 User ID: {uid}\n⭐ Status: Member\n📦 Paket: Basic • Storage 1 GB\n🪪 Telegram ID: {uid}\n🌐 Web Studio: belum terhubung\n\n💰 TOTAL KREDIT:\n👉 {saldo(uid):,} Kredit\n🪙 Poin: {saldo_poin(uid):,} poin (1 poin = Rp1; tukar ke kredit 1:1 / cair mulai Rp50.000)\n————————————\n💡 Top Up & Paket Langganan tersedia di tombol ⚡ Top Up Kredit dan Langganan.".replace(",", "."), [[("⚡ Top Up & Langganan","topup")],[("📜 RIWAYAT KREDIT","profil_mutasi")],[("⬅️ Menu Utama","menu")]])
+                kirim(chat, f"💰 INFORMASI KREDIT ANDA\n————————————\n👤 User ID: {uid}\n⭐ Status: Member\n📦 Paket: Basic • Storage 1 GB\n🪪 Telegram ID: {uid}\n🌐 Web Studio: belum terhubung\n\n💰 TOTAL KREDIT:\n👉 {saldo(uid):,} Kredit\n🪙 Poin: {saldo_poin(uid):,} poin (1 poin = Rp1; tukar ke kredit 1:1 / cair mulai Rp50.000)\n————————————\n💡 Top Up & Paket Langganan tersedia di tombol ⚡ Top Up Kredit dan Langganan.".replace(",", "."), [[("⚡ Top Up & Langganan","topup")],[("🪙 POIN SAYA","poin"),("📜 RIWAYAT KREDIT","profil_mutasi")],[("⬅️ Menu Utama","menu")]])
             elif data == "profil_riwayat":
                 c = db(); rows = c.execute("SELECT oid,cbkey,harga,status,prompt FROM orders WHERE uid=? ORDER BY rowid DESC LIMIT 10", (uid,)).fetchall()
                 if rows:
@@ -879,7 +993,96 @@ def main():
                 c = db(); saldo(uid)
                 bawaan = c.execute("SELECT COUNT(*) FROM users WHERE pengajak=?", (uid,)).fetchone()[0]
                 komisi = c.execute("SELECT komisi FROM users WHERE id=?", (uid,)).fetchone()[0]
-                kirim(chat, f"🧳 AFILIASI PIN MEDIA AI\n\nAjak temanmu dan dapatkan poin 10% dari nilai top-up mereka!\n\n🔗 Link afiliasimu:\nhttps://t.me/pinmediaai_bot?start=ref_{uid}\n\n👥 Total bawaan: {bawaan} user\n🪙 Saldo poin: {saldo_poin(uid):,} poin\n\nPoin bisa ditukar ke kredit 1:1 atau dicairkan ke rupiah mulai Rp50.000.".replace(",", "."), [[("⬅️ Kembali", "menu")]])
+                kirim(chat, f"🧳 AFILIASI PIN MEDIA AI\n\nAjak temanmu dan dapatkan poin 10% dari nilai top-up mereka!\n\n🔗 Link afiliasimu:\nhttps://t.me/pinmediaai_bot?start=ref_{uid}\n\n👥 Total bawaan: {bawaan} user\n🪙 Saldo poin: {saldo_poin(uid):,} poin\n\nPoin bisa ditukar ke kredit 1:1 atau dicairkan ke rupiah mulai Rp50.000.".replace(",", "."), [[("🪙 Poin Saya", "poin")], [("⬅️ Kembali", "menu")]])
+            elif data == "poin":
+                layar_poin(chat, uid)
+            elif data == "poin_tukar":
+                layar_tukar_poin(chat, uid)
+            elif data.startswith("poin_tukar_"):
+                pilihan = data[len("poin_tukar_"):]
+                jumlah = saldo_poin(uid) if pilihan == "semua" else (int(pilihan) if pilihan.isdigit() else 0)
+                ref = f"bot-tukar:{uid}:{jumlah}:{int(time.time()) // 30}"
+                if jumlah > 0 and dompet.tukar_poin(db(), uid, jumlah, ref):
+                    kirim(chat, f"✅ {_rp(jumlah)} poin ditukar jadi {_rp(jumlah)} kredit.\n"
+                                f"🪙 Poin: {_rp(saldo_poin(uid))} • 💰 Kredit: {_rp(saldo(uid))}",
+                          [[("🪙 Poin Saya", "poin")], [("⬅️ Menu Utama", "menu")]])
+                else:
+                    kirim(chat, "❌ Poin tidak cukup untuk ditukar.",
+                          [[("⬅️ Kembali", "poin")]])
+            elif data == "poin_cair":
+                layar_cair_poin(chat, uid)
+            elif data.startswith("poin_cair_"):
+                pilihan = data[len("poin_cair_"):]
+                jumlah = saldo_poin(uid) if pilihan == "semua" else (int(pilihan) if pilihan.isdigit() else 0)
+                ref = f"bot-cair:{uid}:{jumlah}:{int(time.time()) // 30}"
+                cair_id = dompet.ajukan_cair(db(), uid, jumlah, ref) if jumlah else None
+                if cair_id:
+                    for a in ADMIN_IDS:
+                        try: api("sendMessage", {"chat_id": a, "text": f"💸 Pengajuan cair #{cair_id}: user {uid} Rp{_rp(jumlah)}. Putuskan di /admin."})
+                        except Exception: pass
+                    kirim(chat, f"✅ Pengajuan cair #{cair_id} sebesar Rp{_rp(jumlah)} diterima.\n"
+                                "Poin ditahan selama diperiksa admin; bila ditolak poin kembali utuh.",
+                          [[("📜 Riwayat Poin", "poin_riwayat")], [("⬅️ Menu Utama", "menu")]])
+                else:
+                    kirim(chat, f"❌ Pencairan minimal Rp{_rp(dompet.CAIR_MINIMAL)} dan saldo poin harus cukup.",
+                          [[("⬅️ Kembali", "poin")]])
+            elif data == "poin_riwayat":
+                layar_riwayat_poin(chat, uid)
+            elif data == "admin":
+                layar_admin(chat, uid)
+            elif data.startswith("admin_") and uid not in ADMIN_IDS:
+                kirim(chat, "Panel admin hanya untuk admin PIN MEDIA.",
+                      [[("⬅️ Menu Utama", "menu")]])
+            elif data == "admin_saldo":
+                r = dompet.ringkasan_admin(db())
+                isi = "\n".join(f"👤 {x['user']} — 💰 {_rp(x['kredit'])} kredit • 🪙 {_rp(x['poin'])} poin"
+                                for x in r["saldo_teratas"]) or "Belum ada user."
+                kirim(chat, f"💰 SALDO TERATAS\nTotal kredit beredar {_rp(r['total_kredit'])}, poin {_rp(r['total_poin'])}\n————————————\n{isi}",
+                      [[("⬅️ Admin", "admin")]])
+            elif data == "admin_order":
+                r = dompet.ringkasan_admin(db())
+                isi = "\n".join(f"{'✅' if x['status']=='succeeded' else '❌' if x['status']=='failed' else '⏳'} {x['model']} • {_rp(x['harga'])} kredit • {x['status']} • user {x['user']} ({x['source']})"
+                                for x in r["order_terbaru"]) or "Belum ada order."
+                kirim(chat, f"🧾 ORDER TERBARU\nPer status: {r['order_per_status']}\n————————————\n{isi}",
+                      [[("⬅️ Admin", "admin")]])
+            elif data == "admin_cair":
+                daftar = dompet.daftar_pencairan(db(), "menunggu", 10)
+                if not daftar:
+                    kirim(chat, "💸 Tidak ada pencairan menunggu.", [[("⬅️ Admin", "admin")]])
+                else:
+                    tombol = []
+                    for x in daftar:
+                        tombol.append([(f"✅ Bayar #{x['id']} Rp{_rp(x['jumlah'])} (user {x['user']})", f"admin_cair_ok_{x['id']}"),
+                                       (f"❌ Tolak #{x['id']}", f"admin_cair_no_{x['id']}")])
+                    tombol.append([("⬅️ Admin", "admin")])
+                    kirim(chat, "💸 PENCAIRAN MENUNGGU\nBayar dulu ke user di luar bot, lalu tekan Bayar. Tolak = poin kembali ke user.", tombol)
+            elif data.startswith("admin_cair_ok_") or data.startswith("admin_cair_no_"):
+                dibayar = data.startswith("admin_cair_ok_")
+                cair_id = int(data.rsplit("_", 1)[1])
+                info = dompet.ambil_pencairan(db(), cair_id)
+                if info and dompet.putuskan_cair(db(), cair_id, dibayar):
+                    if info["user"] and info["user"] > 0:
+                        try: api("sendMessage", {"chat_id": info["user"], "text": f"💸 Pencairan #{cair_id} Rp{_rp(info['jumlah'])} {'sudah dibayar ✅' if dibayar else 'ditolak, poin kembali utuh.'}"})
+                        except Exception: pass
+                    kirim(chat, f"✅ Pencairan #{cair_id} Rp{_rp(info['jumlah'])} ditandai {'dibayar' if dibayar else 'ditolak (poin kembali)'}.",
+                          [[("💸 Pencairan Menunggu", "admin_cair")], [("⬅️ Admin", "admin")]])
+                else:
+                    kirim(chat, "Pencairan itu sudah diputuskan / tidak ditemukan.",
+                          [[("⬅️ Admin", "admin")]])
+            elif data == "admin_harga":
+                tertahan = katalog.daftar_tertahan()
+                if not tertahan:
+                    kirim(chat, "🏷 Tidak ada perubahan harga besar yang ditahan. Katalog mengikuti Muller + margin.",
+                          [[("⬅️ Admin", "admin")]])
+                else:
+                    isi = "\n".join(f"• {k} ({v['model']}): biaya {_rp(v['biaya_lama'])} → {_rp(v['biaya_baru'])}, jual {_rp(v['jual_lama'])} → {_rp(v['jual_baru'])}"
+                                    for k, v in tertahan.items())
+                    kirim(chat, f"🏷 HARGA TERTAHAN (>20%)\nHarga jual lama masih dipakai:\n{isi}",
+                          [[("✅ Setujui Semua", "admin_harga_setujui")], [("⬅️ Admin", "admin")]])
+            elif data == "admin_harga_setujui":
+                diterapkan = katalog.setujui_tertahan()
+                kirim(chat, f"✅ {len(diterapkan)} perubahan harga diterapkan ke katalog web & bot.",
+                      [[("⬅️ Admin", "admin")]])
             elif data in MODELS:
                 model, jenis, harga, durasi = MODELS[data]
                 c = db(); c.execute("CREATE TABLE IF NOT EXISTS gen_sesi(id INTEGER PRIMARY KEY, cbkey TEXT, tahap TEXT, foto TEXT)")
@@ -1321,11 +1524,35 @@ def web_generate(uid, cbkey, prompt, aspect, idem):
     threading.Thread(target=_pantau_order_web, args=(uid, oid, cbkey, harga), daemon=True).start()
     return 202, {"order_id": oid, "status": "processing", "harga": harga, "saldo": saldo(uid)}
 
+ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
+def _email_web(uid):
+    row = _web_db(db()).execute("SELECT email FROM web_accounts WHERE uid=?", (uid,)).fetchone()
+    return row[0] if row else None
+def _is_admin_web(uid):
+    if uid in ADMIN_IDS:
+        return True
+    email = _email_web(uid)
+    return bool(email and email.lower() in ADMIN_EMAILS)
+def _data_poin_web(uid):
+    c = db()
+    return {"saldo": saldo(uid), "poin": saldo_poin(uid),
+            "cair_minimal": dompet.CAIR_MINIMAL,
+            "qris_aktif": pembayaran.aktif(),
+            "riwayat_poin": dompet.riwayat_poin(c, uid, 10),
+            "pencairan": dompet.pencairan_user(c, uid, 5)}
+def _data_admin_web():
+    r = dompet.ringkasan_admin(db())
+    r["pencairan_menunggu"] = dompet.daftar_pencairan(db(), "menunggu", 20)
+    r["harga_tertahan"] = katalog.daftar_tertahan()
+    r["qris_aktif"] = pembayaran.aktif()
+    return r
+
+
 WEB_PANEL = """
 <section id="studio-web" style="max-width:980px;margin:48px auto;padding:0;border:1px solid rgba(41,199,255,.5);border-radius:22px;overflow:hidden;background:#050914;color:#eaf6ff;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-shadow:0 0 42px rgba(41,199,255,.16)">
 <div style="display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid rgba(41,199,255,.25);background:rgba(10,18,38,.9)">
 <span style="width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#55e7ff,#2fd4ff 42%,#0a7cff);box-shadow:0 8px 22px rgba(47,212,255,.3),inset 0 1px 0 rgba(255,255,255,.55)"><span style="width:27px;height:27px;display:block"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 38V10h12.2a10 10 0 1 1 0 20H20v8z" fill="#fff"/><path d="M20 16.2v7.6h6a3.8 3.8 0 0 0 0-7.6z" fill="#087fd6"/><path d="m29.6 17.1 4.2 2.9-4.2 2.9z" fill="#b9f3ff"/><circle cx="37.5" cy="10.5" r="2.4" fill="#dff8ff"/></svg></span></span><span style="line-height:1.15"><b style="font-family:Sora,system-ui,sans-serif;font-size:1.02rem;letter-spacing:.035em">PIN MEDIA <span style="color:#2fd4ff">AI</span></b><small style="display:block;margin-top:3px;font-family:monospace;font-size:.62rem;font-weight:700;letter-spacing:.24em;color:#8fdcff">STUDIO WEB</small></span>
-<span style="margin-left:auto;font-family:monospace">Saldo <b id="pmSaldo">-</b> kredit</span></div>
+<span style="margin-left:auto;font-family:monospace;text-align:right">Saldo <b id="pmSaldo">-</b> kredit<br>🪙 <b id="pmPoin">-</b> poin</span></div>
 <div id="pmLogin" style="padding:24px 20px">
 <div style="display:flex;gap:8px;margin-bottom:16px">
 <button id="pmTabMasuk" style="padding:11px 18px;border-radius:10px;border:1px solid #29c7ff;background:#29c7ff;color:#04121f;font-weight:800;cursor:pointer">Masuk</button>
@@ -1344,6 +1571,8 @@ WEB_PANEL = """
 <nav style="flex:0 0 168px;padding:16px 12px;border-right:1px solid rgba(41,199,255,.2);display:flex;flex-direction:column;gap:8px">
 <button data-tab="gen" class="pmTab" style="text-align:left;padding:11px 13px;border-radius:10px;border:1px solid #29c7ff;background:#29c7ff;color:#04121f;font-weight:800;cursor:pointer">🎬 Generate</button>
 <button data-tab="riwayat" class="pmTab" style="text-align:left;padding:11px 13px;border-radius:10px;border:1px solid rgba(41,199,255,.5);background:transparent;color:#eaf6ff;cursor:pointer">🕐 Riwayat</button>
+<button data-tab="poin" class="pmTab" style="text-align:left;padding:11px 13px;border-radius:10px;border:1px solid rgba(41,199,255,.5);background:transparent;color:#eaf6ff;cursor:pointer">🪙 Poin &amp; Top Up</button>
+<button data-tab="admin" id="pmTabAdminBtn" class="pmTab" style="display:none;text-align:left;padding:11px 13px;border-radius:10px;border:1px solid rgba(41,199,255,.5);background:transparent;color:#eaf6ff;cursor:pointer">🛠 Admin</button>
 <button id="pmKeluar" style="text-align:left;padding:11px 13px;border-radius:10px;border:1px solid rgba(41,199,255,.5);background:transparent;color:#eaf6ff;cursor:pointer">🚪 Keluar</button>
 <p style="font-size:.82rem;line-height:1.55;opacity:.85">Top up & model lengkap tetap di bot. Web tahap 1: model ekonomis teks → gambar/video.</p></nav>
 <div style="flex:1 1 320px;padding:18px 20px;min-width:280px">
@@ -1358,6 +1587,24 @@ WEB_PANEL = """
 <div id="pmHasil" style="border:1px dashed rgba(41,199,255,.45);border-radius:14px;padding:18px;text-align:center;min-height:90px;display:flex;align-items:center;justify-content:center">Hasil generate tampil di sini.</div>
 </div>
 <div id="pmTabRiwayat" style="display:none"><div id="pmRiwayat">Memuat...</div></div>
+<div id="pmTabPoin" style="display:none">
+<p style="line-height:1.65;margin-top:0">🪙 Saldo poin <b id="pmPoinSaldo">-</b> (1 poin = Rp1) • 💰 Kredit <b id="pmPoinKredit">-</b><br>
+Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1:1, atau cairkan ke rupiah mulai Rp50.000.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0">
+<input id="pmTukarJumlah" type="number" min="1" placeholder="Jumlah poin" style="padding:12px;border-radius:10px;background:#0a1226;color:#fff;border:1px solid rgba(41,199,255,.6);width:160px">
+<button id="pmTukar" style="padding:12px 18px;border-radius:10px;border:0;background:#29c7ff;color:#04121f;font-weight:800;cursor:pointer">Tukar ke Kredit</button>
+<button id="pmTukarSemua" style="padding:12px 18px;border-radius:10px;border:1px solid rgba(41,199,255,.5);background:transparent;color:#eaf6ff;font-weight:800;cursor:pointer">Tukar Semua</button></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0">
+<input id="pmCairJumlah" type="number" min="50000" step="1000" placeholder="Cair Rp (min 50.000)" style="padding:12px;border-radius:10px;background:#0a1226;color:#fff;border:1px solid rgba(41,199,255,.6);width:190px">
+<button id="pmCair" style="padding:12px 18px;border-radius:10px;border:0;background:#29c7ff;color:#04121f;font-weight:800;cursor:pointer">Ajukan Cair</button></div>
+<p id="pmPoinStatus" style="line-height:1.6"></p>
+<h4 style="margin:18px 0 6px">⚡ Top Up Kredit</h4>
+<p id="pmQrisInfo" style="line-height:1.65">Top up QRIS <b>segera hadir</b> — pembayaran otomatis sedang disiapkan. Untuk sekarang isi kredit lewat admin PIN MEDIA.</p>
+<div id="pmTopupBtns" style="display:none;gap:10px;flex-wrap:wrap"></div>
+<h4 style="margin:18px 0 6px">📜 Riwayat Poin</h4><div id="pmRiwayatPoin">Memuat...</div>
+<h4 style="margin:18px 0 6px">💸 Pencairan</h4><div id="pmPencairan">-</div>
+</div>
+<div id="pmTabAdmin" style="display:none"><div id="pmAdminIsi">Memuat...</div></div>
 </div></div></div>
 <p id="pmPesan" style="padding:0 20px 16px;line-height:1.6;margin:0"></p></section>
 <script>
@@ -1365,8 +1612,9 @@ WEB_PANEL = """
 function el(id){return document.getElementById(id)}
 function pesan(t){el('pmPesan').textContent=t||''}
 function fmt(n){return Number(n).toLocaleString('id-ID')}
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 async function muat(){try{var r=await fetch('/api/web/me');if(!r.ok)return;var d=await r.json();
-el('pmLogin').style.display='none';el('pmStudio').style.display='block';el('pmSaldo').textContent=fmt(d.saldo);
+el('pmLogin').style.display='none';el('pmStudio').style.display='block';el('pmSaldo').textContent=fmt(d.saldo);el('pmPoin').textContent=fmt(d.poin||0);if(d.is_admin)el('pmTabAdminBtn').style.display='block';
 var m=await (await fetch('/api/web/models')).json();
 el('pmModels').innerHTML=m.models.map(function(x,i){return '<button data-k="'+x.key+'" data-h="'+x.harga+'" class="pmModel" style="text-align:left;padding:13px;border-radius:13px;cursor:pointer;background:#0a1226;color:#eaf6ff;border:2px solid '+(i===0?'#29c7ff':'rgba(41,199,255,.3)')+'"><b>'+x.nama+'</b><br><small>'+x.jenis+' · '+fmt(x.harga)+' kredit</small></button>'}).join('');
 modelPilih=m.models[0].key;hargaPilih=m.models[0].harga;el('pmBiaya').textContent='Biaya '+fmt(hargaPilih)+' kredit';
@@ -1376,12 +1624,42 @@ el('pmBiaya').textContent='Biaya '+fmt(hargaPilih)+' kredit';};});
 }catch(e){}}
 async function riwayat(){var d=await (await fetch('/api/web/orders')).json();
 el('pmRiwayat').innerHTML=d.orders.length?d.orders.map(function(o){return '<p style="border-bottom:1px solid rgba(41,199,255,.2);padding:10px 0;margin:0">'+(o.status==='succeeded'?'✅':o.status==='failed'?'❌':'⏳')+' '+o.model+' · '+fmt(o.harga)+' kredit · '+o.status+(o.url?' · <a style="color:#29c7ff" href="'+o.url+'" target="_blank" rel="noopener">hasil</a>':'')+'</p>'}).join(''):'Belum ada riwayat generate di web.';}
+async function muatPoin(){var d=await (await fetch('/api/web/points')).json();
+el('pmPoinSaldo').textContent=fmt(d.poin);el('pmPoinKredit').textContent=fmt(d.saldo);
+el('pmSaldo').textContent=fmt(d.saldo);el('pmPoin').textContent=fmt(d.poin);
+el('pmRiwayatPoin').innerHTML=d.riwayat_poin.length?d.riwayat_poin.map(function(r){return '<p style="border-bottom:1px solid rgba(41,199,255,.2);padding:8px 0;margin:0">'+(r.jumlah>0?'📥 +':'📤 ')+fmt(r.jumlah)+' poin • '+esc(r.ket)+'</p>'}).join(''):'Belum ada mutasi poin.';
+el('pmPencairan').innerHTML=d.pencairan.length?d.pencairan.map(function(x){return '<p style="margin:6px 0">#'+x.id+' Rp'+fmt(x.jumlah)+' — '+esc(x.status)+'</p>'}).join(''):'Belum ada pencairan.';
+if(d.qris_aktif){el('pmQrisInfo').innerHTML='Bayar QRIS, kredit masuk otomatis setelah pembayaran terkonfirmasi (1 kredit = Rp1).';
+var tb=el('pmTopupBtns');tb.style.display='flex';
+tb.innerHTML=[5000,10000,20000,50000,100000].map(function(n){return '<button data-n="'+n+'" class="pmTopup" style="padding:12px 16px;border-radius:10px;border:1px solid rgba(41,199,255,.5);background:#0a1226;color:#eaf6ff;font-weight:800;cursor:pointer">Rp'+fmt(n)+'</button>'}).join('');
+document.querySelectorAll('.pmTopup').forEach(function(b){b.onclick=async function(){
+var r=await fetch('/api/web/topup',{method:'POST',headers:H,body:JSON.stringify({jumlah:+b.dataset.n})});
+var d2=await r.json();if(r.ok&&d2.payment_url){location.href=d2.payment_url}else{el('pmPoinStatus').textContent=d2.error||'Top up belum tersedia.'}};});}}
+async function aksiPoin(url,jumlah){var r=await fetch(url,{method:'POST',headers:H,body:JSON.stringify({jumlah:jumlah,idempotency_key:Date.now()+'-'+Math.random().toString(36).slice(2)})});
+var d=await r.json();el('pmPoinStatus').textContent=r.ok?(d.pesan||'Berhasil.'):(d.error||'Gagal.');muatPoin();}
+el('pmTukar').onclick=function(){aksiPoin('/api/web/points/exchange',+el('pmTukarJumlah').value)};
+el('pmTukarSemua').onclick=function(){aksiPoin('/api/web/points/exchange',+el('pmPoinSaldo').textContent.replace(/[^0-9]/g,''))};
+el('pmCair').onclick=function(){aksiPoin('/api/web/points/payout',+el('pmCairJumlah').value)};
+async function muatAdmin(){var r=await fetch('/api/web/admin');if(!r.ok){el('pmAdminIsi').textContent='Khusus admin.';return}
+var d=await r.json();var h='<p style="line-height:1.7;margin-top:0">👥 User '+fmt(d.total_user)+' • 💰 Kredit beredar '+fmt(d.total_kredit)+' • 🪙 Poin '+fmt(d.total_poin)+'<br>🧾 Order: '+esc(JSON.stringify(d.order_per_status))+'<br>⚡ QRIS: '+(d.qris_aktif?'AKTIF':'segera hadir (nonaktif)')+'</p>';
+h+='<h4>💰 Saldo Teratas</h4>'+d.saldo_teratas.map(function(x){return '<p style="margin:6px 0">User '+x.user+' — '+fmt(x.kredit)+' kredit • '+fmt(x.poin)+' poin</p>'}).join('');
+h+='<h4>🧾 Order Terbaru</h4>'+d.order_terbaru.map(function(x){return '<p style="margin:6px 0">'+esc(x.model)+' • '+fmt(x.harga)+' kredit • '+esc(x.status)+' • user '+x.user+' ('+esc(x.source)+')</p>'}).join('');
+h+='<h4>💸 Pencairan Menunggu ('+d.cair_menunggu+')</h4>'+(d.pencairan_menunggu.length?d.pencairan_menunggu.map(function(x){return '<p style="margin:8px 0">#'+x.id+' user '+x.user+' Rp'+fmt(x.jumlah)+' <button data-cair="'+x.id+'" data-bayar="1" class="pmCairPutus" style="padding:8px 12px;border-radius:8px;border:0;background:#29c7ff;color:#04121f;font-weight:800;cursor:pointer">Sudah Dibayar</button> <button data-cair="'+x.id+'" data-bayar="0" class="pmCairPutus" style="padding:8px 12px;border-radius:8px;border:1px solid rgba(41,199,255,.5);background:transparent;color:#eaf6ff;font-weight:800;cursor:pointer">Tolak</button></p>'}).join(''):'<p>Tidak ada.</p>');
+var tk=Object.keys(d.harga_tertahan||{});
+h+='<h4>🏷 Harga Tertahan ('+tk.length+')</h4>'+(tk.length?tk.map(function(k){var v=d.harga_tertahan[k];return '<p style="margin:6px 0">'+esc(k)+' ('+esc(v.model)+'): biaya '+fmt(v.biaya_lama)+' → '+fmt(v.biaya_baru)+', jual '+fmt(v.jual_lama)+' → '+fmt(v.jual_baru)+'</p>'}).join('')+'<button id="pmSetujuiHarga" style="padding:12px 18px;border-radius:10px;border:0;background:#29c7ff;color:#04121f;font-weight:800;cursor:pointer">Setujui Semua Harga</button>':'<p>Tidak ada perubahan besar tertahan.</p>');
+el('pmAdminIsi').innerHTML=h;
+document.querySelectorAll('.pmCairPutus').forEach(function(b){b.onclick=async function(){
+await fetch('/api/web/admin/payout-decision',{method:'POST',headers:H,body:JSON.stringify({id:+b.dataset.cair,dibayar:b.dataset.bayar==='1'})});muatAdmin();};});
+var sh=el('pmSetujuiHarga');if(sh)sh.onclick=async function(){
+await fetch('/api/web/admin/approve-prices',{method:'POST',headers:H,body:'{}'});muatAdmin();};}
 document.querySelectorAll('.pmTab').forEach(function(b){b.onclick=function(){
 document.querySelectorAll('.pmTab').forEach(function(x){x.style.background='transparent';x.style.color='#eaf6ff'});
 b.style.background='#29c7ff';b.style.color='#04121f';
-el('pmTabGen').style.display=b.dataset.tab==='gen'?'block':'none';
-el('pmTabRiwayat').style.display=b.dataset.tab==='riwayat'?'block':'none';
-if(b.dataset.tab==='riwayat')riwayat();};});
+['gen','riwayat','poin','admin'].forEach(function(t){
+el('pmTab'+t.charAt(0).toUpperCase()+t.slice(1)).style.display=b.dataset.tab===t?'block':'none';});
+if(b.dataset.tab==='riwayat')riwayat();
+if(b.dataset.tab==='poin')muatPoin();
+if(b.dataset.tab==='admin')muatAdmin();};});
 el('pmMasuk').onclick=async function(){pesan('Memeriksa kode...');
 var r=await fetch('/api/web/login',{method:'POST',headers:H,body:JSON.stringify({code:el('pmKode').value.trim()})});
 var d=await r.json();if(!r.ok){pesan(d.error||'Kode salah.');return}pesan('');muat();};
@@ -1433,7 +1711,7 @@ LANDING = """<!doctype html>
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a9be8'/%3E%3Cpath d='M18 51V13h16.3a13.4 13.4 0 1 1 0 26.8H26V51z' fill='white'/%3E%3Cpath d='M26 21.3v10.2h8a5.1 5.1 0 0 0 0-10.2z' fill='%23087fd6'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#04070f">
 <title>PIN MEDIA AI — Studio Video &amp; Gambar AI</title>
-<meta name="description" content="Puluhan model AI video, gambar, musik, dan motion karakter dalam satu akun. Isi kredit mulai Rp5.000 via QRIS, tanpa langganan wajib.">
+<meta name="description" content="Puluhan model AI video, gambar, musik, dan motion karakter dalam satu akun. Isi kredit mulai Rp5.000 via QRIS (segera hadir), tanpa langganan wajib.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
@@ -1939,7 +2217,7 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m5 9 7 7 7-7"/></svg></button>
         <div class="drop">
           <a href="#harga"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg></span>
-            <span><b>Kredit Reguler</b><span>1 kredit = Rp1. Isi mulai Rp5.000 via QRIS, aktif 180 hari, tanpa langganan wajib.</span></span></a>
+            <span><b>Kredit Reguler</b><span>1 kredit = Rp1. Isi mulai Rp5.000 via QRIS (segera hadir), aktif 180 hari, tanpa langganan wajib.</span></span></a>
           <a href="#harga"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg></span>
             <span><b>Paket Bulanan</b><span>Creator Rp75rb, Pro Rp299rb, Ultra Rp500rb — bonus kredit untuk yang produksi rutin.</span></span></a>
         </div>
@@ -1951,7 +2229,7 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
           <a href="#mulai"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
             <span><b>Cara Mulai</b><span>Tiga langkah dari daftar sampai hasil pertama, semua bisa dari HP.</span></span></a>
           <a href="#faq"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.4V14M12 17.2v.1"/></svg></span>
-            <span><b>Tanya Jawab</b><span>Kredit, pembayaran QRIS, kegagalan generate, dan saldo antar aplikasi.</span></span></a>
+            <span><b>Tanya Jawab</b><span>Kredit, pembayaran QRIS (segera hadir), kegagalan generate, dan saldo antar aplikasi.</span></span></a>
           <a href="#tentang"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.6 4.5-5.4 8-5.4s6.5 1.8 8 5.4"/></svg></span>
             <span><b>Tentang PIN MEDIA</b><span>Studio AI untuk kreator Indonesia, satu akun dan satu saldo.</span></span></a>
         </div>
@@ -2029,7 +2307,7 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
         </div>
 
         <div class="trust">
-          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M21 21v.01"/></svg>Top-up QRIS mulai Rp5.000</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M21 21v.01"/></svg>Top-up QRIS mulai Rp5.000 (segera hadir)</span>
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Kredit aktif 180 hari</span>
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Kredit kembali jika gagal</span>
         </div>
@@ -2107,8 +2385,8 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
         </article>
         <article class="step">
           <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M21 21v.01"/></svg></span>
-          <h3>Isi kredit via QRIS</h3>
-          <p>Mulai dari <b>Rp5.000</b> saja. Scan QRIS dari e-wallet atau m-banking apa pun, kredit masuk otomatis dalam hitungan detik.</p>
+          <h3>Isi kredit via QRIS (segera hadir)</h3>
+          <p>Mulai dari <b>Rp5.000</b> saja. Pembayaran QRIS otomatis sedang disiapkan (segera hadir); untuk sekarang isi kredit lewat admin PIN MEDIA.</p>
         </article>
         <article class="step">
           <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg></span>
@@ -2206,7 +2484,7 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Pilih Ultra</a>
         </article>
       </div>
-      <p class="price-note">Langganan bersifat <b>opsional</b> — tanpa paket pun kamu tetap bisa top-up kredit reguler mulai Rp5.000 kapan saja via QRIS.</p>
+      <p class="price-note">Langganan bersifat <b>opsional</b> — tanpa paket pun kamu tetap bisa top-up kredit reguler mulai Rp5.000 via QRIS (segera hadir).</p>
     </div>
   </section>
 
@@ -2411,10 +2689,10 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
 
             <div class="dash-panel" data-panel="uang">
               <h3>Top Up &amp; Paket</h3>
-              <p class="lede">Kartu nominal top-up QRIS, paket bulanan opsional, dan tabel harga model yang transparan.</p>
+              <p class="lede">Kartu nominal top-up QRIS (segera hadir), paket bulanan opsional, dan tabel harga model yang transparan.</p>
               <div class="mini-grid">
                 <div class="mini"><b>Kredit reguler</b><p>1 kredit = Rp1, aktif 180 hari, tanpa langganan wajib.</p>
-                  <div class="row"><span>Top-up QRIS</span><b>mulai Rp5.000</b></div></div>
+                  <div class="row"><span>Top-up QRIS (segera hadir)</span><b>mulai Rp5.000</b></div></div>
                 <div class="mini"><b>Paket bulanan</b><p>Creator, Pro, dan Ultra dengan bonus kredit 30 hari.</p>
                   <div class="row"><span>Opsional</span><b>Rp75rb – Rp500rb</b></div></div>
                 <div class="mini"><b>Video ekonomis</b><p>Harga mulai per generate video.</p>
@@ -2464,9 +2742,9 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
         <div class="auth-visual">
           <span class="eyebrow"><i></i>PIN MEDIA AI · PINMEDIA.BIZ.ID</span>
           <h3 style="margin-top:18px">Studio AI untuk kreator <span class="accent">Indonesia</span>.</h3>
-          <p>Video, gambar, musik, dan motion karakter dalam satu akun — bayar kredit seperlunya via QRIS.</p>
+          <p>Video, gambar, musik, dan motion karakter dalam satu akun — bayar kredit seperlunya via QRIS (segera hadir).</p>
           <div class="trust">
-            <span>Top-up QRIS mulai Rp5.000</span>
+            <span>Top-up QRIS mulai Rp5.000 (segera hadir)</span>
             <span>Kredit aktif 180 hari</span>
             <span>Kredit kembali jika gagal</span>
           </div>
@@ -2520,7 +2798,7 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
         <article class="door">
           <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13A1.5 1.5 0 0 0 20 19.5V17"/></svg></span>
           <h3>APK Android</h3>
-          <p>Unduh aplikasi langsung dari web kami — pembayaran QRIS tetap utuh, tanpa potongan toko aplikasi.</p>
+          <p>Unduh aplikasi langsung dari web kami — pembayaran QRIS (segera hadir) tanpa potongan toko aplikasi.</p>
         </article>
         <article class="door">
           <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 5h3"/></svg></span>
@@ -2541,11 +2819,11 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
       <div class="sec-head" style="max-width:52em">
         <p class="sec-kicker">TENTANG PIN MEDIA</p>
         <h2>Dibuat untuk kreator yang <span class="accent">ship</span> tiap hari.</h2>
-        <p>PIN MEDIA AI mengumpulkan model video, gambar, musik, dan motion karakter ke dalam satu studio berbahasa Indonesia, dengan pembayaran lokal QRIS dan harga kredit yang transparan: 1 kredit = Rp1, tampil sebelum generate, dan kembali utuh jika prosesnya gagal dari sisi sistem.</p>
+        <p>PIN MEDIA AI mengumpulkan model video, gambar, musik, dan motion karakter ke dalam satu studio berbahasa Indonesia, dengan pembayaran lokal QRIS (segera hadir) dan harga kredit yang transparan: 1 kredit = Rp1, tampil sebelum generate, dan kembali utuh jika prosesnya gagal dari sisi sistem.</p>
       </div>
       <div class="stats">
         <div class="stat"><b>15</b><span>model &amp; alat dalam katalog</span></div>
-        <div class="stat"><b>Rp5.000</b><span>top-up kredit minimum via QRIS</span></div>
+        <div class="stat"><b>Rp5.000</b><span>top-up kredit minimum via QRIS (segera hadir)</span></div>
         <div class="stat"><b>180 hari</b><span>masa aktif kredit reguler</span></div>
         <div class="stat"><b>80%</b><span>royalti kreator template galeri</span></div>
       </div>
@@ -2574,11 +2852,11 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
         </details>
         <details>
           <summary>Saya tidak punya Telegram, bisa daftar?</summary>
-          <p>Bisa. Daftar dengan <b>Google atau email</b> di web, lalu top-up QRIS dan generate seperti biasa. Akun Telegram bisa dihubungkan kapan saja agar saldonya menyatu.</p>
+          <p>Bisa. Daftar dengan <b>Google atau email</b> di web, lalu top-up (QRIS segera hadir; sementara lewat admin) dan generate seperti biasa. Akun Telegram bisa dihubungkan kapan saja agar saldonya menyatu.</p>
         </details>
         <details>
           <summary>Bagaimana cara membayar?</summary>
-          <p>Semua pembayaran memakai <b>QRIS</b> — bisa dari e-wallet dan m-banking apa pun yang mendukung QRIS. Kredit masuk otomatis begitu pembayaran terkonfirmasi.</p>
+          <p>Pembayaran <b>QRIS</b> sedang disiapkan (<b>segera hadir</b>) — nanti bisa dari e-wallet dan m-banking apa pun dan kredit masuk otomatis. Untuk sekarang isi kredit lewat admin PIN MEDIA.</p>
         </details>
         <details>
           <summary>Saldo di bot dan di aplikasi apakah sama?</summary>
@@ -2593,7 +2871,7 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
     <div class="wrap">
       <div class="final">
         <h2>Konten pertamamu tinggal <span class="accent">satu prompt</span> lagi.</h2>
-        <p>Daftar gratis, isi kredit mulai Rp5.000 via QRIS, dan buat video atau gambar AI pertamamu hari ini.</p>
+        <p>Daftar gratis, isi kredit mulai Rp5.000 (QRIS segera hadir), dan buat video atau gambar AI pertamamu hari ini.</p>
         <div class="final-cta">
           <a class="btn btn-white btn-lg" href="#studio-web" data-open-auth="daftar">Mulai Gratis di Web</a>
           <a class="btn btn-ghost btn-lg" href="#model">Jelajahi Model</a>
@@ -2636,7 +2914,7 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
     </div>
     <div class="foot-bottom">
       <span>© 2026 PIN MEDIA AI · pinmedia.biz.id</span>
-      <span>1 kredit = Rp1 · Top-up QRIS · Kredit kembali jika gagal</span>
+      <span>1 kredit = Rp1 · Top-up QRIS segera hadir · Kredit kembali jika gagal</span>
     </div>
   </div>
 </footer>
@@ -2808,7 +3086,7 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
     if(busy)return;
     if(balance<cost){
       status.style.display='block';
-      status.textContent='Saldo contoh tidak cukup — top-up mulai Rp5.000 via QRIS.';
+      status.textContent='Saldo contoh tidak cukup — top-up mulai Rp5.000 via QRIS (segera hadir).';
       return;
     }
     busy=true; genBtn.disabled=true; genBtn.style.opacity='.65';
@@ -2894,7 +3172,7 @@ footer{border-top:1px solid var(--line);padding:48px 0 34px;margin-top:16px;posi
     authMode=btn.dataset.mode;
     if(authMode==='daftar'){
       authTitle.textContent='Buat akun gratis';
-      authLede.textContent='Daftar sekali, langsung bisa top-up QRIS mulai Rp5.000 dan generate.';
+      authLede.textContent='Daftar sekali, langsung bisa generate; top-up QRIS mulai Rp5.000 segera hadir.';
       googleLbl.textContent='Daftar dengan Email';
     }else{
       authTitle.textContent='Selamat datang kembali';
@@ -3012,7 +3290,19 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 c = _web_db(db())
                 row = c.execute("SELECT email FROM web_accounts WHERE uid=?", (uid,)).fetchone()
-                self._json(200, {"uid": uid, "email": row[0] if row else None, "saldo": saldo(uid)})
+                self._json(200, {"uid": uid, "email": row[0] if row else None,
+                                 "saldo": saldo(uid), "poin": saldo_poin(uid),
+                                 "is_admin": _is_admin_web(uid),
+                                 "qris_aktif": pembayaran.aktif()})
+        elif u.path == "/api/web/points":
+            uid = _uid_dari_sesi(self._sesi_token())
+            if not uid: self._json(401, {"error": "Belum login."})
+            else: self._json(200, _data_poin_web(uid))
+        elif u.path == "/api/web/admin":
+            uid = _uid_dari_sesi(self._sesi_token())
+            if not uid: self._json(401, {"error": "Belum login."})
+            elif not _is_admin_web(uid): self._json(403, {"error": "Khusus admin."})
+            else: self._json(200, _data_admin_web())
         elif u.path == "/api/web/models":
             self._json(200, {"models": [{"key": k, "nama": v, "jenis": MODELS[k][1], "harga": MODELS[k][2]} for k, v in WEB_MODELS.items()]})
         elif u.path == "/api/web/orders":
@@ -3035,9 +3325,16 @@ class Handler(BaseHTTPRequestHandler):
             self._json(413, {"error": "Permintaan terlalu besar."}); return
         raw = self.rfile.read(n) if n else b""
         if self.path == "/webhook/duitku":
-            print("webhook duitku diterima (placeholder):", len(raw), "bytes")
-            self._send(200, "OK", "text/plain"); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/logout", "/api/web/generate"):
+            from urllib.parse import parse_qs as _parse_qs
+            try:
+                params = json.loads(raw or b"{}")
+                if not isinstance(params, dict): params = {}
+            except Exception:
+                params = {k: v[0] for k, v in
+                          _parse_qs(raw.decode("utf-8", "replace")).items()}
+            kode, teks = pembayaran.proses_callback(db(), params)
+            self._send(kode, teks, "text/plain"); return
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/logout", "/api/web/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/topup", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices"):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
@@ -3078,6 +3375,64 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/web/logout":
             c = _web_db(db()); c.execute("DELETE FROM web_sessions WHERE token_hash=?", (_hash_rahasia(self._sesi_token()),)); c.commit()
             self._json(200, {"ok": True}, {"Set-Cookie": "pm_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"}); return
+        if self.path == "/api/web/points/exchange":
+            try: jumlah = int(data.get("jumlah") or 0)
+            except Exception: jumlah = 0
+            ref = "web-tukar:" + str(data.get("idempotency_key") or "")[:80]
+            if jumlah <= 0:
+                self._json(400, {"error": "Jumlah poin tidak valid."}); return
+            if not _rate_ok(f"tukar:{uid}", 20, 3600):
+                self._json(429, {"error": "Terlalu banyak penukaran. Coba lagi nanti."}); return
+            if dompet.tukar_poin(db(), uid, jumlah, ref):
+                self._json(200, dict(_data_poin_web(uid),
+                                     pesan=f"{jumlah:,} poin ditukar jadi kredit.".replace(",", ".")))
+            else:
+                self._json(402, {"error": "Saldo poin tidak cukup."})
+            return
+        if self.path == "/api/web/points/payout":
+            try: jumlah = int(data.get("jumlah") or 0)
+            except Exception: jumlah = 0
+            ref = "web-cair:" + str(data.get("idempotency_key") or "")[:80]
+            if not _rate_ok(f"cair:{uid}", 5, 86400):
+                self._json(429, {"error": "Batas pengajuan cair hari ini tercapai."}); return
+            cair_id = dompet.ajukan_cair(db(), uid, jumlah, ref)
+            if not cair_id:
+                self._json(402, {"error": f"Pencairan minimal Rp{dompet.CAIR_MINIMAL:,} dan saldo poin harus cukup.".replace(",", ".")}); return
+            for a in ADMIN_IDS:
+                try: api("sendMessage", {"chat_id": a, "text": f"💸 Pengajuan cair web #{cair_id}: user {uid} Rp{jumlah:,}. Putuskan di panel admin.".replace(",", ".")})
+                except Exception: pass
+            self._json(200, dict(_data_poin_web(uid),
+                                 pesan=f"Pengajuan cair #{cair_id} diterima, poin ditahan selama diperiksa admin."))
+            return
+        if self.path == "/api/web/topup":
+            try: jumlah = int(data.get("jumlah") or 0)
+            except Exception: jumlah = 0
+            if not _rate_ok(f"topup:{uid}", 10, 3600):
+                self._json(429, {"error": "Terlalu banyak invoice. Coba lagi nanti."}); return
+            hasil = pembayaran.buat_invoice(db(), uid, jumlah,
+                                            email=_email_web(uid) or "")
+            if hasil["status"] == "menunggu":
+                self._json(200, hasil)
+            elif hasil["status"] == "segera_hadir":
+                self._json(503, {"error": hasil["error"], "qris_aktif": False})
+            else:
+                self._json(400, {"error": hasil.get("error", "Top up gagal.")})
+            return
+        if self.path in ("/api/web/admin/payout-decision", "/api/web/admin/approve-prices"):
+            if not _is_admin_web(uid):
+                self._json(403, {"error": "Khusus admin."}); return
+            if self.path == "/api/web/admin/approve-prices":
+                diterapkan = katalog.setujui_tertahan()
+                self._json(200, {"ok": True, "diterapkan": len(diterapkan)}); return
+            try: cair_id = int(data.get("id") or 0)
+            except Exception: cair_id = 0
+            info = dompet.ambil_pencairan(db(), cair_id)
+            if not info or not dompet.putuskan_cair(db(), cair_id, bool(data.get("dibayar"))):
+                self._json(409, {"error": "Pencairan sudah diputuskan / tidak ditemukan."}); return
+            if info["user"] and info["user"] > 0:
+                try: api("sendMessage", {"chat_id": info["user"], "text": f"💸 Pencairan #{cair_id} Rp{info['jumlah']:,} {'sudah dibayar ✅' if data.get('dibayar') else 'ditolak, poin kembali utuh.'}".replace(",", ".")})
+                except Exception: pass
+            self._json(200, {"ok": True}); return
         kode_http, hasil = web_generate(uid, str(data.get("model") or ""), data.get("prompt"),
                                          str(data.get("aspect_ratio") or "9:16"),
                                          str(data.get("idempotency_key") or "")[:80])

@@ -393,3 +393,64 @@ def putuskan_cair(c, pencairan_id, dibayar):
         c.execute("COMMIT"); return True
     except Exception:
         c.execute("ROLLBACK"); raise
+
+
+# ---------- Bacaan UI poin & admin panel ----------
+
+def riwayat_poin(c, uid, batas=10):
+    rows = c.execute("""SELECT jumlah,ket,ts FROM poin_trx WHERE user=?
+                        ORDER BY id DESC LIMIT ?""", (uid, batas)).fetchall()
+    return [{"jumlah": r[0], "ket": r[1], "ts": r[2]} for r in rows]
+
+
+def pencairan_user(c, uid, batas=5):
+    rows = c.execute("""SELECT id,jumlah,status,ts FROM pencairan WHERE user=?
+                        ORDER BY id DESC LIMIT ?""", (uid, batas)).fetchall()
+    return [{"id": r[0], "jumlah": r[1], "status": r[2], "ts": r[3]}
+            for r in rows]
+
+
+def daftar_pencairan(c, status="menunggu", batas=20):
+    rows = c.execute("""SELECT id,user,jumlah,status,ts FROM pencairan
+                        WHERE status=? ORDER BY id ASC LIMIT ?""",
+                     (status, batas)).fetchall()
+    return [{"id": r[0], "user": r[1], "jumlah": r[2], "status": r[3],
+             "ts": r[4]} for r in rows]
+
+
+def ambil_pencairan(c, pencairan_id):
+    row = c.execute("""SELECT id,user,jumlah,status,ts FROM pencairan
+                       WHERE id=?""", (pencairan_id,)).fetchone()
+    if not row:
+        return None
+    return {"id": row[0], "user": row[1], "jumlah": row[2],
+            "status": row[3], "ts": row[4]}
+
+
+def ringkasan_admin(c, batas=10):
+    """Angka dasar admin panel: total saldo, user, order, pencairan."""
+    total_user, total_kredit, total_poin = c.execute(
+        "SELECT COUNT(*), COALESCE(SUM(kredit),0), COALESCE(SUM(poin),0) "
+        "FROM users").fetchone()
+    order_per_status = dict(c.execute(
+        "SELECT status, COUNT(*) FROM orders GROUP BY status").fetchall())
+    cair_menunggu, cair_total = c.execute(
+        "SELECT COUNT(*), COALESCE(SUM(jumlah),0) FROM pencairan "
+        "WHERE status='menunggu'").fetchone()
+    saldo_teratas = [{"user": r[0], "kredit": r[1], "poin": r[2]}
+                     for r in c.execute(
+                         """SELECT id,kredit,poin FROM users
+                            ORDER BY kredit DESC LIMIT ?""",
+                         (batas,)).fetchall()]
+    order_terbaru = [{"oid": r[0], "user": r[1], "model": r[2],
+                      "harga": r[3], "status": r[4], "source": r[5],
+                      "dibuat": r[6]}
+                     for r in c.execute(
+                         """SELECT oid,uid,cbkey,harga,status,source,dibuat
+                            FROM orders ORDER BY rowid DESC LIMIT ?""",
+                         (batas,)).fetchall()]
+    return {"total_user": total_user, "total_kredit": total_kredit,
+            "total_poin": total_poin,
+            "order_per_status": order_per_status,
+            "cair_menunggu": cair_menunggu, "cair_total_rp": cair_total,
+            "saldo_teratas": saldo_teratas, "order_terbaru": order_terbaru}
