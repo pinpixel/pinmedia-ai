@@ -1054,6 +1054,51 @@ label>.pm-dd{margin-top:6px}
 #pmBiayaRinci,#pmStatus{margin:9px 0 0!important;font-size:.78rem;line-height:1.5}
 .pm-simple-hasil{margin-top:12px}
 .pm-simple-hasil .pm-hasil{min-height:76px;border-radius:14px;color:#a89e8a;font-size:.84rem;line-height:1.55;padding:16px}
+
+/* ===== Studio Kreasi dua kolom: form | hasil + riwayat ===== */
+[data-panel="studio"]{max-width:1180px}
+.pm-studio-dua{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);gap:16px;align-items:start}
+.pm-studio-kanan{display:grid;gap:16px;min-width:0}
+.pm-hasil-panel,.pm-riwayat-render{border:1px solid #2c2619;border-radius:20px;background:linear-gradient(165deg,#17130d,#100e0a);padding:16px}
+.pm-hasil-panel h4,.pm-riwayat-render h4{margin:0;font-size:.95rem}
+.pm-hasil-meta{color:#a89e8a;font-size:.78rem;line-height:1.55;margin:10px 0 0}
+.pm-hasil-meta b{color:#f3ecdd}
+.pm-aksi-hasil{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pm-aksi-hasil .pm-btn,.pm-aksi-hasil .pm-btn2{padding:8px 13px;font-size:.82rem;text-decoration:none}
+.pm-filter-model{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.pm-filter-model .pm-chip{padding:7px 13px;font-size:.8rem}
+.pm-filter-model input{flex:1;min-width:150px}
+.pm-galeri-model-btn{white-space:nowrap}
+.pm-model-list{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-content:start}
+.pm-model-card{display:flex;flex-direction:column;align-items:stretch;gap:7px;text-align:left}
+.pm-model-card .pm-kartu-atas{display:flex;align-items:center;gap:10px}
+.pm-model-card .pm-badge-model{margin-left:auto;flex:none;border:1px solid #453722;border-radius:999px;padding:2px 9px;font-size:.66rem;font-weight:800;color:#e6c887}
+.pm-model-card .pm-kebutuhan{color:#a89e8a;font-size:.74rem;line-height:1.5}
+.pm-model-card .pm-pilih-btn{margin-top:auto;text-align:center;border-radius:11px;padding:8px;font-weight:800;font-size:.82rem;background:#221c12;color:#e6c887;border:1px solid #453722}
+.pm-model-card.pilih .pm-pilih-btn{background:linear-gradient(160deg,#e6c887,#c9a45c);color:#221a08;border-color:#c9a45c}
+.pm-sumber-baris{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.pm-sumber-baris button{border:1px dashed #453722;background:transparent;color:#e6c887;border-radius:999px;padding:6px 12px;font:inherit;font-size:.76rem;font-weight:700;cursor:pointer}
+.pm-sumber-baris button:hover{border-color:#c9a45c}
+.pm-riwayat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pm-riwayat-filter{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.pm-riwayat-filter .pm-chip{padding:6px 12px;font-size:.78rem}
+.pm-thumb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.pm-thumb{border:1px solid #2c2619;border-radius:14px;overflow:hidden;background:#14110c;color:#f3ecdd;font:inherit;text-align:left;cursor:pointer;padding:0}
+.pm-thumb:hover,.pm-thumb.aktif{border-color:#c9a45c}
+.pm-thumb img,.pm-thumb video{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#201b13}
+.pm-thumb .pm-thumb-audio{aspect-ratio:4/3;display:grid;place-items:center;font-size:1.7rem;color:#e6c887;background:#201b13}
+.pm-thumb span{display:block;padding:7px 9px;font-size:.72rem;line-height:1.45}
+.pm-thumb small{color:#a89e8a}
+.pm-audio-extra{display:grid;gap:9px}
+.pm-audio-extra .pm-chip-row{gap:6px}
+.pm-sumber-list{display:grid;gap:9px;overflow-y:auto;min-height:0}
+.pm-sumber-aset{display:flex;gap:11px;align-items:center;text-align:left;border:1px solid #2c2619;border-radius:14px;padding:9px;background:#16130e;color:#f3ecdd;font:inherit;cursor:pointer}
+.pm-sumber-aset:hover{border-color:#c9a45c}
+.pm-sumber-aset img,.pm-sumber-aset video{width:58px;height:44px;object-fit:cover;border-radius:9px;flex:none;background:#201b13}
+.pm-sumber-aset small{color:#a89e8a;display:block;line-height:1.45}
+@media(max-width:980px){.pm-studio-dua{grid-template-columns:1fr}}
+@media(max-width:640px){.pm-hasil-panel,.pm-riwayat-render{padding:13px;border-radius:17px}.pm-model-list{grid-template-columns:1fr 1fr}.pm-thumb-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}}
+
 @media(max-width:640px){
  .pm-simple-panel{padding:13px;border-radius:17px}
  .pm-simple-opsi{grid-template-columns:1fr 1fr}
@@ -1211,13 +1256,35 @@ label>.pm-dd{margin-top:6px}
 <button type="button" data-studio-tab="motion" role="tab">Motion<small id="pmJumlahMotion">… model</small></button>
 <button type="button" data-studio-tab="musik" role="tab">Audio<small id="pmJumlahAudio">… model</small></button>
 </div>
+<div class="pm-studio-dua">
 <div class="pm-simple-panel">
 <div class="pm-simple-seksi">
-<div class="pm-simple-label"><b>Prompt</b><span id="pmPromptHitung">0 / 5.000</span></div>
+<div class="pm-simple-label"><b>Prompt</b><span><button type="button" class="pm-link" data-goto="gudang" style="background:none;border:0;cursor:pointer;font:inherit;padding:0">Prompt Tool</button> · <span id="pmPromptHitung">0 / 5.000</span></span></div>
 <textarea id="pmPrompt" class="pm-input" rows="4" maxlength="5000" placeholder="Deskripsikan hasil yang ingin dibuat…"></textarea>
 </div>
+<div class="pm-simple-seksi" id="pmAudioExtra" style="display:none">
+<div class="pm-simple-label"><b>Musik</b><span>Judul, gaya &amp; vokal ikut disusun ke prompt</span></div>
+<div class="pm-audio-extra">
+<div class="pm-chip-row" role="group" aria-label="Mode musik">
+<button type="button" class="pm-chip aktif" data-audio-mode="simple">Simple</button>
+<button type="button" class="pm-chip" data-audio-mode="custom">Custom (lirik di prompt)</button></div>
+<div class="pm-simple-opsi" style="grid-template-columns:1fr 1fr">
+<div class="pm-opsi"><label for="pmAudioJudul">Judul lagu</label><input id="pmAudioJudul" class="pm-input" maxlength="120" placeholder="mis. Senja di Kudus"></div>
+<div class="pm-opsi"><label for="pmAudioGaya">Gaya musik</label><input id="pmAudioGaya" class="pm-input" maxlength="160" placeholder="mis. pop akustik hangat"></div></div>
+<div class="pm-chip-row" role="group" aria-label="Jenis vokal">
+<button type="button" class="pm-chip aktif" data-audio-vokal="Wanita">Vokal Wanita</button>
+<button type="button" class="pm-chip" data-audio-vokal="Pria">Vokal Pria</button>
+<button type="button" class="pm-chip" data-audio-vokal="Instrumental">Instrumental</button>
+<button type="button" class="pm-chip" data-audio-acak>Acak ide</button></div>
+</div></div>
 <div class="pm-simple-seksi">
 <div class="pm-simple-label"><b>Model</b><span>Ketuk untuk ganti</span></div>
+<div class="pm-filter-model" role="group" aria-label="Filter kelas model">
+<button type="button" class="pm-chip aktif" data-studio-tier="semua">Semua</button>
+<button type="button" class="pm-chip" data-studio-tier="standar">Ekonomis</button>
+<button type="button" class="pm-chip" data-studio-tier="premium">Premium</button>
+<input id="pmModelCariForm" class="pm-input" type="search" placeholder="Cari model AI…" aria-label="Cari model">
+<button type="button" class="pm-btn2 pm-galeri-model-btn" id="pmGaleriModelBtn">Galeri Model</button></div>
 <button type="button" class="pm-model-picker" id="pmModelPicker" aria-haspopup="dialog" aria-controls="pmModelPopup">
 <span id="pmPickerIkon"></span>
 <span><b><span id="pmPickerNama">Memuat model…</span><span class="pm-tier-badge" id="pmPickerTier">Ekonomis</span></b>
@@ -1233,16 +1300,19 @@ label>.pm-dd{margin-top:6px}
 <div id="pmDropFoto">
 <div class="pm-simple-ref-head"><b>Referensi foto</b><span id="pmFotoAturan"></span></div>
 <div id="pmFotoList" class="pm-slot-grid"></div>
+<div class="pm-sumber-baris"><button type="button" data-sumber="image">Upload foto</button><button type="button" data-sumber-aset="image">Dari Aset Saya</button><button type="button" data-sumber-url="image">Dari URL</button></div>
 <input id="pmFileFoto" type="file" accept="image/jpeg,image/png,image/webp" style="display:none">
 </div>
 <div id="pmDropVideo" style="display:none">
 <div class="pm-simple-ref-head"><b>Referensi video</b><span>MP4/MOV/WEBM maks 100 MB</span></div>
 <div id="pmVideoList" class="pm-media-slot" style="margin-top:0"></div>
+<div class="pm-sumber-baris"><button type="button" data-sumber="video">Upload video</button><button type="button" data-sumber-aset="video">Dari Aset Saya</button><button type="button" data-sumber-url="video">URL / link TikTok</button></div>
 <input id="pmFileVideo" type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none">
 </div>
 <div id="pmDropAudio" style="display:none">
 <div class="pm-simple-ref-head"><b>Referensi audio</b><span>MP3/WAV/M4A/OGG maks 30 MB</span></div>
 <div id="pmAudioList" class="pm-media-slot" style="margin-top:0"></div>
+<div class="pm-sumber-baris"><button type="button" data-sumber="audio">Upload audio</button><button type="button" data-sumber-aset="audio">Dari Aset Saya</button><button type="button" data-sumber-url="audio">Dari URL</button></div>
 <input id="pmFileAudio" type="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg" style="display:none">
 </div>
 </div>
@@ -1262,16 +1332,30 @@ label>.pm-dd{margin-top:6px}
 </div>
 <div class="pm-simple-seksi">
 <div class="pm-simple-generate">
-<div class="pm-simple-harga"><small>Harga</small><b id="pmBiaya">-</b> <span>kredit</span></div>
+<div class="pm-simple-harga"><small>Biaya Render</small><b id="pmBiaya">-</b> <span>kredit</span></div>
 <button id="pmGen" class="pm-btn">Generate</button>
 </div>
 <p id="pmBiayaRinci" style="color:#a89e8a"></p>
 <p id="pmStatus"></p>
 </div>
-<div class="pm-simple-seksi">
-<div class="pm-simple-label"><b>Hasil</b><span>Masuk Riwayat &amp; Aset Saya</span></div>
-<div class="pm-simple-hasil" style="margin-top:0">
+</div>
+<div class="pm-studio-kanan">
+<div class="pm-hasil-panel">
+<div class="pm-simple-label" style="margin-bottom:12px"><b>Hasil Render</b><span>Masuk Riwayat &amp; Aset Saya</span></div>
 <div id="pmHasil" class="pm-hasil">Hasil generate tampil di sini. Kredit kembali otomatis bila gagal.</div>
+<div id="pmHasilMeta"></div>
+<div id="pmHasilAksi" class="pm-aksi-hasil"></div>
+</div>
+<div class="pm-riwayat-render">
+<div class="pm-riwayat-head"><h4>Riwayat Hasil Render <small id="pmRiwayatRenderJumlah" style="color:#a89e8a"></small></h4>
+<span style="display:flex;gap:8px"><button type="button" class="pm-btn2" id="pmRiwayatRenderSegarkan" style="padding:7px 12px;font-size:.8rem">Segarkan</button>
+<button type="button" class="pm-btn2" data-goto="aset" style="padding:7px 12px;font-size:.8rem">Buka Aset Saya</button></span></div>
+<div class="pm-riwayat-filter" role="group" aria-label="Filter riwayat render">
+<button type="button" class="pm-chip aktif" data-render-filter="semua">Semua</button>
+<button type="button" class="pm-chip" data-render-filter="video">Video</button>
+<button type="button" class="pm-chip" data-render-filter="gambar">Gambar</button>
+<button type="button" class="pm-chip" data-render-filter="musik">Audio</button></div>
+<div id="pmRiwayatRender">Memuat…</div>
 </div>
 </div>
 </div>
@@ -1279,12 +1363,30 @@ label>.pm-dd{margin-top:6px}
 <div class="pm-model-sheet">
 <div class="pm-model-sheet-head"><div><h4 id="pmPopupJudul">Pilih Model AI</h4><p id="pmPopupSub">Model katalog PIN MEDIA yang benar-benar bisa digenerate.</p></div>
 <button type="button" class="pm-popup-tutup" id="pmPopupTutup" aria-label="Tutup pilihan model">×</button></div>
-<div class="pm-tier-tabs" role="tablist" aria-label="Kelas model">
+<div class="pm-tier-tabs" role="tablist" aria-label="Kelas model" style="grid-template-columns:1fr 1fr 1fr">
+<button type="button" data-studio-tier="semua" role="tab">Semua<small id="pmJumlahSemua">… model</small></button>
 <button type="button" data-studio-tier="standar" role="tab">Ekonomis<small id="pmJumlahEkonomis">… model</small></button>
 <button type="button" data-studio-tier="premium" role="tab">Premium<small id="pmJumlahPremium">… model</small></button>
 </div>
 <input id="pmModelCari" class="pm-input" type="search" placeholder="Cari Kling, Veo, Nano Banana, Seedance…" aria-label="Cari model" style="margin-bottom:12px">
 <div id="pmModels" class="pm-model-list"></div>
+</div>
+</div>
+<div class="pm-model-popup" id="pmSumberPopup" role="dialog" aria-modal="true" aria-labelledby="pmSumberJudul" aria-hidden="true">
+<div class="pm-model-sheet">
+<div class="pm-model-sheet-head"><div><h4 id="pmSumberJudul">Pilih Referensi</h4><p id="pmSumberSub">Upload lokal, ambil dari Aset Saya, atau tempel URL milikmu/berizin.</p></div>
+<button type="button" class="pm-popup-tutup" id="pmSumberTutup" aria-label="Tutup pilihan referensi">×</button></div>
+<div class="pm-sumber-baris" style="margin:14px 0">
+<button type="button" id="pmSumberUpload">Upload lokal</button>
+<button type="button" id="pmSumberAsetBtn">Dari Aset Saya</button>
+<button type="button" id="pmSumberUrlBtn">Dari URL</button></div>
+<div id="pmSumberAset" class="pm-sumber-list"></div>
+<div id="pmSumberUrlBox" style="display:none">
+<input id="pmSumberUrl" class="pm-input" type="url" maxlength="2048" placeholder="https://… (file media langsung, atau link TikTok/YouTube/Reels publik untuk video)">
+<label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0;font-size:.84rem;line-height:1.5"><input type="checkbox" id="pmSumberHak" style="margin-top:3px"> <span>Ini konten milik saya atau saya punya izin/hak memakainya sebagai referensi. Konten privat, DRM, dan paywall tidak dilewati.</span></label>
+<button type="button" class="pm-btn" id="pmSumberUrlAmbil" style="width:100%">Ambil dari URL</button>
+</div>
+<p id="pmSumberStatus" class="pm-sub" style="margin:12px 0 0"></p>
 </div>
 </div>
 </div>
@@ -2105,7 +2207,7 @@ curl https://pinmedia.biz.id/api/v1/status/ORDER_ID \
 </div></div></div>
 <p id="pmPesan" style="padding:0 20px 16px;line-height:1.6;margin:0"></p></section>
 <script>
-(function(){var H={'Content-Type':'application/json','X-Pinmedia-Web':'1'},modelPilih=null,hargaPilih=0,modelsWeb=[],katalogWeb=[],studioJenis='gambar',studioTier='standar',modePilih='default',telegramTerhubung=false,slotFotoTarget=0,saldoWeb=0,ordersCache=[],hargaCache=[],mediaFoto=[],mediaVideo=null,mediaAudio=null;
+(function(){var H={'Content-Type':'application/json','X-Pinmedia-Web':'1'},modelPilih=null,hargaPilih=0,modelsWeb=[],katalogWeb=[],studioJenis='gambar',studioTier='semua',modePilih='default',telegramTerhubung=false,slotFotoTarget=0,saldoWeb=0,ordersCache=[],hargaCache=[],mediaFoto=[],mediaVideo=null,mediaAudio=null,renderFilter='semua',hasilOrderAktif=null,sumberTarget={jenis:'image',slot:0},audioMode='simple',audioVokal='Wanita';
 function el(id){return document.getElementById(id)}
 var pesanTimer=null,pesanTerakhir='';
 function pesan(t,detik){var box=el('pmPesan');clearTimeout(pesanTimer);
@@ -2162,7 +2264,7 @@ el('pmBiaya').textContent=fmt(total);
 el('pmBiayaRinci').textContent=m.nama+' · '+fmt(hargaPilih)+' kredit/hasil × '+jumlah+' hasil'+(v.perkiraan?' · harga perkiraan, selisih akhir mengikuti pemakaian nyata':'')+(v.tersedia?'':' · varian sedang tidak tersedia');
 el('pmStudioSaldo').textContent=sudahMasuk?fmt(saldoWeb):'Guest';
 el('pmGen').disabled=!v.tersedia||(sudahMasuk&&total>saldoWeb);
-el('pmGen').textContent=!v.tersedia?'Model tidak tersedia':(!sudahMasuk?'Masuk untuk Generate · '+fmt(total)+' kredit':(total>saldoWeb?'Saldo tidak cukup':'Generate · '+fmt(total)+' kredit'));}
+el('pmGen').textContent=!v.tersedia?'Model tidak tersedia':(!sudahMasuk?'Masuk untuk Generate · '+fmt(total)+' kredit':(total>saldoWeb?'Saldo tidak cukup':'Generate Sekarang · '+fmt(total)+' kredit'));}
 function isiPilihan(id,nilai,terpilih,label){var box=el(id);box.innerHTML=nilai.map(function(x){return '<option value="'+esc(x)+'"'+(String(x)===String(terpilih)?' selected':'')+'>'+esc(label?label(x):x)+'</option>'}).join('');box.disabled=!nilai.length}
 function renderMode(){var m=modelAktif();if(!m)return;var modes=m.modes&&m.modes.length?m.modes:[{mode:'default',label:'Generate',prompt:'required',images:{min:0,max:3}}];
 if(!modes.some(function(x){return x.mode===modePilih}))modePilih=modes[0].mode;
@@ -2173,7 +2275,8 @@ el('pmFotoAturan').textContent=(img.max?('Mode ini memakai '+img.min+'-'+img.max
 el('pmDropFoto').style.display='block';renderMedia();
 el('pmDropVideo').style.display=a&&a.video?'block':'none';
 el('pmDropAudio').style.display=a&&a.audio?'block':'none';
-el('pmPrompt').placeholder=a&&a.prompt==='required'?'Deskripsikan hasil yang ingin dibuat…':'Prompt tambahan (opsional)…';}
+el('pmPrompt').placeholder=studioJenis==='musik'?(audioMode==='custom'?'Tulis lirik lagu di sini…':'Deskripsikan lagu yang ingin dibuat…'):(a&&a.prompt==='required'?'Deskripsikan hasil yang ingin dibuat…':'Prompt tambahan (opsional)…');
+var ae=el('pmAudioExtra');if(ae)ae.style.display=studioJenis==='musik'?'block':'none';}
 function perbaruiOpsi(){var m=modelAktif();if(!m)return;
 var varian=(m.varian||[]).filter(function(v){return (v.modes||[v.mode]).indexOf(modePilih)>=0});
 if(!varian.length)varian=m.varian||[];
@@ -2199,6 +2302,7 @@ el('pmJumlahVideo').textContent=hitung.video+' model';
 el('pmJumlahMotion').textContent=hitung.motion+' model';
 el('pmJumlahAudio').textContent=hitung.musik+' model';
 var sejenis=modelsWeb.filter(function(m){return jenisModel(m)===studioJenis});
+el('pmJumlahSemua').textContent=sejenis.length+' model';
 el('pmJumlahEkonomis').textContent=sejenis.filter(function(m){return m.tier!=='premium'}).length+' model';
 el('pmJumlahPremium').textContent=sejenis.filter(function(m){return m.tier==='premium'}).length+' model';
 document.querySelectorAll('[data-studio-tier]').forEach(function(b){var a=b.dataset.studioTier===studioTier;b.classList.toggle('aktif',a);b.setAttribute('aria-selected',a?'true':'false')});
@@ -2213,18 +2317,32 @@ el('pmPickerTier').textContent=labelTier(m.tier);
 el('pmPickerMeta').textContent=(m.deskripsi||'Model '+labelTier(m.tier).toLowerCase()+' PIN MEDIA')+(m.durasi?' · '+m.durasi+' detik':'');
 el('pmPickerHarga').textContent='mulai '+fmt(hargaMulai(m))+' kredit';}
 function pilihModel(key,bukaStudio){var m=modelsWeb.filter(function(x){return x.key===key})[0];if(!m)return;
-modelPilih=key;studioJenis=jenisModel(m);studioTier=m.tier==='premium'?'premium':'standar';
+modelPilih=key;studioJenis=jenisModel(m);
 document.querySelectorAll('[data-studio-tab]').forEach(function(b){var a=b.dataset.studioTab===studioJenis;b.classList.toggle('aktif',a);b.setAttribute('aria-selected',a?'true':'false')});
 modePilih=(m.modes&&m.modes[0]&&m.modes[0].mode)||'default';
 el('pmModelDeskripsi').textContent=m.deskripsi||'';
 perbaruiPicker();renderModels();renderMode();perbaruiOpsi();
 if(bukaStudio)buka('studio')}
+function kebutuhanModel(m){var perlu=[];
+(m.modes||[]).forEach(function(x){var img=x.images||{};
+if(img.max)perlu.push(img.min?img.min+'-'+img.max+' foto':'foto opsional');
+if(x.video)perlu.push(x.video.required?'video acuan wajib':'video acuan');
+if(x.audio)perlu.push(x.audio.required?'audio acuan wajib':'audio acuan');});
+perlu=[...new Set(perlu)];
+if(!perlu.length)perlu.push('prompt saja');
+var dur=[...new Set((m.varian||[]).map(function(v){return v.durasi}).filter(Boolean))].sort(function(a,b){return a-b});
+return perlu.join(' · ')+(dur.length?' · durasi '+dur.join('/')+' detik':'')}
+function rentangHarga(m){var v=(m.varian||[]).filter(function(x){return x.tersedia}).map(function(x){return x.harga});
+if(!v.length)return fmt(m.harga)+' kredit';
+var lo=Math.min.apply(null,v),hi=Math.max.apply(null,v);
+return lo===hi?fmt(lo)+' kredit':fmt(lo)+'–'+fmt(hi)+' kredit'}
 function renderModels(){perbaruiJumlahModel();
 var cari=(el('pmModelCari').value||'').toLowerCase();
-var daftar=modelsWeb.filter(function(m){return jenisModel(m)===studioJenis&&(m.tier==='premium'?'premium':'standar')===studioTier&&(!cari||(m.nama+' '+(m.deskripsi||'')).toLowerCase().indexOf(cari)>=0)});
+var daftar=modelsWeb.filter(function(m){return jenisModel(m)===studioJenis&&(studioTier==='semua'||(m.tier==='premium'?'premium':'standar')===studioTier)&&(!cari||(m.nama+' '+(m.deskripsi||'')).toLowerCase().indexOf(cari)>=0)});
 daftar.sort(function(a,b){return hargaMulai(a)-hargaMulai(b)});
 el('pmModels').innerHTML=daftar.length?daftar.map(function(m){
-return '<button type="button" data-k="'+esc(m.key)+'" class="pmModel pm-model-row'+(m.key===modelPilih?' pilih':'')+'">'+ikonModel(m.nama)+'<span><b>'+esc(m.nama)+'</b><small>'+esc(m.deskripsi||labelTier(m.tier))+(m.durasi?' · '+m.durasi+' detik':'')+'</small></span><span class="pm-row-harga">'+fmt(hargaMulai(m))+'<small>kredit mulai</small></span><span class="pm-row-cek">✓</span></button>'}).join(''):'<p class="pm-sub" style="padding:8px 2px">Tidak ada model '+labelTier(studioTier).toLowerCase()+' yang cocok. Coba kelas lain atau kata pencarian lain.</p>';
+var badge=m.tier==='premium'?'Premium':(hargaMulai(m)<=300?'Low Price':'Ekonomis');
+return '<button type="button" data-k="'+esc(m.key)+'" class="pmModel pm-model-row pm-model-card'+(m.key===modelPilih?' pilih':'')+'"><span class="pm-kartu-atas">'+ikonModel(m.nama)+'<b>'+esc(m.nama)+'</b><span class="pm-badge-model">'+badge+'</span></span><small>'+esc(m.deskripsi||labelTier(m.tier))+'</small><span class="pm-kebutuhan">'+esc({gambar:'Gambar',video:'Video',motion:'Motion Control',musik:'Audio'}[jenisModel(m)]||jenisModel(m))+' · '+esc(kebutuhanModel(m))+'</span><span class="pm-row-harga" style="margin-left:0;text-align:left">'+esc(rentangHarga(m))+'</span><span class="pm-pilih-btn">'+(m.key===modelPilih?'✓ Terpilih':'Pilih')+'</span></button>'}).join(''):'<p class="pm-sub" style="padding:8px 2px">Tidak ada model yang cocok. Coba kelas lain atau kata pencarian lain.</p>';
 document.querySelectorAll('.pmModel').forEach(function(b){b.onclick=function(){pilihModel(b.dataset.k,false);tutupPopupModel()}});}
 function bukaPopupModel(){renderModels();var pop=el('pmModelPopup');pop.classList.add('buka');pop.setAttribute('aria-hidden','false');setTimeout(function(){el('pmModelCari').focus({preventScroll:true})},60)}
 function tutupPopupModel(){var pop=el('pmModelPopup');pop.classList.remove('buka');pop.setAttribute('aria-hidden','true')}
@@ -2258,6 +2376,7 @@ document.querySelectorAll('[data-panel]').forEach(function(p){var a=p.dataset.pa
 document.querySelectorAll('[data-bottom]').forEach(function(b){var a=b.dataset.bottom===view;b.classList.toggle('aktif',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 tutupDrawer();tutupPopupModel();pulihkanScroll(halamanAktif);
 if(view==='dashboard')muatDashboard();
+if(view==='studio')muatRiwayatRender();
 if(view==='riwayat')riwayat();
 if(view==='aset')muatAset();
 if(view==='afiliasi'||view==='topup')muatPoin();
@@ -2281,7 +2400,10 @@ document.querySelectorAll('[data-goto]').forEach(function(b){b.onclick=function(
 document.querySelectorAll('[data-bottom]').forEach(function(b){b.onclick=function(){buka(b.dataset.bottom)}});
 document.querySelectorAll('[data-studio-jenis]').forEach(function(b){b.onclick=function(){bukaStudioJenis(b.dataset.studioJenis)}});
 document.querySelectorAll('[data-studio-tab]').forEach(function(b){b.onclick=function(){bukaStudioJenis(b.dataset.studioTab)}});
-el('pmModelCari').oninput=renderModels;
+el('pmModelCari').oninput=function(){el('pmModelCariForm').value=this.value;renderModels()};
+el('pmModelCariForm').oninput=function(){el('pmModelCari').value=this.value;renderModels()};
+el('pmModelCariForm').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();bukaPopupModel()}};
+el('pmGaleriModelBtn').onclick=bukaPopupModel;
 el('pmModelPicker').onclick=bukaPopupModel;
 el('pmPopupTutup').onclick=tutupPopupModel;
 el('pmModelPopup').addEventListener('click',function(e){if(e.target===this)tutupPopupModel()});
@@ -2294,7 +2416,7 @@ el('pmAppBurger').onclick=bukaDrawer;
 el('pmSideScrim').onclick=tutupDrawer;
 el('pmCreditPill').onclick=function(){buka('topup')};
 el('pmTopAvatar').onclick=function(){buka('profil')};
-document.addEventListener('keydown',function(e){if(e.key==='Escape'){tutupDrawer();tutupPopupModel();
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){tutupDrawer();tutupPopupModel();tutupSumber();
 if(typeof tutupAuth==='function'&&authTerbuka()&&!sudahMasuk)tutupAuth()}});
 function keStudio(prompt,jenis){
 el('pmPrompt').value=prompt;el('pmPrompt').oninput();
@@ -2327,14 +2449,14 @@ document.querySelectorAll('[data-slot-image]').forEach(function(box){
 var nomor=+box.dataset.slotImage;
 box.onclick=function(e){if(e.target.closest('[data-hapus-media]'))return;
 if(nomor>=maks&&!mediaFoto[nomor]){el('pmStatus').textContent='Mode ini memakai maksimal '+maks+' foto referensi.';return}
-slotFotoTarget=nomor;el('pmFileFoto').click()};
+slotFotoTarget=nomor;bukaSumber('image',nomor)};
 box.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();box.click()}};
 box.addEventListener('dragover',function(e){e.preventDefault();box.classList.add('dragover')});
 box.addEventListener('dragleave',function(){box.classList.remove('dragover')});
 box.addEventListener('drop',function(e){e.preventDefault();box.classList.remove('dragover');slotFotoTarget=nomor;tanganiFiles(e.dataTransfer.files,'image',nomor)});});
 [['video','pmFileVideo'],['audio','pmFileAudio']].forEach(function(x){
 document.querySelectorAll('[data-slot-'+x[0]+']').forEach(function(box){
-box.onclick=function(e){if(!e.target.closest('[data-hapus-media]'))el(x[1]).click()};
+box.onclick=function(e){if(!e.target.closest('[data-hapus-media]'))bukaSumber(x[0],0)};
 box.addEventListener('dragover',function(e){e.preventDefault();box.classList.add('dragover')});
 box.addEventListener('dragleave',function(){box.classList.remove('dragover')});
 box.addEventListener('drop',function(e){e.preventDefault();box.classList.remove('dragover');tanganiFiles(e.dataTransfer.files,x[0],0)});});});
@@ -2365,6 +2487,152 @@ renderMedia();el('pmStatus').textContent='Media referensi siap.';}catch(e){el('p
 el('pmFileFoto').onchange=function(){tanganiFiles(this.files,'image',slotFotoTarget);this.value=''};
 el('pmFileVideo').onchange=function(){tanganiFiles(this.files,'video',0);this.value=''};
 el('pmFileAudio').onchange=function(){tanganiFiles(this.files,'audio',0);this.value=''};
+
+/* ===== Studio: hasil, riwayat render, sumber referensi, audio ===== */
+function waktuRelatif(ts){if(!ts)return '';var d=Math.max(0,Math.floor(Date.now()/1000)-ts);
+if(d<60)return 'baru saja';if(d<3600)return Math.floor(d/60)+' menit lalu';
+if(d<86400)return Math.floor(d/3600)+' jam lalu';if(d<2592000)return Math.floor(d/86400)+' hari lalu';
+return new Date(ts*1000).toLocaleDateString('id-ID')}
+function mediaHasilHtml(o){var j=jenisKarya(o);
+if(j==='video')return '<video src="'+esc(o.url)+'" controls playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000"></video>';
+if(j==='musik')return '<div class="pm-social-audio"><div style="text-align:center"><div style="font-size:2.4rem;color:#e6c887">♪</div><audio src="'+esc(o.url)+'" controls preload="metadata" style="width:100%"></audio></div></div>';
+return '<img src="'+esc(o.url)+'" alt="Hasil generate" style="width:100%;border-radius:14px">'}
+function aksiHasilHtml(o){return '<button type="button" class="pm-btn2" data-hasil-ulang="'+esc(o.order_id)+'">Gunakan Kembali</button>'
++'<button type="button" class="pm-btn2" data-hasil-salin="'+esc(o.order_id)+'">Salin Prompt</button>'
++'<a class="pm-btn2" href="'+esc(o.url)+'" download target="_blank" rel="noopener">Unduh HD</a>'
++'<button type="button" class="pm-btn2" data-hasil-jual="'+esc(o.order_id)+'">Jual Template</button>'
++'<button type="button" class="pm-btn2" data-hasil-besar="'+esc(o.order_id)+'">Perbesar</button>'}
+function tampilHasilOrder(o){if(!o||!o.url)return;hasilOrderAktif=o;
+el('pmHasil').innerHTML=mediaHasilHtml(o);
+el('pmHasilMeta').innerHTML='<p class="pm-hasil-meta"><b>'+esc(o.model||'Hasil render')+'</b>'
++(o.harga?' · '+fmt(o.harga)+' kredit':'')+(tanggalOrder(o)?' · '+esc(tanggalOrder(o)):'')
++'<br>'+(o.prompt?esc(o.prompt):'(Tanpa prompt)')+'</p>';
+el('pmHasilAksi').innerHTML=aksiHasilHtml(o);
+document.querySelectorAll('[data-render-oid]').forEach(function(b){b.classList.toggle('aktif',b.dataset.renderOid===o.order_id)});}
+function orderDariCache(oid){return ordersCache.filter(function(x){return x.order_id===oid})[0]||(hasilOrderAktif&&hasilOrderAktif.order_id===oid?hasilOrderAktif:null)}
+document.addEventListener('click',function(e){
+var u=e.target.closest?e.target.closest('[data-hasil-ulang]'):null;
+if(u){var o=orderDariCache(u.dataset.hasilUlang);if(!o)return;
+el('pmPrompt').value=o.prompt||'';el('pmPrompt').oninput();
+if(o.model_key&&modelsWeb.some(function(m){return m.key===o.model_key}))pilihModel(o.model_key,true);
+else bukaStudioJenis(jenisKarya(o));
+el('pmStatus').textContent='Prompt dan model hasil sebelumnya dimuat. Ganti referensi lalu Generate Sekarang.';return}
+var cp=e.target.closest?e.target.closest('[data-hasil-salin]'):null;
+if(cp){var o2=orderDariCache(cp.dataset.hasilSalin);salinTeks((o2&&o2.prompt)||'',el('pmStatus'),'Prompt tersalin.');return}
+var jl=e.target.closest?e.target.closest('[data-hasil-jual]'):null;
+if(jl){if(wajibMasuk('menjual template'))return;var oid=jl.dataset.hasilJual;
+buka('posting');setTimeout(function(){el('pmPostingPilih').value=oid;
+el('pmPostingAkses').value='berbayar';el('pmPostingHarga').disabled=false;
+el('pmPostingStatus').textContent='Atur judul, harga formula, dan panduan kreator. Pembagian royalti 80% kreator : 20% PIN MEDIA.'},350);return}
+var bs=e.target.closest?e.target.closest('[data-hasil-besar]'):null;
+if(bs){var media=el('pmHasil').querySelector('video,img');
+if(media&&media.requestFullscreen)media.requestFullscreen().catch(function(){});
+else{var o3=orderDariCache(bs.dataset.hasilBesar);if(o3)window.open(o3.url,'_blank','noopener')}}});
+async function muatRiwayatRender(){var box=el('pmRiwayatRender');if(!box)return;
+if(!sudahMasuk){box.innerHTML='<div class="pm-dash-empty">Masuk untuk melihat riwayat hasil render kamu.</div>';
+el('pmRiwayatRenderJumlah').textContent='';return}
+try{var orders=await ambilOrders();
+var list=orders.filter(function(o){return renderFilter==='semua'||jenisKarya(o)===renderFilter});
+el('pmRiwayatRenderJumlah').textContent='· '+fmt(list.length)+' hasil';
+box.innerHTML=list.length?'<div class="pm-thumb-grid">'+list.slice(0,24).map(function(o){var j=jenisKarya(o);
+var media=!o.url?'<div class="pm-thumb-audio">'+esc(o.status)+'</div>'
+:j==='video'?'<video src="'+esc(o.url)+'" muted playsinline preload="metadata"></video>'
+:j==='musik'?'<div class="pm-thumb-audio">♪</div>'
+:'<img src="'+esc(o.url)+'" alt="" loading="lazy">';
+return '<button type="button" class="pm-thumb" data-render-oid="'+esc(o.order_id)+'">'+media
++'<span><b>'+esc(o.model)+'</b><br><small>'+esc(o.status)+' · '+fmt(o.harga)+' kredit · '+esc(waktuRelatif(o.dibuat))+'</small></span></button>'}).join('')+'</div>'
+:'<div class="pm-dash-empty">Belum ada hasil render. Generate pertamamu tampil di sini.</div>';
+box.querySelectorAll('[data-render-oid]').forEach(function(b){b.onclick=function(){
+var o=orderDariCache(b.dataset.renderOid);if(o&&o.url)tampilHasilOrder(o);
+else if(o)el('pmStatus').textContent='Hasil ini berstatus '+o.status+'.';}});
+if(!hasilOrderAktif){var sukses=orders.filter(function(o){return o.status==='succeeded'&&o.url})[0];
+if(sukses)tampilHasilOrder(sukses);}
+}catch(e){box.innerHTML='<div class="pm-dash-empty">Riwayat render gagal dimuat.</div>'}}
+document.querySelectorAll('[data-render-filter]').forEach(function(b){b.onclick=function(){
+renderFilter=b.dataset.renderFilter;
+document.querySelectorAll('[data-render-filter]').forEach(function(x){x.classList.toggle('aktif',x===b)});
+muatRiwayatRender()}});
+el('pmRiwayatRenderSegarkan').onclick=muatRiwayatRender;
+/* Sumber referensi: upload lokal / Aset Saya / URL */
+function slotKosongPertama(jenis){if(jenis!=='image')return 0;
+var a=aturanAktif(),maks=Math.min(3,((a&&a.images&&a.images.max)||3));
+for(var i=0;i<maks;i++)if(!mediaFoto[i])return i;return 0}
+function pasangMediaReferensi(jenis,slot,x){
+if(jenis==='image')mediaFoto[slot]=x;
+else if(jenis==='video')mediaVideo=x;else mediaAudio=x;
+renderMedia();el('pmStatus').textContent='Media referensi siap: '+x.nama;}
+function bukaSumber(jenis,slot){if(wajibMasuk('memilih referensi'))return;
+sumberTarget={jenis:jenis,slot:slot==null?slotKosongPertama(jenis):slot};
+var nama={image:'Foto',video:'Video',audio:'Audio'}[jenis]||'Media';
+el('pmSumberJudul').textContent='Referensi '+nama;
+el('pmSumberSub').textContent=jenis==='video'
+?'Upload lokal, ambil dari Aset Saya, atau tempel URL file / link TikTok, YouTube, Instagram Reels, Facebook Reels publik milikmu/berizin.'
+:'Upload lokal, ambil dari Aset Saya, atau tempel URL file media langsung milikmu/berizin.';
+el('pmSumberStatus').textContent='';el('pmSumberAset').innerHTML='';
+el('pmSumberUrlBox').style.display='none';el('pmSumberHak').checked=false;
+var pop=el('pmSumberPopup');pop.classList.add('buka');pop.setAttribute('aria-hidden','false');}
+function tutupSumber(){var pop=el('pmSumberPopup');if(pop){pop.classList.remove('buka');pop.setAttribute('aria-hidden','true')}}
+el('pmSumberTutup').onclick=tutupSumber;
+el('pmSumberPopup').addEventListener('click',function(e){if(e.target===this)tutupSumber()});
+el('pmSumberUpload').onclick=function(){tutupSumber();
+el(sumberTarget.jenis==='image'?'pmFileFoto':sumberTarget.jenis==='video'?'pmFileVideo':'pmFileAudio').click()};
+document.querySelectorAll('[data-sumber]').forEach(function(b){b.onclick=function(){
+if(wajibMasuk('upload referensi'))return;
+slotFotoTarget=slotKosongPertama(b.dataset.sumber);
+el(b.dataset.sumber==='image'?'pmFileFoto':b.dataset.sumber==='video'?'pmFileVideo':'pmFileAudio').click()}});
+document.querySelectorAll('[data-sumber-aset]').forEach(function(b){b.onclick=function(){
+bukaSumber(b.dataset.sumberAset,null);el('pmSumberAsetBtn').click()}});
+document.querySelectorAll('[data-sumber-url]').forEach(function(b){b.onclick=function(){
+bukaSumber(b.dataset.sumberUrl,null);el('pmSumberUrlBtn').click()}});
+el('pmSumberUrlBtn').onclick=function(){el('pmSumberAset').innerHTML='';
+el('pmSumberUrlBox').style.display='block';el('pmSumberUrl').focus({preventScroll:true})};
+el('pmSumberAsetBtn').onclick=async function(){el('pmSumberUrlBox').style.display='none';
+var jenis=sumberTarget.jenis,cari=jenis==='image'?'gambar':jenis==='video'?'video':'musik';
+el('pmSumberAset').innerHTML='<p class="pm-sub">Memuat Aset Saya…</p>';
+try{var orders=(await ambilOrders()).filter(function(o){return o.status==='succeeded'&&o.url&&jenisKarya(o)===cari});
+el('pmSumberAset').innerHTML=orders.length?orders.slice(0,30).map(function(o){
+var media=cari==='video'?'<video src="'+esc(o.url)+'" muted playsinline preload="metadata"></video>'
+:cari==='musik'?'<span style="width:58px;height:44px;display:grid;place-items:center;font-size:1.4rem;color:#e6c887;background:#201b13;border-radius:9px;flex:none">♪</span>'
+:'<img src="'+esc(o.url)+'" alt="" loading="lazy">';
+return '<button type="button" class="pm-sumber-aset" data-aset-ref="'+esc(o.order_id)+'">'+media
++'<span><b>'+esc(o.model)+'</b><small>'+esc(waktuRelatif(o.dibuat))+' · '+esc((o.prompt||'').slice(0,70))+'</small></span></button>'}).join('')
+:'<p class="pm-sub">Belum ada aset '+cari+' berhasil. Generate atau upload dulu.</p>';
+el('pmSumberAset').querySelectorAll('[data-aset-ref]').forEach(function(b){b.onclick=function(){
+imporReferensi({order_id:b.dataset.asetRef})}});
+}catch(e){el('pmSumberAset').innerHTML='<p class="pm-sub">Aset gagal dimuat.</p>'}};
+el('pmSumberUrlAmbil').onclick=function(){
+if(!el('pmSumberHak').checked){el('pmSumberStatus').textContent='Centang pernyataan hak dulu ya.';return}
+imporReferensi({url:el('pmSumberUrl').value.trim(),hak:true})};
+async function imporReferensi(payload){var btn=el('pmSumberUrlAmbil');btn.disabled=true;
+el('pmSumberStatus').textContent='Mengambil media referensi…';
+try{var r=await apiPost('/api/web/reference/import',
+Object.assign({kind:sumberTarget.jenis},payload));
+if(!r.ok){el('pmSumberStatus').textContent=r.data.error||'Media gagal diambil.';return}
+pasangMediaReferensi(sumberTarget.jenis,sumberTarget.slot,
+{id:r.data.id,kind:r.data.kind,nama:r.data.nama||'Referensi',preview:r.data.preview||''});
+tutupSumber();
+}catch(e){el('pmSumberStatus').textContent='Media gagal diambil. Coba lagi.'}
+finally{btn.disabled=false}}
+/* Audio: simple/custom, gaya, judul, vokal, acak */
+document.querySelectorAll('[data-audio-mode]').forEach(function(b){b.onclick=function(){
+audioMode=b.dataset.audioMode;
+document.querySelectorAll('[data-audio-mode]').forEach(function(x){x.classList.toggle('aktif',x===b)});
+renderMode()}});
+document.querySelectorAll('[data-audio-vokal]').forEach(function(b){b.onclick=function(){
+audioVokal=b.dataset.audioVokal;
+document.querySelectorAll('[data-audio-vokal]').forEach(function(x){x.classList.toggle('aktif',x===b)})}});
+document.querySelector('[data-audio-acak]').onclick=function(){
+var ide=['lagu pop akustik tentang pulang kampung saat senja','balada piano tentang rindu yang belum selesai','lagu dangdut koplo ceria tentang pasar pagi','musik lo-fi santai untuk menemani kerja malam','lagu rock semangat tentang berani memulai lagi','keroncong modern tentang kota tua dan kenangan'];
+el('pmPrompt').value=ide[Math.floor(Math.random()*ide.length)];el('pmPrompt').oninput();el('pmPrompt').focus()};
+function promptFinalStudio(){var dasar=el('pmPrompt').value.trim();
+if(studioJenis!=='musik')return dasar;
+var bagian=[];
+if(el('pmAudioJudul').value.trim())bagian.push('Judul lagu: '+el('pmAudioJudul').value.trim());
+if(el('pmAudioGaya').value.trim())bagian.push('Gaya musik: '+el('pmAudioGaya').value.trim());
+bagian.push(audioVokal==='Instrumental'?'Instrumental, tanpa vokal':'Vokal '+audioVokal.toLowerCase()+' bahasa Indonesia');
+bagian.push(audioMode==='custom'?'Lirik:\\n'+dasar:dasar);
+return bagian.filter(Boolean).join('\\n')}
+
 /* ===== Motion Grafis ===== */
 var mgOpsi=null,mgGaya='otomatis',mgMedia=[],mgDraft=null,mgPoll=null;
 function mgStatus(t){el('pmMgStatus').textContent=t||''}
@@ -4338,9 +4606,9 @@ if(a.video&&a.video.required&&!mediaVideo){el('pmStatus').textContent='Mode ini 
 if(a.audio&&a.audio.required&&!mediaAudio){el('pmStatus').textContent='Mode ini wajib memakai audio referensi.';return}
 if(a.prompt==='required'&&el('pmPrompt').value.trim().length<3){el('pmStatus').textContent='Tulis prompt minimal 3 karakter.';el('pmPrompt').focus();return}
 el('pmGen').disabled=true;el('pmStatus').textContent='Memulai generate '+m.nama+'…';
-el('pmHasil').textContent='Render berjalan…';
+el('pmHasil').textContent='Render berjalan…';el('pmHasilMeta').innerHTML='';el('pmHasilAksi').innerHTML='';hasilOrderAktif=null;
 var idem=Date.now()+'-'+Math.random().toString(36).slice(2);
-var body={model:modelPilih,prompt:el('pmPrompt').value,aspect_ratio:el('pmRasio').value||'9:16',
+var body={model:modelPilih,prompt:promptFinalStudio(),aspect_ratio:el('pmRasio').value||'9:16',
 mode:modePilih,duration:el('pmDurasi').value?+el('pmDurasi').value:null,
 resolution:el('pmResolusi').value||null,count:+el('pmJumlah').value||1,
 images:fotoTerisi().map(function(x){return x.id}),send_to_telegram:!!(telegramTerhubung&&el('pmKirimTelegram').checked),
@@ -4359,11 +4627,14 @@ var s2=await (await fetch('/api/web/order?id='+encodeURIComponent(oid))).json();
 if(s2.saldo!==undefined){saldoWeb=s2.saldo;el('pmSaldo').textContent=fmt(s2.saldo);el('pmTopKredit').textContent=fmt(s2.saldo);el('pmSideKredit').textContent=fmt(s2.saldo)}
 var box=document.getElementById('pmHasil-'+oid);
 if(s2.status==='succeeded'){selesai[oid]=1;var j=jenisKarya(s2);
-if(box)box.innerHTML=(j==='video'?'<video src="'+esc(s2.url)+'" controls playsinline style="width:100%;border-radius:14px"></video>':'<img src="'+esc(s2.url)+'" alt="Hasil generate" style="width:100%;border-radius:14px">')+'<div class="pm-row"><a class="pm-link" href="'+esc(s2.url)+'" target="_blank" rel="noopener">Buka</a><a class="pm-link" href="'+esc(s2.url)+'" download target="_blank" rel="noopener">Unduh</a></div>';}
+var hasilOrder={order_id:oid,model:m.nama,model_key:modelPilih,jenis:studioJenis==='musik'?'musik':j,harga:hargaPilih,prompt:body.prompt,url:s2.url,dibuat:Math.floor(Date.now()/1000),status:'succeeded'};
+ordersCache.unshift(hasilOrder);
+if(box)box.innerHTML=mediaHasilHtml(hasilOrder)+'<div class="pm-aksi-hasil">'+aksiHasilHtml(hasilOrder)+'</div>';
+tampilHasilOrder(hasilOrder);}
 else if(s2.status==='failed'){selesai[oid]=1;if(box)box.innerHTML='Generate gagal, kredit hasil ini sudah dikembalikan.';}}
 if(Object.keys(selesai).length>=ids.length){clearInterval(iv);perbaruiEstimasi();
 el('pmStatus').textContent='Selesai. Hasil juga ada di Riwayat dan Aset Saya.';
-muatDashboard();}},10000);};
+muatDashboard();muatRiwayatRender();}},10000);};
 
 async function apiPost(url,data){if(wajibMasuk('melakukan aksi ini'))return {ok:false,status:401,data:{error:'Masuk dulu untuk melanjutkan.'}};var r=await fetch(url,{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify(data||{})});var d={};try{d=await r.json()}catch(e){}return {ok:r.ok,status:r.status,data:d}}
 function mediaSosial(x){var j=x.jenis;if(j==='video')return '<video src="'+esc(x.url)+'" controls playsinline preload="metadata"></video>';if(j==='musik')return '<div class="pm-social-audio"><div style="text-align:center"><div style="font-size:2.4rem;color:#e6c887">♪</div><audio src="'+esc(x.url)+'" controls preload="metadata"></audio></div></div>';return '<img src="'+esc(x.url)+'" alt="'+esc(x.judul)+'" loading="lazy">'}

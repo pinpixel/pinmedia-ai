@@ -546,3 +546,35 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   guest "Masuk untuk Generate", hasil ke Riwayat/Aset Saya).
 - Deploy file: `dashboard.py` saja (+ README opsional), gabung
   satu restart antrean lain. Jangan timpa `.env`/`bot.db`/`storage/`.
+
+## Studio Kreasi elemen lengkap (belum deploy)
+- Layout dua kolom desktop: form kiri, **Hasil Render + Riwayat
+  Hasil Render** kanan; HP menumpuk form -> hasil -> riwayat.
+  Tab Gambar/Video/Motion/Audio dengan jumlah model, shortcut
+  Prompt Tool di label prompt.
+- Filter model **Semua/Ekonomis/Premium** + cari di form dan
+  **Galeri Model**: kartu model berisi kategori, badge
+  Premium/Ekonomis/Low Price, deskripsi, kebutuhan input
+  (foto/video/audio acuan), durasi, rentang harga, tombol Pilih;
+  model aktif berbingkai emas.
+- Referensi foto/video/audio dari **Upload lokal, Dari Aset Saya,
+  atau URL** (video juga link publik TikTok/YouTube/Instagram
+  Reels/Facebook Reels milik user/berizin, pernyataan hak wajib;
+  privat/DRM/paywall tidak dilewati). Endpoint
+  `POST /api/web/reference/import` memverifikasi kepemilikan aset,
+  jenis/ukuran media, mengunggah ulang ke supplier, dan mencatat
+  kepemilikan media seperti upload lokal.
+- Tab Audio: mode Simple/Custom (lirik), judul lagu, gaya musik,
+  vokal Wanita/Pria/Instrumental, tombol Acak ide; semuanya
+  disusun ke prompt model audio yang tersedia (bukan model baru).
+- Footer form: **Biaya Render** + toggle Kirim hasil ke Telegram
+  + **Generate Sekarang**. Hasil tampil dengan metadata
+  model/harga/waktu/prompt dan aksi **Gunakan Kembali, Salin
+  Prompt, Unduh HD, Jual Template** (ke Posting Karya berbayar,
+  royalti 80:20), **Perbesar**.
+- Riwayat Hasil Render di halaman Studio: filter
+  Semua/Video/Gambar/Audio, jumlah hasil, Segarkan, Buka Aset
+  Saya, thumbnail + status/harga/waktu relatif; klik thumbnail
+  memuat hasil + aksi di panel Hasil Render.
+- Deploy file: `dashboard.py`, `main.py`, `README.md`. Gabung
+  satu restart antrean lain. Jangan timpa `.env`/`bot.db`/`storage/`.

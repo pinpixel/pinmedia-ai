@@ -1755,6 +1755,94 @@ def _media_milik_user(c, uid, media_id):
             (media_id, uid)).fetchone())
     except Exception:
         return False
+_EXT_MIME_REF = {"image/jpeg": "jpg", "image/png": "png",
+                 "image/webp": "webp", "video/mp4": "mp4",
+                 "video/quicktime": "mov", "video/webm": "webm",
+                 "audio/mpeg": "mp3", "audio/wav": "wav",
+                 "audio/mp4": "m4a", "audio/ogg": "ogg"}
+_BATAS_REF = {"image": 20 * 1024 * 1024, "video": 100 * 1024 * 1024,
+              "audio": 30 * 1024 * 1024}
+
+
+def _impor_referensi(uid, data):
+    """Ambil referensi Studio dari Aset Saya atau URL milik/berizin.
+
+    Media diunggah ulang ke supplier dan dicatat sebagai milik user,
+    sama seperti upload lokal. URL platform hanya video publik
+    TikTok/YouTube/Reels/Facebook; privat/DRM/paywall tidak dilewati.
+    """
+    kind = str((data or {}).get("kind") or "").strip().lower()
+    if kind not in _BATAS_REF:
+        return 400, {"error": "Jenis referensi tidak valid."}
+    if not MULLER_KEY:
+        return 503, {"error": "Server upload belum tersambung."}
+    c = _web_db(db())
+    preview = ""
+    nama = "Referensi"
+    try:
+        oid = str((data or {}).get("order_id") or "").strip()
+        url = str((data or {}).get("url") or "").strip()
+        if oid:
+            row = c.execute(
+                "SELECT url,status,prompt FROM orders WHERE oid=? AND uid=?",
+                (oid, uid)).fetchone()
+            if not row or row[1] != "succeeded":
+                return 404, {"error": "Aset tidak ditemukan."}
+            info = fitur.info_media(c, oid, viewer_uid=uid)
+            if info and os.path.isfile(info["path"]):
+                if info["size_bytes"] > _BATAS_REF[kind]:
+                    return 413, {"error": "Aset melewati batas ukuran referensi."}
+                with open(info["path"], "rb") as fh:
+                    raw = fh.read(_BATAS_REF[kind] + 1)
+                mime = info["mime"]
+                preview = "/media/" + oid
+                nama = info["filename"]
+            elif row[0]:
+                raw, mime = fitur.unduh_media_publik(row[0])
+                preview = row[0]
+                nama = "Aset " + oid
+            else:
+                return 404, {"error": "File aset tidak tersedia."}
+        elif url:
+            if not (data or {}).get("hak"):
+                return 400, {"error": "Centang pernyataan bahwa ini konten "
+                                      "milikmu atau kamu punya izin/hak "
+                                      "memakainya sebagai referensi."}
+            terdeteksi = fitur.deteksi_platform_downloader(url)
+            if terdeteksi:
+                if kind != "video":
+                    return 400, {"error": "Link platform hanya untuk "
+                                          "referensi video."}
+                raw, mime, meta = fitur.unduh_platform_data(
+                    terdeteksi[2], batas_bytes=_BATAS_REF["video"])
+                nama = (meta.get("judul") or "Video " + meta["label"])[:100]
+            else:
+                raw, mime = fitur.unduh_media_publik(url, blokir_platform=True)
+                nama = "Referensi URL"
+        else:
+            return 400, {"error": "Pilih aset atau isi URL referensi."}
+    except Exception as e:
+        return 400, {"error": str(e) or "Media referensi gagal diambil."}
+    keluarga = str(mime or "").split("/", 1)[0]
+    if keluarga != kind or mime not in _EXT_MIME_REF:
+        return 400, {"error": "Isi media tidak sesuai jenis referensi "
+                              "yang dipilih."}
+    if not raw or len(raw) > _BATAS_REF[kind]:
+        return 413, {"error": "Ukuran media melewati batas referensi."}
+    if "." not in nama:
+        nama = nama + "." + _EXT_MIME_REF[mime]
+    try:
+        hasil = unggah_muller_info(raw, nama)
+    except Exception:
+        return 502, {"error": "Upload referensi gagal. Coba lagi."}
+    if not hasil.get("id"):
+        return 502, {"error": "Upload referensi gagal. Coba lagi."}
+    _catat_media_upload(uid, hasil["id"], kind)
+    return 201, {"id": hasil["id"], "kind": hasil.get("kind") or kind,
+                 "nama": nama, "preview": preview,
+                 "size_bytes": len(raw)}
+
+
 def _uid_kanonik(c, uid):
     """Ikuti alias penggabungan sampai uid pemilik saldo/order saat ini."""
     try:
@@ -5991,7 +6079,7 @@ class Handler(BaseHTTPRequestHandler):
                 str(data_api.get("idempotency_key") or "")[:80], data_api,
                 source="developer-rest")
             self._json(kode_http, hasil); return
-        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/remake/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/referral/claim", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/formula/buy", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/support-tickets", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/prompt-pribadi", "/api/web/prompt-pribadi/update", "/api/web/prompt-pribadi/delete", "/api/web/prompt-pribadi/favorite", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/faceless/scripts", "/api/web/faceless/revise", "/api/web/faceless/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust", "/api/web/admin/support-ticket-update") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
+        if self.path not in ("/api/web/login", "/api/web/register", "/api/web/login-email", "/api/web/otp/request", "/api/web/otp/verify", "/api/web/logout", "/api/web/generate", "/api/web/remake/generate", "/api/web/points/exchange", "/api/web/points/payout", "/api/web/referral/claim", "/api/web/topup", "/api/web/link-bot", "/api/web/profile", "/api/web/profile/avatar", "/api/web/profile/cover", "/api/web/upload", "/api/web/assets/save", "/api/web/posts", "/api/web/posts/delete", "/api/web/formula/buy", "/api/web/reference/import", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/support-tickets", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy", "/api/web/prompt-pribadi", "/api/web/prompt-pribadi/update", "/api/web/prompt-pribadi/delete", "/api/web/prompt-pribadi/favorite", "/api/web/characters", "/api/web/characters/upload", "/api/web/characters/photo", "/api/web/characters/update", "/api/web/characters/delete", "/api/web/characters/cover", "/api/web/characters/generate", "/api/web/characters/use", "/api/web/motion/scripts", "/api/web/motion/revise", "/api/web/motion/approve", "/api/web/faceless/scripts", "/api/web/faceless/revise", "/api/web/faceless/approve", "/api/web/admin/payout-decision", "/api/web/admin/approve-prices", "/api/web/admin/merge-users", "/api/web/admin/invoice-decision", "/api/web/admin/invoice-reconcile", "/api/web/admin/moderation", "/api/web/admin/credit-adjust", "/api/web/admin/support-ticket-update") and not _re_harga.fullmatch(r"/api/web/invoices/[^/]+/check", self.path):
             self._send(404, "Not found", "text/plain"); return
         if not self._cek_csrf_origin():
             self._json(403, {"error": "Permintaan ditolak."}); return
@@ -6176,9 +6264,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             kode_http, hasil = _buat_tiket_support(uid, data)
             self._json(kode_http, hasil); return
-        if self.path in ("/api/web/posts", "/api/web/posts/delete", "/api/web/formula/buy", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy"):
+        if self.path in ("/api/web/posts", "/api/web/posts/delete", "/api/web/formula/buy", "/api/web/reference/import", "/api/web/like", "/api/web/follow", "/api/web/comments", "/api/web/comments/delete", "/api/web/report", "/api/web/downloader", "/api/web/api-keys", "/api/web/api-keys/revoke", "/api/web/storage/copy"):
             c = _web_db(db())
-            if self.path == "/api/web/posts":
+            if self.path == "/api/web/reference/import":
+                if not _rate_ok(f"impor-referensi:{uid}", 30, 3600):
+                    self._json(429, {"error": "Batas impor referensi per jam tercapai."}); return
+                kode_http, hasil = _impor_referensi(uid, data)
+            elif self.path == "/api/web/posts":
                 if not _rate_ok(f"posting:{uid}", 30, 3600):
                     self._json(429, {"error": "Batas posting per jam tercapai."}); return
                 kode_http, hasil = fitur.posting_karya(c, uid, data.get("order_id"), data.get("judul"), data.get("caption"), data.get("publish_at"), data.get("formula_prompt"), data.get("formula_guide"), data.get("formula_harga"), data.get("formula_kategori"))
