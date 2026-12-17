@@ -371,3 +371,24 @@ belum disamakan dengan web.
 - Deploy file: `main.py`, `dashboard.py`, `dompet.py`
   (+ `email_otp.py`/`fitur.py`/`katalog.py` bila belum ada di
   Altare). Jangan timpa `.env`/`bot.db`/`storage/`.
+
+## Dropdown custom bertema PIN MEDIA (belum deploy)
+- Semua `<select>` di dashboard (Studio Kreasi/Karakter, Riwayat,
+  Aset, Posting, Auto Post, Buat Prompt, Faceless, Remake, Motion
+  Grafis, Gudang Prompt, Galeri, Harga, Tiket, dan status tiket
+  Admin yang dibuat dinamis) tidak lagi membuka popup bawaan
+  HP/browser yang abu-abu dan font besar. Panel pilihan custom:
+  hitam hangat, teks ivory, aksen emas champagne, font kecil
+  ringkas, tanda centang emas pada pilihan aktif, chevron berputar.
+- `<select>` asli tetap jadi sumber nilai (tersembunyi): `.value`,
+  opsi yang diganti program, `disabled`, dan event `input`/`change`
+  berperilaku sama seperti sebelumnya, jadi logika menu tidak
+  berubah. Dropdown yang muncul belakangan terpasang otomatis.
+- Aksesibel: `aria-haspopup=listbox`, panel `role=listbox/option`,
+  keyboard panah/Home/End/PageUp/PageDown/Esc/Tab + ketik huruf
+  (typeahead), klik label membuka panel, tutup saat klik luar,
+  scroll halaman, atau ganti menu; panel membalik ke atas bila
+  ruang bawah sempit. `color-scheme: dark` membuat kontrol native
+  tersisa (mis. pemilih tanggal) ikut gelap.
+- Deploy file: `dashboard.py` saja (+ README opsional). Jangan
+  timpa `.env`/`bot.db`/`storage/`.

@@ -928,6 +928,52 @@ button.pm-admin-kpi{text-align:left;cursor:pointer;font:inherit;color:#f3ecdd;wi
  .pm-admin-toolbar small{flex:1 1 100%}
  .pm-admin-toolbar .pm-btn2{margin-left:0}
 }
+
+/* ===== Dropdown custom PIN MEDIA (pengganti <select> native) =====
+   Panel pilihan tidak lagi memakai popup bawaan HP/browser yang
+   abu-abu dan font besar. Semua dropdown di semua menu tampil
+   hitam hangat + ivory + emas champagne, font kecil ringkas.
+   <select> asli tetap ada (tersembunyi) sebagai sumber nilai. */
+.pm-wrap{color-scheme:dark}
+.pm-dd{position:relative;display:block;width:100%;min-width:0}
+label>.pm-dd{margin-top:6px}
+.pm-tool label>.pm-dd,.pm-mg-grid label>.pm-dd{margin-top:0}
+.pm-kar-form label>.pm-dd{margin-top:5px}
+.pm-toolbar .pm-dd{width:auto;min-width:128px}
+.pm-dd-native{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;pointer-events:none!important;overflow:hidden;clip-path:inset(50%)}
+.pm-dd-btn{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:38px;padding:8px 10px;border-radius:10px;background:#16130e;color:#f3ecdd;border:1px solid rgba(216,179,106,.5);font:inherit;font-size:.84rem;font-weight:500;line-height:1.35;letter-spacing:0;text-transform:none;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.pm-dd-btn:hover{border-color:rgba(230,200,135,.85)}
+.pm-dd-btn:focus-visible{outline:2px solid #c9a45c;outline-offset:2px}
+.pm-dd-btn:disabled{opacity:.55;cursor:not-allowed}
+.pm-dd.buka .pm-dd-btn{border-color:#c9a45c;background:#1c1710}
+.pm-dd-teks{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-dd-chev{flex:none;display:grid;place-items:center;color:#c9a45c;transition:transform .18s}
+.pm-dd-chev svg{width:15px;height:15px;display:block}
+.pm-dd.buka .pm-dd-chev{transform:rotate(180deg)}
+.pm-dd-list{position:absolute;left:0;top:calc(100% + 6px);z-index:130;display:none;width:max-content;min-width:100%;max-width:min(330px,86vw);max-height:min(288px,52dvh);overflow-y:auto;overscroll-behavior:contain;padding:5px;border:1px solid #4a3a20;border-radius:13px;background:#171310;box-shadow:0 18px 44px rgba(0,0,0,.62),0 0 0 1px rgba(201,164,92,.08);scrollbar-width:thin;scrollbar-color:#4a3a20 transparent}
+.pm-dd-list::-webkit-scrollbar{width:6px}
+.pm-dd-list::-webkit-scrollbar-thumb{background:#4a3a20;border-radius:99px}
+.pm-dd.buka .pm-dd-list{display:block;animation:pmDdMasuk .16s ease-out}
+.pm-dd.ke-atas .pm-dd-list{top:auto;bottom:calc(100% + 6px)}
+@keyframes pmDdMasuk{from{transform:translateY(-4px)}to{transform:none}}
+.pm-dd.ke-atas .pm-dd-list{animation-name:pmDdMasukAtas}
+@keyframes pmDdMasukAtas{from{transform:translateY(4px)}to{transform:none}}
+.pm-dd-opsi{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:36px;padding:8px 9px;border:0;border-radius:9px;background:transparent;color:#e9dfc9;font:inherit;font-size:.82rem;font-weight:500;line-height:1.4;letter-spacing:0;text-transform:none;text-align:left;cursor:pointer}
+.pm-dd-opsi span:first-child{flex:1;min-width:0}
+.pm-dd-opsi:hover,.pm-dd-opsi:focus-visible{background:#241c11;color:#f7efdb;outline:none}
+.pm-dd-opsi.pilih{background:rgba(201,164,92,.16);color:#f3ecdd;font-weight:700}
+.pm-dd-opsi:disabled{opacity:.45;cursor:not-allowed}
+.pm-dd-cek{flex:none;color:#e6c887;font-size:.8rem;font-weight:800;visibility:hidden}
+.pm-dd-opsi.pilih .pm-dd-cek{visibility:visible}
+@media(max-width:760px){
+ .pm-dd-btn{min-height:40px;font-size:.86rem}
+ .pm-dd-opsi{min-height:40px;font-size:.86rem;padding:9px 10px}
+ .pm-toolbar .pm-dd{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){
+ .pm-dd.buka .pm-dd-list{animation:none}
+ .pm-dd-chev{transition:none}
+}
 </style>
 <div class="pm-top">
 <button type="button" class="pm-app-burger" id="pmAppBurger" aria-label="Buka menu" aria-expanded="false"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -3206,6 +3252,150 @@ window.addEventListener('popstate',function(){ruteDariHash(false)});
 var q=new URLSearchParams(location.search);
 if(q.get('pm_auth_error')){pesan(q.get('pm_auth_error'),7);var ae=el('pmAuthError');ae.textContent=q.get('pm_auth_error');ae.style.display='block';
 q.delete('pm_auth_error');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash)}
+
+/* ===== Dropdown custom PIN MEDIA =====
+   Mengganti popup <select> native (abu-abu, font besar dari sistem
+   HP/browser) di SEMUA menu dengan panel hitam/ivory/emas font
+   kecil. <select> asli tetap jadi sumber nilai: .value, opsi yang
+   diganti program (isiPilihan/innerHTML), disabled, dan event
+   input/change berperilaku sama seperti sebelumnya. Dropdown yang
+   dibuat belakangan (mis. status tiket Admin) ikut terpasang
+   otomatis lewat MutationObserver. Aksesibel: tombol
+   aria-haspopup=listbox, panel role=listbox/option, keyboard
+   panah/Home/End/PageUp/PageDown/Esc/Tab + ketik huruf (typeahead),
+   tutup saat klik luar/scroll halaman/ganti menu, panel membalik
+   ke atas bila ruang bawah sempit. */
+var ddTerbuka=null,ddHitung=0,ddBukaPada=0,ddLebarJendela=window.innerWidth;
+function ddTutup(){if(!ddTerbuka)return;var w=ddTerbuka;ddTerbuka=null;w.classList.remove('buka','ke-atas');
+var b=w.querySelector('.pm-dd-btn');if(b)b.setAttribute('aria-expanded','false')}
+function ddLabelTeks(sel){var aria=sel.getAttribute('aria-label');if(aria)return aria.trim();
+var lab=null;if(sel.id)lab=document.querySelector('label[for="'+sel.id+'"]');
+if(!lab&&sel.closest)lab=sel.closest('label');
+if(!lab)return '';
+var teks='';[].forEach.call(lab.childNodes,function(n){if(n.nodeType===3)teks+=n.textContent});
+return teks.replace(/\\s+/g,' ').trim()}
+function ddSinkron(sel){var w=sel._pmDd;if(!w)return;
+var btn=w.querySelector('.pm-dd-btn'),teks=w.querySelector('.pm-dd-teks'),list=w.querySelector('.pm-dd-list');
+var opt=sel.options[sel.selectedIndex]||null;
+teks.textContent=opt?opt.textContent:'—';
+btn.disabled=!!sel.disabled||!sel.options.length;
+if(btn.disabled&&ddTerbuka===w)ddTutup();
+var sig=[].map.call(sel.options,function(o){return o.value+'\\u0001'+o.textContent+(o.disabled?'\\u0001d':'')}).join('\\u0002');
+if(w._pmSig!==sig){w._pmSig=sig;
+var fokusIdx=(list.contains(document.activeElement)&&document.activeElement.dataset)?+document.activeElement.dataset.indeks:-1;
+list.innerHTML='';
+[].forEach.call(sel.options,function(o,i){var b=document.createElement('button');
+b.type='button';b.className='pm-dd-opsi';b.setAttribute('role','option');b.dataset.indeks=i;b.disabled=!!o.disabled;
+var s=document.createElement('span');s.textContent=o.textContent;b.appendChild(s);
+var c=document.createElement('span');c.className='pm-dd-cek';c.setAttribute('aria-hidden','true');c.textContent='✓';b.appendChild(c);
+b.onclick=function(ev){ev.preventDefault();ev.stopPropagation();ddPilih(sel,i,true)};
+list.appendChild(b)});
+if(fokusIdx>=0&&w.classList.contains('buka')&&list.children[fokusIdx])list.children[fokusIdx].focus({preventScroll:true})}
+[].forEach.call(list.children,function(b,i){var a=i===sel.selectedIndex;
+b.classList.toggle('pilih',a);b.setAttribute('aria-selected',a?'true':'false')});
+var lab=ddLabelTeks(sel);
+btn.setAttribute('aria-label',(lab?lab+': ':'')+(opt?opt.textContent:'belum ada pilihan'));
+if(lab)list.setAttribute('aria-label',lab)}
+function ddPilih(sel,i,fokus){var o=sel.options[i];if(!o||o.disabled)return;
+var berubah=sel.selectedIndex!==i;sel.selectedIndex=i;ddSinkron(sel);ddTutup();
+if(berubah){sel.dispatchEvent(new Event('input',{bubbles:true}));
+sel.dispatchEvent(new Event('change',{bubbles:true}))}
+if(fokus&&sel._pmDd)sel._pmDd.querySelector('.pm-dd-btn').focus({preventScroll:true})}
+function ddFokusOpsi(sel,i){var list=sel._pmDd.querySelector('.pm-dd-list');
+var b=list.children[i];if(!b)return;b.focus({preventScroll:true});
+list.scrollTop=Math.max(0,b.offsetTop-list.clientHeight/2+b.offsetHeight/2)}
+function ddBuka(sel){var w=sel._pmDd;if(!w)return;ddSinkron(sel);
+var btn=w.querySelector('.pm-dd-btn');if(btn.disabled)return;
+if(ddTerbuka&&ddTerbuka!==w)ddTutup();
+ddTerbuka=w;ddBukaPada=Date.now();w.classList.add('buka');btn.setAttribute('aria-expanded','true');
+var rect=btn.getBoundingClientRect();
+var ruangBawah=window.innerHeight-rect.bottom,ruangAtas=rect.top;
+w.classList.toggle('ke-atas',ruangBawah<250&&ruangAtas>ruangBawah);
+var i=sel.selectedIndex;
+if(i<0||!sel.options[i]||sel.options[i].disabled){i=-1;
+for(var j=0;j<sel.options.length;j++){if(!sel.options[j].disabled){i=j;break}}}
+if(i>=0)ddFokusOpsi(sel,i)}
+function ddGeser(sel,dari,arah){var n=sel.options.length;if(!n)return;
+var i=dari;for(var k=0;k<n;k++){i=(i+arah+n)%n;if(!sel.options[i].disabled){ddFokusOpsi(sel,i);return}}}
+function ddPasang(sel){if(!sel||sel._pmDd||sel.dataset.pmDd)return;sel.dataset.pmDd='1';
+var w=document.createElement('span');w.className='pm-dd';
+if(sel.style.width)w.style.width=sel.style.width;
+if(sel.style.minWidth)w.style.minWidth=sel.style.minWidth;
+if(sel.style.flex)w.style.flex=sel.style.flex;
+var btn=document.createElement('button');btn.type='button';btn.className='pm-dd-btn';
+btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');
+var teks=document.createElement('span');teks.className='pm-dd-teks';btn.appendChild(teks);
+var chev=document.createElement('span');chev.className='pm-dd-chev';chev.setAttribute('aria-hidden','true');
+chev.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m6 9 6 6 6-6"/></svg>';
+btn.appendChild(chev);
+var list=document.createElement('span');list.className='pm-dd-list';list.setAttribute('role','listbox');
+list.id='pmDdList'+(++ddHitung);btn.setAttribute('aria-controls',list.id);
+sel.parentNode.insertBefore(w,sel);w.appendChild(btn);w.appendChild(list);w.appendChild(sel);
+sel.classList.add('pm-dd-native');sel.setAttribute('tabindex','-1');sel.setAttribute('aria-hidden','true');
+sel._pmDd=w;
+btn.onclick=function(ev){ev.preventDefault();ev.stopPropagation();if(btn.disabled)return;
+if(w.classList.contains('buka'))ddTutup();else ddBuka(sel)};
+btn.onkeydown=function(ev){if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();ddBuka(sel)}
+else if(ev.key==='Escape'&&w.classList.contains('buka')){ev.preventDefault();ddTutup()}};
+btn.addEventListener('focus',function(){ddSinkron(sel)});
+var ketik='',ketikTimer=null;
+list.onkeydown=function(ev){var kini=document.activeElement;
+var idx=(kini&&kini.dataset)?+kini.dataset.indeks:sel.selectedIndex;
+if(ev.key==='ArrowDown'){ev.preventDefault();ddGeser(sel,idx,1)}
+else if(ev.key==='ArrowUp'){ev.preventDefault();ddGeser(sel,idx,-1)}
+else if(ev.key==='Home'){ev.preventDefault();ddGeser(sel,-1,1)}
+else if(ev.key==='End'){ev.preventDefault();ddGeser(sel,sel.options.length,-1)}
+else if(ev.key==='PageDown'){ev.preventDefault();ddGeser(sel,Math.min(idx+9,sel.options.length-1),1)}
+else if(ev.key==='PageUp'){ev.preventDefault();ddGeser(sel,Math.max(idx-9,0),-1)}
+else if(ev.key==='Escape'){ev.preventDefault();ddTutup();btn.focus({preventScroll:true})}
+else if(ev.key==='Tab'){ddTutup()}
+else if(ev.key&&ev.key.length===1&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){
+ketik+=ev.key.toLowerCase();clearTimeout(ketikTimer);
+ketikTimer=setTimeout(function(){ketik=''},650);
+for(var j=0;j<sel.options.length;j++){var o=sel.options[(idx+1+j)%sel.options.length];
+if(!o.disabled&&o.textContent.trim().toLowerCase().indexOf(ketik)===0){
+ddFokusOpsi(sel,(idx+1+j)%sel.options.length);break}}}};
+sel.addEventListener('change',function(){ddSinkron(sel)});
+/* Nilai yang diubah program (sel.value= / selectedIndex=) langsung
+   tersinkron ke tampilan custom, tanpa menunggu event. */
+try{var proto=Object.getPrototypeOf(sel);
+['value','selectedIndex'].forEach(function(prop){
+var d=Object.getOwnPropertyDescriptor(proto,prop);if(!d||!d.set||!d.get)return;
+Object.defineProperty(sel,prop,{configurable:true,enumerable:true,
+get:function(){return d.get.call(sel)},
+set:function(v){d.set.call(sel,v);ddSinkron(sel)}})})}catch(e){}
+/* Opsi/disabled yang diganti program ikut tersinkron. */
+if(window.MutationObserver)new MutationObserver(function(){ddSinkron(sel)})
+.observe(sel,{childList:true,attributes:true,attributeFilter:['disabled']});
+/* Klik teks label membuka dropdown custom, bukan select tersembunyi. */
+var labels=[];
+if(sel.id)labels=[].slice.call(document.querySelectorAll('label[for="'+sel.id+'"]'));
+var induk=sel.closest?sel.closest('label'):null;
+if(induk&&labels.indexOf(induk)<0)labels.push(induk);
+labels.forEach(function(lab){lab.addEventListener('click',function(ev){
+if(ev.target.closest&&ev.target.closest('.pm-dd'))return;
+ev.preventDefault();btn.focus({preventScroll:true});if(!btn.disabled)ddBuka(sel)})});
+ddSinkron(sel)}
+function ddPasangSemua(){document.querySelectorAll('#studio-web select:not([data-pm-dd])')
+.forEach(function(sel){ddPasang(sel)})}
+ddPasangSemua();
+if(window.MutationObserver){var ddJadwal=false;
+new MutationObserver(function(){if(ddJadwal)return;ddJadwal=true;
+setTimeout(function(){ddJadwal=false;ddPasangSemua();
+if(ddTerbuka&&!document.contains(ddTerbuka))ddTutup()},0)})
+.observe(el('studio-web'),{childList:true,subtree:true})}
+document.addEventListener('mousedown',function(ev){
+if(ddTerbuka&&!ddTerbuka.contains(ev.target))ddTutup()},true);
+document.addEventListener('touchstart',function(ev){
+if(ddTerbuka&&!ddTerbuka.contains(ev.target))ddTutup()},{capture:true,passive:true});
+document.addEventListener('scroll',function(ev){
+/* Abaikan scroll sesaat setelah membuka (fokus/animasi), tutup
+   hanya bila halaman benar-benar digeser pengguna. */
+if(ddTerbuka&&Date.now()-ddBukaPada>400&&!(ev.target&&ddTerbuka.contains(ev.target)))ddTutup()},true);
+window.addEventListener('resize',function(){
+/* URL bar HP yang muncul/hilang hanya mengubah tinggi: jangan tutup. */
+if(window.innerWidth!==ddLebarJendela){ddLebarJendela=window.innerWidth;ddTutup()}});
+window.addEventListener('hashchange',ddTutup);
 
 muat();})();
 </script>
