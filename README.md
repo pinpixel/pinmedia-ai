@@ -69,3 +69,24 @@ Cek tabel harga: `python3 katalog.py --cek`.
   (idempotent, callback ganda aman) plus poin referral pengajak.
   Sebelum mengaktifkan produksi: cocokkan skema tanda tangan & kode
   metode QRIS ke dokumentasi resmi Duitku terbaru dan uji sandbox.
+
+## Dashboard sidebar semua menu (tahap 4, dashboard.py)
+- Web dashboard sidebar seperti Muller, 21 menu: Dashboard, Studio
+  Kreasi, Studio Karakter, Riwayat, Aset Saya, Posting Karya, Auto
+  Post, AI Editing, Buat Prompt AI, Video Faceless, Remake Video,
+  Motion Grafis, Gudang Prompt, Galeri Kreator, Kreator & Afiliasi,
+  Top up & Langganan, Daftar Harga Model, Video Downloader,
+  Integrasi Kalodata, Developer API, Admin. Di HP sidebar jadi
+  baris menu geser horizontal.
+- Tema hitam hangat + gading + emas champagne, judul serif Fraunces,
+  simple elegan mewah pro untuk pemula (landing + dashboard).
+- Jalan di web: Dashboard ringkasan, Studio Kreasi (generate Muller),
+  Studio Karakter/Video Faceless/Buat Prompt AI/Gudang Prompt
+  (penyusun prompt -> Studio), Riwayat, Aset Saya, Kreator &
+  Afiliasi (poin/tukar/cair), Top up (QRIS bila gateway aktif),
+  Daftar Harga Model (katalog Muller + margin x1,65 auto-update,
+  API `/api/web/catalog`), Admin (khusus admin).
+- Segera hadir (jujur, belum aktif): Posting Karya, Auto Post,
+  AI Editing, Remake Video, Motion Grafis web, Galeri Kreator,
+  Video Downloader web, Integrasi Kalodata, Developer API,
+  langganan bulanan.
