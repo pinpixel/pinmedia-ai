@@ -160,13 +160,14 @@ WEB_PANEL = """
 <button class="pm-menu" data-view="gudang">📚 Gudang Prompt</button>
 <button class="pm-menu" data-view="galeri">🌟 Galeri Kreator <span class="pm-badge">Segera</span></button>
 <h5>Akun</h5>
+<button class="pm-menu" data-view="profil">👤 Profil Saya</button>
 <button class="pm-menu" data-view="afiliasi">🪙 Kreator &amp; Afiliasi</button>
 <button class="pm-menu" data-view="topup">⚡ Top up &amp; Langganan</button>
 <button class="pm-menu" data-view="harga">🏷 Daftar Harga Model</button>
 <button class="pm-menu" data-view="downloader">⬇️ Video Downloader <span class="pm-badge">Segera</span></button>
 <button class="pm-menu" data-view="kalodata">🛒 Integrasi Kalodata <span class="pm-badge">Segera</span></button>
 <button class="pm-menu" data-view="devapi">🔌 Developer API <span class="pm-badge">Segera</span></button>
-<div class="pm-profil"><span class="pm-avatar" id="pmSideAvatar">P</span><span style="min-width:0"><b id="pmProfilNama">Kreator PIN MEDIA</b><br><span id="pmProfilEmail" style="font-size:.75rem"></span></span></div>
+<div class="pm-profil" id="pmSideProfil" role="button" tabindex="0" title="Buka halaman Profil Saya" style="cursor:pointer"><span class="pm-avatar" id="pmSideAvatar">P</span><span style="min-width:0"><b id="pmProfilNama">Kreator PIN MEDIA</b><br><span id="pmProfilEmail" style="font-size:.75rem"></span></span></div>
 <a class="pm-menu" href="#beranda" style="text-decoration:none">← Kembali ke landing</a>
 <button class="pm-menu" id="pmKeluar">🚪 Log out</button>
 </nav>
@@ -298,6 +299,35 @@ Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1
 <div data-panel="kalodata" data-page="integrasi-kalodata" role="region" aria-label="Halaman Integrasi Kalodata" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🛒</div><h3>Integrasi Kalodata</h3><p class="pm-sub">Segera hadir. Integrasi data produk Kalodata belum aktif.</p></div></div>
 <div data-panel="devapi" data-page="developer-api" role="region" aria-label="Halaman Developer Api" style="display:none"><div class="pm-card pm-segera"><div class="pm-ikon">🔌</div><h3>Developer API</h3><p class="pm-sub">Segera hadir. Kunci API untuk developer belum dibuka; generate saat ini lewat web dan bot.</p></div></div>
 
+<div data-panel="profil" data-page="profil" role="region" aria-label="Halaman Profil Saya" style="display:none">
+<h3>Profil Saya</h3>
+<p class="pm-sub">Halaman khusus akunmu — identitas, saldo, dan pintasan akun ada di sini, tidak campur halaman lain.</p>
+<div class="pm-card" style="background:#201b13">
+<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+<span class="pm-avatar" id="pmProfilPageAvatar" style="width:64px;height:64px;font-size:1.4rem">P</span>
+<span style="min-width:0"><b id="pmProfilPageNama" style="font-family:Fraunces,Georgia,serif;font-size:1.4rem;display:block">Kreator PIN MEDIA</b>
+<small id="pmProfilPageEmail" style="color:#a89e8a;word-break:break-all"></small><br>
+<small id="pmProfilPageUid" style="color:#a89e8a"></small></span>
+<button class="pm-btn2" type="button" data-logout style="margin-left:auto">🚪 Log out</button>
+</div></div>
+<div class="pm-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+<div class="pm-card"><small style="color:#a89e8a;font-weight:600">🪙 Saldo kredit</small><div class="pm-angka" id="pmProfilKredit">-</div><small style="color:#a89e8a">kredit · khusus generate</small><br><button class="pm-link" data-goto="topup" style="background:none;border:0;cursor:pointer;font:inherit;padding:6px 0 0">Top up kredit</button></div>
+<div class="pm-card"><small style="color:#a89e8a;font-weight:600">🪙 Saldo poin</small><div class="pm-angka" id="pmProfilPoin">-</div><small style="color:#a89e8a">poin · 1 poin = Rp1</small><br><button class="pm-link" data-goto="afiliasi" style="background:none;border:0;cursor:pointer;font:inherit;padding:6px 0 0">Tukar / cairkan</button></div>
+<div class="pm-card"><small style="color:#a89e8a;font-weight:600">🖼 Total karya</small><div class="pm-angka" id="pmProfilKarya">-</div><small style="color:#a89e8a">karya berhasil di web</small><br><button class="pm-link" data-goto="aset" style="background:none;border:0;cursor:pointer;font:inherit;padding:6px 0 0">Lihat Aset Saya</button></div>
+</div>
+<div class="pm-card">
+<h4 style="margin:0 0 10px">Akun</h4>
+<p class="pm-baris">📧 Email: <b id="pmProfilAkunEmail">-</b></p>
+<p class="pm-baris">👤 Nama: <b id="pmProfilAkunNama">-</b></p>
+<p class="pm-baris">🪙 Kredit buat generate, poin buat cuan — 1 kredit = Rp1, 1 poin = Rp1.</p>
+<div class="pm-row" style="margin-bottom:0">
+<button class="pm-btn2" data-goto="riwayat">🕐 Riwayat</button>
+<button class="pm-btn2" data-goto="aset">🗂 Aset Saya</button>
+<button class="pm-btn2" data-goto="afiliasi">🪙 Kreator &amp; Afiliasi</button>
+<button class="pm-btn2" data-goto="topup">⚡ Top up &amp; Langganan</button>
+</div></div>
+</div>
+
 </div></div></div>
 <nav class="pm-bottom" id="pmBottom" aria-label="Menu bawah dashboard">
 <button type="button" data-bottom="dashboard" class="aktif"><span>▦</span>Dashboard</button>
@@ -342,7 +372,7 @@ else if(n.indexOf('grok')>=0)d='grok.com';
 else if(n.indexOf('gpt')>=0)d='openai.com';
 else if(n.indexOf('qwen')>=0)d='qwen.ai';
 return '<img class="pm-ikon-brand" alt="" loading="lazy" src="https://www.google.com/s2/favicons?domain='+d+'&sz=128" onerror="this.remove()">'}
-var HALAMAN={dashboard:['dashboard','Dashboard'],studio:['studio-kreasi','Studio Kreasi'],karakter:['studio-karakter','Studio Karakter'],riwayat:['riwayat','Riwayat'],aset:['aset-saya','Aset Saya'],posting:['posting-karya','Posting Karya'],autopost:['auto-post','Auto Post'],editing:['ai-editing','AI Editing'],prompt:['buat-prompt-ai','Buat Prompt AI'],faceless:['video-faceless','Video Faceless'],remake:['remake-video','Remake Video'],motion:['motion-grafis','Motion Grafis'],gudang:['gudang-prompt','Gudang Prompt'],galeri:['galeri-kreator','Galeri Kreator'],afiliasi:['kreator-afiliasi','Kreator & Afiliasi'],topup:['top-up-langganan','Top up & Langganan'],harga:['daftar-harga-model','Daftar Harga Model'],downloader:['video-downloader','Video Downloader'],kalodata:['integrasi-kalodata','Integrasi Kalodata'],devapi:['developer-api','Developer API']};
+var HALAMAN={dashboard:['dashboard','Dashboard'],studio:['studio-kreasi','Studio Kreasi'],karakter:['studio-karakter','Studio Karakter'],riwayat:['riwayat','Riwayat'],aset:['aset-saya','Aset Saya'],posting:['posting-karya','Posting Karya'],autopost:['auto-post','Auto Post'],editing:['ai-editing','AI Editing'],prompt:['buat-prompt-ai','Buat Prompt AI'],faceless:['video-faceless','Video Faceless'],remake:['remake-video','Remake Video'],motion:['motion-grafis','Motion Grafis'],gudang:['gudang-prompt','Gudang Prompt'],galeri:['galeri-kreator','Galeri Kreator'],afiliasi:['kreator-afiliasi','Kreator & Afiliasi'],topup:['top-up-langganan','Top up & Langganan'],harga:['daftar-harga-model','Daftar Harga Model'],downloader:['video-downloader','Video Downloader'],kalodata:['integrasi-kalodata','Integrasi Kalodata'],devapi:['developer-api','Developer API'],profil:['profil','Profil Saya']};
 var HALAMAN_ADMIN={ringkasan:['ringkasan','Ringkasan Admin'],order:['order-pembayaran','Order & Pembayaran'],pencairan:['pencairan-poin','Pencairan Poin'],harga:['harga-margin','Harga & Margin'],pengguna:['pengguna','Pengguna']};
 function slugKeView(slug,admin){var m=admin?HALAMAN_ADMIN:HALAMAN;for(var k in m)if(m[k][0]===slug)return k;return null}
 function setHash(hash){if(location.hash!==hash)history.pushState(null,'',hash)}
@@ -359,6 +389,7 @@ if(view==='riwayat')riwayat();
 if(view==='aset')muatAset();
 if(view==='afiliasi'||view==='topup')muatPoin();
 if(view==='harga')muatHarga();
+if(view==='profil')muatProfil();
 }
 document.querySelectorAll('.pm-menu[data-view]').forEach(function(b){b.onclick=function(){buka(b.dataset.view)}});
 document.querySelectorAll('[data-goto]').forEach(function(b){b.onclick=function(){buka(b.dataset.goto)}});
@@ -378,6 +409,11 @@ el('studio-web').classList.add('pm-masuk');el('studio-web').classList.remove('pm
 document.body.classList.add('pm-masuk');document.body.classList.remove('pm-tamu');
 el('pmProfilNama').textContent=d.nama||'Kreator PIN MEDIA';
 el('pmProfilEmail').textContent=d.email||'';
+el('pmProfilPageNama').textContent=d.nama||'Kreator PIN MEDIA';el('pmProfilPageEmail').textContent=d.email||'';
+el('pmProfilPageUid').textContent=d.uid?('ID akun '+d.uid):'';
+el('pmProfilAkunEmail').textContent=d.email||'-';el('pmProfilAkunNama').textContent=d.nama||'-';
+el('pmProfilPageAvatar').textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();
+el('pmProfilKredit').textContent=fmt(d.saldo);el('pmProfilPoin').textContent=fmt(d.poin||0);
 el('pmSapaNama').textContent=d.nama?', '+d.nama:'';
 var navN=document.getElementById('navProfilNama');if(navN)navN.textContent=d.nama||'Kreator PIN MEDIA';
 var navE=document.getElementById('navProfilEmail');if(navE)navE.textContent=d.email||'';
@@ -399,6 +435,16 @@ el('pmDashPopuler').innerHTML=m.models.slice(0,6).map(function(x){return '<div c
 document.querySelectorAll('.pmPopulerPakai').forEach(function(b){b.onclick=function(){var x=modelsWeb.filter(function(y){return y.key===b.dataset.k})[0];if(x){modelPilih=x.key;hargaPilih=x.harga;document.querySelectorAll('.pmModel').forEach(function(z){z.classList.toggle('pilih',z.dataset.k===x.key)});el('pmBiaya').textContent='Biaya '+fmt(hargaPilih)+' kredit';}buka('studio');el('pmPrompt').focus();}});
 ruteDariHash(true);
 }catch(e){}}
+async function muatProfil(){try{var d=await (await fetch('/api/web/me',{cache:'no-store',credentials:'same-origin'})).json();
+el('pmProfilPageNama').textContent=d.nama||'Kreator PIN MEDIA';el('pmProfilPageEmail').textContent=d.email||'';
+el('pmProfilPageUid').textContent=d.uid?('ID akun '+d.uid):'';
+el('pmProfilAkunEmail').textContent=d.email||'-';el('pmProfilAkunNama').textContent=d.nama||'-';
+el('pmProfilPageAvatar').textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();
+el('pmProfilKredit').textContent=fmt(d.saldo);el('pmProfilPoin').textContent=fmt(d.poin||0);
+var orders=await ambilOrders();el('pmProfilKarya').textContent=fmt(orders.filter(function(o){return o.status==='succeeded'}).length);
+}catch(e){}}
+el('pmSideProfil').onclick=function(){buka('profil')};
+el('pmSideProfil').onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();buka('profil')}};
 async function ambilOrders(){var d=await (await fetch('/api/web/orders')).json();return d.orders||[]}
 function barisOrder(o){return '<p class="pm-baris">'+(o.status==='succeeded'?'✅':o.status==='failed'?'❌':'⏳')+' '+esc(o.model)+' · '+fmt(o.harga)+' kredit · '+esc(o.status)+(o.url?' · <a class="pm-link" href="'+esc(o.url)+'" target="_blank" rel="noopener">hasil</a>':'')+'</p>'}
 async function muatDashboard(){try{var orders=await ambilOrders();

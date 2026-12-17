@@ -1952,7 +1952,7 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
       <a class="auth-tamu" href="#studio-web" data-open-auth="daftar">📝 Daftar gratis</a>
     </div>
     <div class="grup-masuk">
-      <div class="nav-profil"><span class="pm-avatar" id="navAvatar">P</span><span><b id="navProfilNama">Kreator PIN MEDIA</b><small id="navProfilEmail"></small><small id="navSaldo" style="display:block;color:#e6c887;font-weight:800"></small></span></div>
+      <a href="#/profil" data-panel-link style="text-decoration:none;color:inherit"><div class="nav-profil"><span class="pm-avatar" id="navAvatar">P</span><span><b id="navProfilNama">Kreator PIN MEDIA</b><small id="navProfilEmail"></small><small id="navSaldo" style="display:block;color:#e6c887;font-weight:800"></small></span></div></a>
       <h5>WORKSPACE</h5>
       <a href="#/dashboard" data-panel-link>🏠 Dashboard</a>
       <a href="#/studio-kreasi" data-panel-link>🎬 Studio Kreasi</a>
@@ -1969,6 +1969,7 @@ body:not(.pm-masuk) .auth-masuk{display:none!important}
       <a href="#/gudang-prompt" data-panel-link>📚 Gudang Prompt</a>
       <a href="#/galeri-kreator" data-panel-link>🌟 Galeri Kreator</a>
       <h5>AKUN</h5>
+      <a href="#/profil" data-panel-link>👤 Profil Saya</a>
       <a href="#/kreator-afiliasi" data-panel-link>🪙 Kreator &amp; Afiliasi</a>
       <a href="#/top-up-langganan" data-panel-link>⚡ Top up &amp; Langganan</a>
       <a href="#/daftar-harga-model" data-panel-link>🏷 Daftar Harga Model</a>
