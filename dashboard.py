@@ -549,6 +549,264 @@ body.pm-app #studio-web{display:flex}
  .pm-generate-bar{margin:14px 0;padding:15px}
  #pmGen{flex:1 1 100%!important;min-width:0!important;width:100%}
 }
+
+/* ===== Tipografi kecil ringkas ala studio: tidak menyita tempat =====
+   Skala padat untuk dashboard, Studio Kreasi, Studio Karakter, menu,
+   kartu, tombol, dan popup. Teks isi 13px, label 11px, judul halaman
+   ±20px — tetap terbaca, emas senada hitam hangat. Padding kartu dan
+   tombol ikut dirapatkan agar font kecil benar-benar menghemat ruang. */
+.pm-wrap{font-size:13px;line-height:1.45;letter-spacing:.002em}
+.pm-wrap small{font-size:.78rem}
+.pm-top{min-height:48px;padding:7px 12px;gap:9px}
+.pm-logo{width:32px;height:32px;font-size:11px}
+.pm-brand b{font-size:.95rem}.pm-brand small{font-size:.68rem;margin-top:0}
+.pm-page-title{font-size:.88rem}
+.pm-app-burger{width:34px;height:34px;border-radius:10px}
+.pm-app-burger .pm-ic{width:18px;height:18px}
+.pm-credit-pill{padding:6px 10px;font-size:.78rem}
+.pm-top-avatar{width:32px;height:32px;font-size:.8rem}
+.pm-guest-masuk{padding:7px 12px;font-size:.8rem}
+.pm-mode{padding:3px}.pm-mode button{padding:6px 12px;font-size:.82rem}
+.pm-side{flex-basis:232px;padding:12px 10px;gap:1px}
+.pm-side h5{font-size:10px;margin:14px 8px 4px;letter-spacing:.12em}
+.pm-menu{gap:9px;padding:7px 10px;border-radius:11px;font-size:.83rem;line-height:1.3}
+.pm-menu .pm-ic{width:17px;height:17px}
+.pm-badge{font-size:9px;padding:1px 6px}
+.pm-saldo-card{padding:12px!important}
+.pm-saldo-card p{font-size:.72rem!important}
+.pm-saldo-card p:nth-of-type(2){font-size:1.18rem!important}
+.pm-saldo-card .pm-btn,.pm-guest-banner .pm-btn{padding:7px 12px!important;font-size:.8rem!important;margin-top:9px!important}
+.pm-guest-banner{padding:12px;border-radius:14px}
+.pm-guest-banner p{font-size:.8rem;line-height:1.45}
+.pm-profil{padding:10px 6px 4px;font-size:.82rem;line-height:1.35;gap:9px}
+.pm-avatar{width:32px;height:32px;font-size:.78rem}
+#pmProfilEmail{font-size:.7rem!important}
+.pm-main{padding:16px 16px 72px}
+.pm-main h3{font-size:1.22rem;line-height:1.25;margin-bottom:4px}
+.pm-main h4{font-size:.96rem;line-height:1.3}
+.pm-sub{line-height:1.5;margin-bottom:12px;font-size:.86rem}
+.pm-card{padding:14px;border-radius:16px;margin-bottom:10px}
+.pm-grid{gap:8px;margin-bottom:10px}
+.pm-model{padding:10px;border-radius:12px;font-size:.86rem;line-height:1.35}
+.pm-model .pm-ic{width:19px;height:19px}
+.pm-input{padding:9px 11px;border-radius:10px;font-size:.9rem;line-height:1.45}
+textarea.pm-input{min-height:0}
+.pm-btn{padding:9px 16px;border-radius:12px;font-size:.86rem;line-height:1.3}
+.pm-btn2{padding:8px 12px;border-radius:12px;font-size:.84rem;line-height:1.3}
+.pm-row{gap:8px;margin:9px 0}
+.pm-baris{padding:7px 0;line-height:1.45;font-size:.86rem}
+.pm-angka{font-size:1.28rem;line-height:1.2}
+.pm-ikon-brand{width:24px;height:24px;border-radius:7px;margin-right:6px}
+.pm-auth{max-width:400px;padding:20px 18px}
+.pm-auth h3{font-size:1.22rem}
+.pm-google{padding:10px 16px;border-radius:10px;font-size:.9rem}
+.pm-divider{margin:13px 0;font-size:.78rem}
+.pm-tabs{gap:6px;margin:10px 0}
+#pmOtpKode{font-size:1.05rem!important}
+/* Dashboard */
+.pm-dash-hero{padding:16px;border-radius:18px;margin-bottom:10px}
+.pm-dash-kicker{font-size:.62rem;margin-bottom:4px}
+.pm-dash-hero h3{font-size:clamp(1.3rem,3.6vw,1.7rem)!important;line-height:1.18}
+.pm-dash-stats{margin-top:10px}
+.pm-dash-stats .pm-card{padding:12px}
+.pm-dash-stats .pm-angka{font-size:1.22rem;margin-top:3px}
+.pm-section-head{margin:20px 0 9px}
+.pm-section-head h4{font-size:1rem}
+.pm-section-head p{font-size:.78rem;margin-top:2px}
+.pm-quick{gap:8px}
+.pm-quick button{min-height:80px;padding:11px;gap:7px;border-radius:14px}
+.pm-quick .ic{width:32px;height:32px;border-radius:10px}
+.pm-quick .ic .pm-ic{width:18px;height:18px}
+.pm-quick b{font-size:.82rem;line-height:1.3}
+.pm-quick small{font-size:.72rem;line-height:1.35}
+.pm-dash-model{padding:12px!important}
+.pm-dash-model .pm-ikon-brand{width:30px;height:30px;border-radius:9px;margin-bottom:8px}
+.pm-dash-model b{line-height:1.3;min-height:2.6em}
+.pm-model-meta{margin-top:7px}
+.pm-model-jenis{font-size:.62rem;padding:2px 7px}
+.pm-dash-model .pm-btn2{margin-top:9px;padding:7px 10px}
+.pm-promo{padding:16px;border-radius:18px;margin-top:20px}
+.pm-promo h4{font-size:1.08rem;margin-bottom:4px}
+.pm-promo p{font-size:.86rem;line-height:1.5}
+.pm-paket{gap:8px;margin-top:12px}
+.pm-paket button{padding:11px;border-radius:14px}
+.pm-paket small{font-size:.68rem}
+.pm-paket b{font-size:1.08rem;margin:4px 0 2px}
+.pm-paket span{font-size:.76rem;line-height:1.4}
+.pm-dash-bawah{gap:12px;margin-top:20px}
+.pm-dash-karya div{padding:9px 10px}
+.pm-dash-empty{padding:16px 14px;border-radius:16px;font-size:.86rem;line-height:1.5}
+.pm-dash-aktivitas{padding:4px 12px;border-radius:16px}
+/* Studio Kreasi */
+.pm-studio-head{gap:10px;margin-bottom:10px}
+.pm-studio-head h3{font-size:clamp(1.3rem,3.8vw,1.7rem)!important}
+.pm-studio-head p{font-size:.84rem;line-height:1.45;margin-top:3px}
+.pm-studio-saldo{padding:7px 11px;font-size:.8rem}
+.pm-studio-tabs{padding:4px;gap:4px;margin-bottom:10px}
+.pm-studio-tabs button{padding:7px 3px;font-size:.84rem;line-height:1.25}
+.pm-studio-tabs button small{font-size:.62rem}
+.pm-filter-tabs{gap:6px;margin:10px 0}
+.pm-filter-tabs button{padding:7px 13px;font-size:.84rem}
+.pm-model-picker{gap:10px;padding:11px 12px;border-radius:16px}
+.pm-model-picker .pm-ikon-brand{width:34px;height:34px;border-radius:10px}
+.pm-model-picker b{font-size:.94rem;line-height:1.3}
+.pm-model-picker small{font-size:.76rem;line-height:1.4}
+.pm-model-picker .pm-picker-ubah{font-size:.7rem}
+.pm-tier-badge{font-size:.6rem;padding:1px 7px;margin-left:5px}
+.pm-studio-card{padding:14px;border-radius:18px;margin-bottom:10px}
+.pm-studio-card h4{margin-bottom:9px}
+.pm-chip{padding:6px 11px;font-size:.82rem}
+.pm-opsi-grid{gap:9px}
+.pm-opsi label{font-size:.68rem;margin-bottom:5px}
+.pm-upload{padding:12px;border-radius:14px;font-size:.84rem}
+.pm-upload-item{padding:7px 9px;border-radius:11px;font-size:.84rem}
+.pm-upload-item img,.pm-upload-item video{width:36px;height:36px;border-radius:8px}
+.pm-slot{gap:5px;padding:8px;border-radius:14px}
+.pm-slot .pm-ic{width:20px;height:20px}
+.pm-slot b{font-size:.78rem}
+.pm-slot small{font-size:.66rem;line-height:1.3}
+.pm-slot .pm-slot-nama{font-size:.66rem;padding:16px 7px 6px}
+.pm-slot .pm-slot-hapus{width:25px;height:25px}
+.pm-media-slot .pm-slot{min-height:82px}
+.pm-telegram-row{gap:10px;padding:11px 12px;border-radius:14px;margin-top:10px}
+.pm-telegram-row small{font-size:.76rem;line-height:1.4}
+.pm-switch{width:46px;height:27px}
+.pm-switch i::after{width:19px;height:19px}
+.pm-switch input:checked+i::after{transform:translateX(19px)}
+.pm-generate-bar{padding:12px;border-radius:18px;margin:10px 0}
+.pm-estimasi{padding:12px;border-radius:14px}
+.pm-estimasi b,#pmBiaya{font-size:1.22rem!important}
+.pm-status{font-size:.66rem;padding:1px 7px}
+.pm-toolbar{gap:8px;margin:10px 0}
+.pm-order-body{padding:11px}
+.pm-order-body p{font-size:.84rem;line-height:1.45}
+.pm-katalog-card{padding:13px;border-radius:16px}
+.pm-katalog-card p{font-size:.84rem;line-height:1.45}
+.pm-social-body{padding:11px}
+.pm-social-actions{gap:6px;margin-top:9px}
+.pm-code{padding:11px;border-radius:11px;font-size:.76rem;line-height:1.5}
+.pm-invoice{padding:11px;border-radius:13px;font-size:.86rem}
+/* Popup model + kategori karakter */
+.pm-model-sheet{padding:15px 14px calc(14px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
+.pm-model-sheet-head{gap:9px}
+.pm-model-sheet-head h4{font-size:1.02rem}
+.pm-model-sheet-head p{font-size:.8rem;line-height:1.4;margin-top:2px}
+.pm-popup-tutup{width:31px;height:31px;font-size:.95rem}
+.pm-tier-tabs{padding:4px;gap:4px;margin:12px 0 9px}
+.pm-tier-tabs button{padding:8px 6px;font-size:.86rem;line-height:1.25}
+.pm-tier-tabs button small{font-size:.64rem}
+.pm-model-list{gap:7px}
+.pm-model-row{gap:10px;padding:10px 11px;border-radius:14px;font-size:.88rem}
+.pm-model-row .pm-ikon-brand{width:33px;height:33px;border-radius:9px}
+.pm-model-row b{line-height:1.3}
+.pm-model-row small{font-size:.74rem;line-height:1.35}
+.pm-model-row .pm-row-cek{width:21px;height:21px;font-size:.78rem}
+.pm-kar-popup-opsi{gap:6px}
+.pm-kar-popup-opsi button{gap:9px;padding:9px 11px;border-radius:12px;font-size:.86rem}
+.pm-kar-popup-opsi .pm-row-cek{width:20px;height:20px;font-size:.76rem}
+/* Studio Karakter */
+[data-panel="karakter"] .pm-kar-hero{padding:13px 14px;margin-bottom:10px;border-radius:18px}
+[data-panel="karakter"] .pm-kar-hero h3{font-size:clamp(1.18rem,3.6vw,1.45rem)!important}
+.pm-kar-tools{gap:6px;margin-bottom:10px}
+.pm-kar-tools button{padding:7px 11px;font-size:.82rem}
+.pm-kar-kat-grid{gap:7px}
+.pm-kar-kat{padding:8px 32px 8px 10px;border-radius:12px}
+.pm-kar-kat small{font-size:.62rem;margin-bottom:2px}
+.pm-kar-kat b{font-size:.83rem;line-height:1.32}
+.pm-kar-gembok{top:6px;right:6px;width:24px;height:24px}
+.pm-kar-gembok svg{width:13px;height:13px}
+.pm-kar-ringkasan{gap:5px;margin-top:9px}
+.pm-kar-ringkasan span{font-size:.72rem;padding:4px 8px}
+.pm-kar-rasio{gap:5px}
+.pm-kar-rasio button{padding:6px 11px;font-size:.82rem}
+.pm-kar-lipat{border-radius:14px;margin-bottom:9px}
+.pm-kar-lipat>summary{padding:11px 13px;font-size:.88rem;gap:8px}
+.pm-kar-lipat>summary::after{font-size:1.05rem}
+.pm-kar-lipat-isi{padding:0 13px 13px}
+.pm-kar-form{gap:8px}
+.pm-kar-form label{font-size:.68rem}
+.pm-kar-form label .pm-input{margin-top:5px}
+.pm-kar-card{border-radius:16px;font-size:.86rem}
+.pm-kar-card div{padding:9px}
+.pm-kar-card small{font-size:.74rem;line-height:1.4}
+.pm-kar-awal{font-size:2.2rem}
+.pm-kar-detail-head{gap:11px}
+.pm-kar-detail-head img,.pm-kar-detail-awal{width:66px;height:82px;border-radius:12px}
+.pm-kar-detail-awal{font-size:1.5rem}
+.pm-kar-aksi{gap:7px}
+.pm-kar-aksi button{padding:9px;border-radius:13px;font-size:.86rem}
+.pm-kar-aksi small{font-size:.74rem;line-height:1.35}
+.pm-kar-model{gap:7px}
+.pm-kar-model button{flex-basis:146px;padding:9px;border-radius:13px;font-size:.86rem}
+.pm-kar-model small{font-size:.74rem}
+.pm-kar-aset{gap:9px}
+.pm-kar-aset article{border-radius:14px}
+.pm-kar-aset .isi{padding:9px}
+.pm-kar-aset small{font-size:.74rem;line-height:1.4}
+.pm-kar-aset .pm-btn2{padding:6px 8px;font-size:.74rem}
+/* Profil */
+.pm-prof-cover{height:168px;border-radius:18px}
+.pm-prof-cover b{top:24px;font-size:.68rem}
+.pm-prof-cover span{top:44px;font-size:1.32rem}
+.pm-prof-head{margin-top:-46px;padding-inline:12px}
+.pm-prof-avatar{width:92px;height:92px;font-size:2rem;border-width:3px}
+.pm-prof-cam{width:26px;height:26px}
+.pm-prof-head h3{font-size:1.18rem;margin:10px 0 4px}
+.pm-prof-id{padding:4px 10px;font-size:.74rem}
+.pm-prof-bio{margin-top:9px;line-height:1.5;font-size:.86rem}
+.pm-prof-stats{gap:6px;margin:16px 0 10px}
+.pm-prof-stats div{padding:10px 3px;border-radius:13px}
+.pm-prof-stats b{font-size:1rem}
+.pm-prof-stats small{font-size:.56rem}
+.pm-prof-row{gap:10px;padding:12px;border-radius:14px;margin-bottom:9px;font-size:.88rem}
+.pm-prof-row .ic{width:34px;height:34px;border-radius:10px}
+.pm-prof-row .ic .pm-ic{width:18px;height:18px}
+.pm-prof-row small{font-size:.76rem}
+.pm-upgrade{padding:5px 11px;font-size:.74rem}
+.pm-prof-tabs{gap:18px;margin:18px 0 10px}
+.pm-prof-tabs button{padding:8px 2px;font-size:.86rem}
+.pm-prof-filter{gap:6px;margin-bottom:12px}
+.pm-prof-filter button{padding:6px 12px;font-size:.82rem}
+.pm-karya-grid{gap:9px}
+.pm-karya{border-radius:14px;font-size:.86rem}
+.pm-karya div{padding:9px}
+.pm-prof-empty{padding:30px 16px;border-radius:18px}
+.pm-prof-empty .ic{width:46px;height:46px;margin-bottom:11px;border-radius:14px}
+.pm-segera{padding:26px 14px}
+.pm-hasil{padding:14px;border-radius:12px;min-height:72px;font-size:.88rem}
+.pm-bottom button{font-size:.62rem;padding:5px 1px}
+.pm-bottom .pm-ic{width:19px;height:19px}
+#pmPesan{padding:10px 14px!important;border-radius:13px;font-size:.84rem}
+@media(min-width:761px){.pm-model-sheet{border-radius:20px}}
+@media(max-width:760px){
+ .pm-wrap{font-size:12.5px}
+ .pm-main{padding:13px 12px calc(104px + env(safe-area-inset-bottom))}
+ .pm-top{padding:7px 10px}
+ .pm-page-title{font-size:.85rem}
+ .pm-credit-pill{padding:6px 8px;font-size:.74rem}
+ .pm-guest-masuk{padding:6px 10px;font-size:.76rem}
+ .pm-dash-hero{padding:14px;border-radius:16px}
+ .pm-quick button{min-height:72px;padding:9px 6px;gap:6px}
+ .pm-quick b{font-size:.7rem}
+ .pm-paket button{padding:9px 8px}
+ .pm-paket b{font-size:.94rem}
+ .pm-paket span{font-size:.68rem}
+ .pm-studio-saldo{padding:6px 9px;font-size:.76rem}
+ .pm-slot{padding:6px;border-radius:12px}
+ .pm-slot b{font-size:.72rem}
+ .pm-model-sheet{padding:13px 12px calc(12px + env(safe-area-inset-bottom))}
+ .pm-prof-cover{height:150px}
+ .pm-side{width:min(276px,86vw)}
+}
+@media(max-width:430px){
+ .pm-card,.pm-studio-card{padding:12px}
+ .pm-quick b{font-size:.68rem}
+ .pm-prof-stats div{padding:9px 2px}
+ .pm-model-row{gap:8px;padding:9px}
+ .pm-model-row .pm-ikon-brand{width:30px;height:30px}
+ .pm-generate-bar{padding:11px}
+ .pm-kar-tools button{padding:7px 10px;font-size:.78rem}
+}
 </style>
 <div class="pm-top">
 <button type="button" class="pm-app-burger" id="pmAppBurger" aria-label="Buka menu" aria-expanded="false"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
