@@ -565,7 +565,7 @@ def metadata(kunci):
         modes = [
             {"mode": "text", "label": "Teks ke video", "prompt": "required",
              "images": {"min": 0, "max": 0}},
-            {"mode": "start_frame", "label": "Foto jadi frame pembuka",
+            {"mode": "start_frame", "label": "Start Frame — foto frame pembuka",
              "prompt": "required", "images": {"min": 1, "max": 1}},
             {"mode": "ingredients", "label": "Racik 1-3 foto",
              "prompt": "required", "images": {"min": 1, "max": 3}},
@@ -585,7 +585,7 @@ def metadata(kunci):
              "images": {"min": 0, "max": 0}},
             {"mode": "i2v", "label": "Foto ke video", "prompt": "optional",
              "images": {"min": 1, "max": 3}},
-            {"mode": "f2f", "label": "Frame awal-akhir", "prompt": "optional",
+            {"mode": "f2f", "label": "Start Frame → End Frame", "prompt": "optional",
              "images": {"min": 2, "max": 2}},
             {"mode": "r2v", "label": "Referensi multi", "prompt": "optional",
              "images": {"min": 1, "max": 5},
@@ -610,8 +610,15 @@ def _metadata_dari_models(daftar):
         for mode in m.get("modes") or []:
             if not isinstance(mode, dict) or not mode.get("mode"):
                 continue
+            label_mode = str(mode.get("label") or mode["mode"])
+            if str(mode["mode"]) == "f2f":
+                label_mode = "Start Frame \u2192 End Frame"
+            elif str(mode["mode"]) in ("start_frame", "start-frame"):
+                label_mode = "Start Frame \u2014 foto frame pembuka"
+            elif str(mode["mode"]) in ("end_frame", "end-frame"):
+                label_mode = "End Frame \u2014 foto frame penutup"
             bersih = {"mode": str(mode["mode"]),
-                      "label": str(mode.get("label") or mode["mode"]),
+                      "label": label_mode,
                       "prompt": str(mode.get("prompt") or "optional")}
             for field in ("images", "video", "audio"):
                 if isinstance(mode.get(field), dict):

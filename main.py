@@ -2095,14 +2095,14 @@ def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
     # ledger tetap sama dengan saldo (tidak dobel hitung).
     ref = f"gabung-akun:{sumber}->{tujuan}:{kini}:{_uuid.uuid4().hex[:8]}"
     if "trx" in tabel:
-        c.execute("INSERT INTO trx(user,jumlah,ket,ts,ref) VALUES(?,0,?,?,?)",
+        c.execute("INSERT INTO trx(user,jumlah,ket,ts,ref,saldo_setelah) VALUES(?,0,?,?,?,(SELECT kredit FROM users WHERE id=?))",
                   (tujuan, f"Akun {sumber} digabung ke akun ini ({alasan}); "
                            f"{kredit} kredit & {jumlah_order} order dipindah",
-                   kini, ref))
+                   kini, ref, tujuan))
     if "poin_trx" in tabel:
-        c.execute("INSERT INTO poin_trx(user,jumlah,ket,ref,ts) VALUES(?,0,?,?,?)",
+        c.execute("INSERT INTO poin_trx(user,jumlah,ket,ref,ts,saldo_setelah) VALUES(?,0,?,?,?,(SELECT poin FROM users WHERE id=?))",
                   (tujuan, f"Akun {sumber} digabung ke akun ini ({alasan}); "
-                           f"{poin} poin dipindah", ref, kini))
+                           f"{poin} poin dipindah", ref, kini, tujuan))
     return {"source_uid": sumber, "target_uid": tujuan,
             "kredit": kredit, "poin": poin, "orders": jumlah_order}
 def buat_kode_web(uid):
@@ -5861,7 +5861,7 @@ def _mcp_tangani(uid, payload):
         return galat(-32602, "arguments harus object")
     c = _web_db(db())
     if nama == "list_models":
-        kode, data = 200, {"models": katalog.katalog_publik()}
+        kode, data = 200, {"models": _katalog_publik()}
     elif nama == "get_balance":
         kode, data = 200, {"saldo_kredit": saldo(uid),
                            "poin": saldo_poin(uid)}

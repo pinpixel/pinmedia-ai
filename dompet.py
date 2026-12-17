@@ -60,6 +60,7 @@ def migrasi(c):
     c.execute("""CREATE TABLE IF NOT EXISTS poin_trx(
         id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER, jumlah INTEGER,
         ket TEXT, ref TEXT UNIQUE, ts INTEGER)""")
+    _tambah_kolom(c, "poin_trx", "saldo_setelah", "INTEGER")
     c.execute("""CREATE TABLE IF NOT EXISTS orders(
         oid TEXT PRIMARY KEY, uid INTEGER, chat INTEGER, cbkey TEXT,
         harga INTEGER, status TEXT)""")
@@ -67,7 +68,11 @@ def migrasi(c):
                       ("idem", "TEXT"), ("muller_oid", "TEXT"), ("jenis", "TEXT"),
                       ("dibuat", "INTEGER"), ("diperbarui", "INTEGER"),
                       ("kirim_telegram", "INTEGER DEFAULT 0"),
-                      ("telegram_terkirim", "INTEGER DEFAULT 0")):
+                      ("telegram_terkirim", "INTEGER DEFAULT 0"),
+                      ("deadline", "INTEGER"),
+                      ("queue_ahead", "INTEGER"),
+                      ("progress", "INTEGER"),
+                      ("supplier_status", "TEXT")):
         _tambah_kolom(c, "orders", kol, tipe)
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(uid, idem) WHERE idem IS NOT NULL")
     c.execute("""CREATE TABLE IF NOT EXISTS topup(
@@ -86,6 +91,8 @@ def migrasi(c):
     # Order lama (sebelum tahap 2): oid adalah id Muller, belum ada cap waktu.
     c.execute("UPDATE orders SET muller_oid=oid WHERE muller_oid IS NULL AND status='processing'")
     c.execute("UPDATE orders SET dibuat=? WHERE dibuat IS NULL", (int(time.time()),))
+    c.execute("UPDATE orders SET deadline=dibuat+? WHERE deadline IS NULL",
+              (ORDER_TIMEOUT_DETIK,))
 
 
 def _pastikan_user(c, uid):
@@ -93,13 +100,21 @@ def _pastikan_user(c, uid):
 
 
 def _ledger_kredit(c, uid, jumlah, ket, ref):
-    c.execute("INSERT INTO trx(user,jumlah,ket,ts,ref) VALUES(?,?,?,?,?)",
-              (uid, jumlah, ket, int(time.time()), ref))
+    # Dipanggil setelah saldo diubah di transaksi yang sama, jadi
+    # saldo_setelah adalah saldo persis sesudah mutasi ini.
+    row = c.execute("SELECT kredit FROM users WHERE id=?", (uid,)).fetchone()
+    c.execute("INSERT INTO trx(user,jumlah,ket,ts,ref,saldo_setelah) "
+              "VALUES(?,?,?,?,?,?)",
+              (uid, jumlah, ket, int(time.time()), ref,
+               int(row[0] or 0) if row else None))
 
 
 def _ledger_poin(c, uid, jumlah, ket, ref):
-    c.execute("INSERT INTO poin_trx(user,jumlah,ket,ref,ts) VALUES(?,?,?,?,?)",
-              (uid, jumlah, ket, ref, int(time.time())))
+    row = c.execute("SELECT poin FROM users WHERE id=?", (uid,)).fetchone()
+    c.execute("INSERT INTO poin_trx(user,jumlah,ket,ref,ts,saldo_setelah) "
+              "VALUES(?,?,?,?,?,?)",
+              (uid, jumlah, ket, ref, int(time.time()),
+               int(row[0] or 0) if row else None))
 
 
 def saldo_kredit(c, uid):
@@ -110,6 +125,42 @@ def saldo_kredit(c, uid):
 def saldo_poin(c, uid):
     _pastikan_user(c, uid)
     return c.execute("SELECT poin FROM users WHERE id=?", (uid,)).fetchone()[0]
+
+
+def daftar_ledger(c, uid, jenis="kredit", batas=50, before_id=None):
+    """Ledger rinci kredit/poin, terbaru dulu, cursor before_id."""
+    migrasi(c)
+    jenis = str(jenis or "kredit").strip().lower()
+    if jenis not in ("kredit", "poin"):
+        return None
+    try:
+        batas = max(1, min(int(batas or 50), 200))
+    except Exception:
+        batas = 50
+    tabel = "trx" if jenis == "kredit" else "poin_trx"
+    sql = (f"SELECT id,jumlah,ket,ref,ts,saldo_setelah FROM {tabel} "
+           "WHERE user=?")
+    params = [uid]
+    if before_id not in (None, ""):
+        try:
+            params.append(int(before_id))
+        except Exception:
+            return None
+        sql += " AND id<?"
+    sql += " ORDER BY id DESC LIMIT ?"
+    params.append(batas + 1)
+    rows = c.execute(sql, params).fetchall()
+    ada_lagi = len(rows) > batas
+    rows = rows[:batas]
+    return {
+        "jenis": jenis,
+        "saldo": saldo_kredit(c, uid) if jenis == "kredit"
+                 else saldo_poin(c, uid),
+        "ledger": [{"id": r[0], "jumlah": r[1], "keterangan": r[2],
+                    "ref": r[3], "ts": r[4], "saldo_setelah": r[5]}
+                   for r in rows],
+        "next_before_id": rows[-1][0] if ada_lagi and rows else None,
+    }
 
 
 def tambah_kredit(c, uid, jumlah, ket, ref=None):
@@ -304,10 +355,11 @@ def buat_order(c, uid, chat, cbkey, jenis, harga, prompt="", source="bot", idem=
         if cur.rowcount != 1:
             c.execute("ROLLBACK"); return None, "saldo_kurang"
         c.execute("""INSERT INTO orders(oid,uid,chat,cbkey,harga,status,prompt,
-                     source,idem,jenis,dibuat,diperbarui,kirim_telegram)
-                     VALUES(?,?,?,?,?,'dibuat',?,?,?,?,?,?,?)""",
+                     source,idem,jenis,dibuat,diperbarui,kirim_telegram,
+                     deadline,progress)
+                     VALUES(?,?,?,?,?,'dibuat',?,?,?,?,?,?,?,?,0)""",
                   (oid, uid, chat, cbkey, harga, prompt, source, idem, jenis, kini, kini,
-                   1 if kirim_telegram else 0))
+                   1 if kirim_telegram else 0, kini + ORDER_TIMEOUT_DETIK))
         _ledger_kredit(c, uid, -harga, f"generate {cbkey} order {oid}", f"order:{oid}")
         c.execute("COMMIT"); return oid, "baru"
     except Exception:
@@ -321,16 +373,67 @@ def tandai_processing(c, oid, muller_oid):
 
 
 def ambil_order(c, oid):
+    migrasi(c)
     row = c.execute("""SELECT oid,uid,chat,cbkey,harga,status,prompt,source,
                        url,muller_oid,jenis,dibuat,kirim_telegram,
-                       telegram_terkirim FROM orders WHERE oid=?""",
+                       telegram_terkirim,deadline,queue_ahead,progress,
+                       supplier_status,diperbarui
+                       FROM orders WHERE oid=?""",
                     (oid,)).fetchone()
     if not row:
         return None
     kunci = ("oid", "uid", "chat", "cbkey", "harga", "status", "prompt",
              "source", "url", "muller_oid", "jenis", "dibuat",
-             "kirim_telegram", "telegram_terkirim")
+             "kirim_telegram", "telegram_terkirim", "deadline",
+             "queue_ahead", "progress", "supplier_status", "diperbarui")
     return dict(zip(kunci, row))
+
+
+def perbarui_progres_order(c, oid, queue_ahead=None, progress=None,
+                           supplier_status=None, deadline=None):
+    """Simpan queue/progress/deadline dari supplier bila tersedia."""
+    migrasi(c)
+    sets, params = [], []
+    if queue_ahead is not None:
+        try:
+            sets.append("queue_ahead=?")
+            params.append(max(0, int(queue_ahead)))
+        except Exception:
+            pass
+    if progress is not None:
+        try:
+            sets.append("progress=?")
+            params.append(max(0, min(100, int(float(progress)))))
+        except Exception:
+            pass
+    if supplier_status:
+        sets.append("supplier_status=?")
+        params.append(str(supplier_status)[:80])
+    if deadline:
+        try:
+            sets.append("deadline=?")
+            params.append(int(deadline))
+        except Exception:
+            pass
+    if not sets:
+        return False
+    sets.append("diperbarui=?")
+    params.extend([int(time.time()), oid])
+    cur = c.execute(
+        "UPDATE orders SET " + ",".join(sets) + " WHERE oid=?", params)
+    c.commit()
+    return cur.rowcount == 1
+
+
+def antrean_di_depan(c, oid):
+    """Perkiraan lokal: order terbuka yang dibuat sebelum order ini."""
+    migrasi(c)
+    row = c.execute("SELECT rowid FROM orders WHERE oid=?", (oid,)).fetchone()
+    if not row:
+        return None
+    return c.execute(
+        "SELECT COUNT(*) FROM orders WHERE rowid<? "
+        "AND status IN ('dibuat','processing')", (row[0],)).fetchone()[0]
 
 
 def klaim_kirim_telegram(c, oid):
@@ -360,7 +463,8 @@ def selesai_order(c, oid, url):
         if not row:
             c.execute("COMMIT"); return False
         uid, jenis = row
-        c.execute("UPDATE orders SET status='succeeded', url=?, diperbarui=? WHERE oid=?",
+        c.execute("UPDATE orders SET status='succeeded', url=?, diperbarui=?, "
+                  "progress=100, queue_ahead=0 WHERE oid=?",
                   (url, int(time.time()), oid))
         poin = POIN_KREATOR.get(jenis or "", POIN_KREATOR_DEFAULT)
         _pastikan_user(c, uid)
@@ -381,7 +485,8 @@ def refund_order(c, oid, alasan="gagal"):
         if not row:
             c.execute("COMMIT"); return False
         uid, harga, cbkey = row
-        c.execute("UPDATE orders SET status='failed', diperbarui=? WHERE oid=?",
+        c.execute("UPDATE orders SET status='failed', diperbarui=?, "
+                  "queue_ahead=0 WHERE oid=?",
                   (int(time.time()), oid))
         _pastikan_user(c, uid)
         c.execute("UPDATE users SET kredit=kredit+? WHERE id=?", (harga, uid))

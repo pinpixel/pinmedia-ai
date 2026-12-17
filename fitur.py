@@ -7,6 +7,7 @@ disimpan sebagai hash. Salinan media disimpan di folder storage server
 dengan kuota per pengguna dan validasi URL publik anti-SSRF.
 """
 import hashlib
+import hmac
 import json
 import ipaddress
 import os
@@ -63,7 +64,10 @@ def migrasi(c):
         updated INTEGER)""")
     for kol, tipe in (("paket_expires", "INTEGER"),
                       ("storage_quota", "INTEGER"),
-                      ("avatar_path", "TEXT"), ("cover_path", "TEXT")):
+                      ("avatar_path", "TEXT"), ("cover_path", "TEXT"),
+                      ("verified", "INTEGER DEFAULT 0"),
+                      ("verified_at", "INTEGER"),
+                      ("verified_note", "TEXT")):
         _tambah_kolom(c, "web_profiles", kol, tipe)
     c.execute("""CREATE TABLE IF NOT EXISTS web_posts(
         oid TEXT PRIMARY KEY, uid INTEGER NOT NULL, judul TEXT,
@@ -73,7 +77,8 @@ def migrasi(c):
               "ON web_posts(status,publish_at,created)")
     for kol, tipe in (("formula_prompt", "TEXT"), ("formula_guide", "TEXT"),
                       ("formula_harga", "INTEGER DEFAULT 0"),
-                      ("formula_kategori", "TEXT DEFAULT 'reguler'")):
+                      ("formula_kategori", "TEXT DEFAULT 'reguler'"),
+                      ("formula_media", "TEXT")):
         _tambah_kolom(c, "web_posts", kol, tipe)
     c.execute("""CREATE TABLE IF NOT EXISTS web_formula_purchases(
         id INTEGER PRIMARY KEY AUTOINCREMENT, oid TEXT NOT NULL,
@@ -108,6 +113,32 @@ def migrasi(c):
         id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL,
         nama TEXT, key_hash TEXT UNIQUE NOT NULL, prefix TEXT,
         created INTEGER, last_used INTEGER, revoked INTEGER DEFAULT 0)""")
+    _tambah_kolom(c, "web_api_keys", "ip_allowlist", "TEXT")
+    c.execute("""CREATE TABLE IF NOT EXISTS web_webhooks(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL,
+        url TEXT NOT NULL, secret TEXT NOT NULL,
+        events TEXT NOT NULL DEFAULT 'order.succeeded,order.failed',
+        aktif INTEGER DEFAULT 1, created INTEGER, last_status INTEGER,
+        last_error TEXT, last_sent INTEGER)""")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_web_webhooks_uid "
+              "ON web_webhooks(uid,aktif)")
+    c.execute("""CREATE TABLE IF NOT EXISTS web_webhook_deliveries(
+        id TEXT PRIMARY KEY, webhook_id INTEGER NOT NULL,
+        uid INTEGER NOT NULL, event TEXT NOT NULL, oid TEXT,
+        payload TEXT NOT NULL, status TEXT DEFAULT 'pending',
+        attempts INTEGER DEFAULT 0, next_attempt INTEGER,
+        last_status INTEGER, last_error TEXT,
+        created INTEGER, updated INTEGER,
+        UNIQUE(webhook_id,event,oid))""")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_webhook_deliveries_due "
+              "ON web_webhook_deliveries(status,next_attempt)")
+    c.execute("""CREATE TABLE IF NOT EXISTS web_upload_links(
+        token_hash TEXT PRIMARY KEY, uid INTEGER NOT NULL,
+        kind TEXT NOT NULL, status TEXT DEFAULT 'pending',
+        media_id TEXT, filename TEXT, created INTEGER,
+        expires INTEGER, used INTEGER)""")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_upload_links_uid "
+              "ON web_upload_links(uid,created)")
     c.execute("""CREATE TABLE IF NOT EXISTS stored_assets(
         oid TEXT PRIMARY KEY, uid INTEGER NOT NULL, filename TEXT NOT NULL,
         mime TEXT, size_bytes INTEGER, sha256 TEXT, source_url TEXT,
@@ -149,6 +180,97 @@ def _profil_row(c, uid):
     return c.execute(
         "SELECT bio,paket,paket_expires,storage_quota,avatar_path,cover_path "
         "FROM web_profiles WHERE uid=?", (uid,)).fetchone()
+
+
+def kreator_terverifikasi(c, uid):
+    migrasi(c)
+    row = c.execute("SELECT verified FROM web_profiles WHERE uid=?",
+                    (uid,)).fetchone()
+    return bool(row and row[0])
+
+
+def set_verifikasi_kreator(c, uid, terverifikasi, catatan=""):
+    """Badge verifikasi hanya diubah admin (endpoint memeriksa admin)."""
+    migrasi(c)
+    try:
+        uid = int(uid)
+    except Exception:
+        return 400, {"error": "uid kreator tidak valid."}
+    if not c.execute("SELECT 1 FROM users WHERE id=?", (uid,)).fetchone():
+        return 404, {"error": "Pengguna tidak ditemukan."}
+    catatan = " ".join(str(catatan or "").split())[:200]
+    kini = int(time.time())
+    c.execute(
+        "INSERT INTO web_profiles(uid,verified,verified_at,verified_note,updated) "
+        "VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET "
+        "verified=excluded.verified,verified_at=excluded.verified_at,"
+        "verified_note=excluded.verified_note,updated=excluded.updated",
+        (uid, 1 if terverifikasi else 0,
+         kini if terverifikasi else None, catatan, kini))
+    c.commit()
+    return 200, {"ok": True, "uid": uid,
+                 "verified": bool(terverifikasi),
+                 "verified_at": kini if terverifikasi else None}
+
+
+def _formula_media_bersih(c, uid, nilai):
+    """Validasi bahan media formula: maks 5 karya berhasil milik kreator.
+
+    Hanya order_id yang disimpan; URL dirakit saat serialisasi agar
+    bahan berbayar tidak bocor sebelum unlock dan salinan storage
+    sendiri tetap dipakai bila ada.
+    Return (list_oid, error|None)."""
+    if nilai in (None, ""):
+        return [], None
+    if isinstance(nilai, str):
+        try:
+            nilai = json.loads(nilai)
+        except Exception:
+            nilai = [x.strip() for x in nilai.split(",") if x.strip()]
+    if not isinstance(nilai, list) or len(nilai) > 5:
+        return None, "Bahan media formula maksimal 5 karya."
+    hasil = []
+    for item in nilai:
+        oid = str(item.get("order_id") or item.get("oid") or "") \
+            if isinstance(item, dict) else str(item or "")
+        oid = oid.strip()
+        if not oid or oid in hasil:
+            continue
+        if not c.execute(
+                "SELECT 1 FROM orders WHERE oid=? AND uid=? "
+                "AND status='succeeded' AND url IS NOT NULL AND url<>''",
+                (oid, uid)).fetchone():
+            return None, "Bahan media harus karya berhasil milikmu sendiri."
+        hasil.append(oid)
+    return hasil, None
+
+
+def _formula_media_serial(c, nilai, terbuka):
+    try:
+        daftar = json.loads(nilai or "[]")
+    except Exception:
+        daftar = []
+    if not isinstance(daftar, list):
+        daftar = []
+    hasil = []
+    hitung = {}
+    for oid in daftar[:5]:
+        row = c.execute(
+            "SELECT jenis,url,prompt FROM orders WHERE oid=?",
+            (str(oid),)).fetchone()
+        if not row:
+            continue
+        jenis = row[0] or "video"
+        label_jenis = {"gambar": "Foto", "video": "Video",
+                       "musik": "Audio", "audio": "Audio"}.get(jenis, "Media")
+        hitung[label_jenis] = hitung.get(label_jenis, 0) + 1
+        item = {"label": f"{label_jenis} #{hitung[label_jenis]}",
+                "jenis": jenis}
+        if terbuka:
+            item["order_id"] = str(oid)
+            item["url"] = _url_media(c, str(oid), row[1])
+        hasil.append(item)
+    return hasil
 
 
 def paket_aktif(c, uid):
@@ -200,7 +322,7 @@ def _url_media(c, oid, url_asli):
 def _serial_post(c, row, viewer_uid):
     (oid, uid, judul, caption, status, publish_at, created, cbkey, jenis,
      prompt, url, harga, formula_prompt, formula_guide, formula_harga,
-     formula_kategori) = row
+     formula_kategori, formula_media) = row
     formula_harga = int(formula_harga or 0)
     pembelian = None
     if viewer_uid:
@@ -231,6 +353,7 @@ def _serial_post(c, row, viewer_uid):
     prof = _profil_row(c, uid)
     return {
         "order_id": oid, "uid": uid, "kreator": _nama_kreator(c, uid),
+        "kreator_verified": kreator_terverifikasi(c, uid),
         "avatar_url": ("/media/avatar/" + str(uid)) if prof and prof[4] else None,
         "judul": judul or "Karya PIN MEDIA", "caption": caption or "",
         "status": status, "publish_at": publish_at, "dibuat": created,
@@ -238,6 +361,11 @@ def _serial_post(c, row, viewer_uid):
         # Prompt/formula berbayar tidak pernah dikirim sebelum unlock.
         "prompt": (formula_prompt or prompt or "") if terbuka else "",
         "formula_guide": (formula_guide or "") if terbuka else "",
+        # Bahan media: label/jenis boleh terlihat sebagai pratinjau
+        # jumlah bahan, URL/order_id hanya setelah terbuka/dibeli.
+        "formula_media": _formula_media_serial(c, formula_media, terbuka),
+        "formula_media_count": len(
+            _formula_media_serial(c, formula_media, False)),
         "formula_harga": formula_harga,
         "formula_kategori": formula_kategori or "reguler",
         "gratis": formula_harga <= 0, "terkunci": not terbuka,
@@ -257,13 +385,14 @@ def _serial_post(c, row, viewer_uid):
 _POST_SELECT = (
     "SELECT p.oid,p.uid,p.judul,p.caption,p.status,p.publish_at,p.created,"
     "o.cbkey,o.jenis,o.prompt,o.url,o.harga,p.formula_prompt,"
-    "p.formula_guide,p.formula_harga,p.formula_kategori FROM web_posts p "
+    "p.formula_guide,p.formula_harga,p.formula_kategori,p.formula_media "
+    "FROM web_posts p "
     "JOIN orders o ON o.oid=p.oid ")
 
 
 def posting_karya(c, uid, oid, judul="", caption="", publish_at=None,
                   formula_prompt=None, formula_guide="", formula_harga=0,
-                  formula_kategori="reguler"):
+                  formula_kategori="reguler", formula_media=None):
     migrasi(c)
     oid = str(oid or "")
     ada = c.execute(
@@ -291,17 +420,23 @@ def posting_karya(c, uid, oid, judul="", caption="", publish_at=None,
         formula_kategori = "lainnya"
     if formula_harga and not formula_prompt:
         return 400, {"error": "Prompt formula berbayar wajib diisi."}
+    bahan, bahan_error = _formula_media_bersih(c, uid, formula_media)
+    if bahan_error:
+        return 400, {"error": bahan_error}
+    formula_media_json = json.dumps(bahan)
     # Harga/formula tidak boleh diubah setelah ada pembeli agar pembeli
     # tidak kehilangan akses atau kreator mengubah isi yang sudah dibeli.
     lama = c.execute(
-        "SELECT formula_harga,formula_prompt,formula_guide FROM web_posts "
-        "WHERE oid=? AND uid=?", (oid, uid)).fetchone()
+        "SELECT formula_harga,formula_prompt,formula_guide,formula_media "
+        "FROM web_posts WHERE oid=? AND uid=?", (oid, uid)).fetchone()
     if lama and c.execute(
             "SELECT 1 FROM web_formula_purchases WHERE oid=? AND status='paid'",
             (oid,)).fetchone():
+        bahan_lama, _ = _formula_media_bersih(c, uid, lama[3])
         if (int(lama[0] or 0) != formula_harga
                 or (lama[1] or "") != formula_prompt
-                or (lama[2] or "") != formula_guide):
+                or (lama[2] or "") != formula_guide
+                or (bahan_lama or []) != bahan):
             return 409, {"error": "Formula yang sudah dibeli tidak bisa "
                                   "diubah harga/isinnya. Hubungi admin bila perlu refund."}
     kini = int(time.time())
@@ -314,17 +449,19 @@ def posting_karya(c, uid, oid, judul="", caption="", publish_at=None,
     status = "scheduled" if publish_at else "published"
     c.execute(
         "INSERT INTO web_posts(oid,uid,judul,caption,status,publish_at,created,updated,"
-        "formula_prompt,formula_guide,formula_harga,formula_kategori) "
-        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(oid) DO UPDATE SET "
+        "formula_prompt,formula_guide,formula_harga,formula_kategori,formula_media) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(oid) DO UPDATE SET "
         "judul=excluded.judul,caption=excluded.caption,status=excluded.status,"
         "publish_at=excluded.publish_at,updated=excluded.updated,"
         "formula_prompt=excluded.formula_prompt,"
         "formula_guide=excluded.formula_guide,"
         "formula_harga=excluded.formula_harga,"
-        "formula_kategori=excluded.formula_kategori "
+        "formula_kategori=excluded.formula_kategori,"
+        "formula_media=excluded.formula_media "
         "WHERE web_posts.uid=excluded.uid",
         (oid, uid, judul, caption, status, publish_at, kini, kini,
-         formula_prompt, formula_guide, formula_harga, formula_kategori))
+         formula_prompt, formula_guide, formula_harga, formula_kategori,
+         formula_media_json))
     c.commit()
     row = c.execute(_POST_SELECT + "WHERE p.oid=?", (oid,)).fetchone()
     return 200, {"ok": True, "post": _serial_post(c, row, uid)}
@@ -463,14 +600,14 @@ def beli_formula(c, uid, oid, idem=None):
             pid = cur.lastrowid; siklus = 1
         c.execute("UPDATE users SET poin=COALESCE(poin,0)+? WHERE id=?",
                   (royalti, seller))
-        c.execute("INSERT INTO trx(user,jumlah,ket,ts,ref) VALUES(?,?,?,?,?)",
+        c.execute("INSERT INTO trx(user,jumlah,ket,ts,ref,saldo_setelah) VALUES(?,?,?,?,?,(SELECT kredit FROM users WHERE id=?))",
                   (uid, -harga, f"Beli formula Galeri Kreator {oid}",
-                   kini, f"formula-beli:{pid}:{siklus}"))
-        c.execute("INSERT INTO poin_trx(user,jumlah,ket,ref,ts) "
-                  "VALUES(?,?,?,?,?)",
+                   kini, f"formula-beli:{pid}:{siklus}", uid))
+        c.execute("INSERT INTO poin_trx(user,jumlah,ket,ref,ts,saldo_setelah) "
+                  "VALUES(?,?,?,?,?,(SELECT poin FROM users WHERE id=?))",
                   (seller, royalti,
                    f"Royalti formula Galeri Kreator {oid} ({ROYALTI_KREATOR_PERSEN}%)",
-                   f"formula-royalti:{pid}:{siklus}", kini))
+                   f"formula-royalti:{pid}:{siklus}", kini, seller))
         c.execute("INSERT OR IGNORE INTO web_saved_assets(uid,oid,created) "
                   "VALUES(?,?,?)", (uid, oid, kini))
         saldo = c.execute("SELECT COALESCE(kredit,0) FROM users WHERE id=?",
@@ -555,14 +692,14 @@ def refund_pembelian(c, pembelian_id, alasan=""):
                   (harga, buyer))
         c.execute("UPDATE users SET poin=COALESCE(poin,0)-? WHERE id=?",
                   (royalti, seller))
-        c.execute("INSERT INTO trx(user,jumlah,ket,ts,ref) VALUES(?,?,?,?,?)",
+        c.execute("INSERT INTO trx(user,jumlah,ket,ts,ref,saldo_setelah) VALUES(?,?,?,?,?,(SELECT kredit FROM users WHERE id=?))",
                   (buyer, harga, f"Refund formula Galeri Kreator {oid}: {alasan}",
-                   kini, f"formula-refund:{pembelian_id}:{siklus}"))
-        c.execute("INSERT INTO poin_trx(user,jumlah,ket,ref,ts) "
-                  "VALUES(?,?,?,?,?)",
+                   kini, f"formula-refund:{pembelian_id}:{siklus}", buyer))
+        c.execute("INSERT INTO poin_trx(user,jumlah,ket,ref,ts,saldo_setelah) "
+                  "VALUES(?,?,?,?,?,(SELECT poin FROM users WHERE id=?))",
                   (seller, -royalti,
                    f"Royalti formula ditarik (refund) {oid}: {alasan}",
-                   f"formula-royalti-refund:{pembelian_id}:{siklus}", kini))
+                   f"formula-royalti-refund:{pembelian_id}:{siklus}", kini, seller))
         c.execute("COMMIT")
         return 200, {"ok": True, "pembelian_id": pembelian_id,
                      "harga": harga, "royalti": royalti}
@@ -579,6 +716,7 @@ def profil_kreator(c, viewer_uid, uid):
     stats = statistik_profil(c, uid)
     return {
         "uid": uid, "nama": _nama_kreator(c, uid),
+        "verified": kreator_terverifikasi(c, uid),
         "bio": prof[0] if prof else "",
         "paket": paket_aktif(c, uid)["nama"],
         "avatar_url": ("/media/avatar/" + str(uid)) if prof and prof[4] else None,
@@ -653,6 +791,7 @@ def daftar_komentar(c, oid):
         "SELECT id,uid,body,created FROM web_comments WHERE oid=? "
         "AND status='published' ORDER BY created ASC LIMIT 200", (oid,)).fetchall()
     return [{"id": r[0], "uid": r[1], "kreator": _nama_kreator(c, r[1]),
+             "kreator_verified": kreator_terverifikasi(c, r[1]),
              "body": r[2], "dibuat": r[3]} for r in rows]
 
 
@@ -750,16 +889,61 @@ def _hash_api_key(kunci):
     return hashlib.sha256(("pinmedia-developer-api-v1:" + kunci).encode()).hexdigest()
 
 
+def _ip_allowlist_bersih(nilai):
+    """Normalisasi allowlist IP/CIDR. Return (list, error|None)."""
+    if nilai in (None, ""):
+        return [], None
+    if isinstance(nilai, str):
+        nilai = [x.strip() for x in re.split(r"[,\s]+", nilai) if x.strip()]
+    if not isinstance(nilai, list) or len(nilai) > 20:
+        return None, "IP allowlist maksimal 20 IP/CIDR."
+    hasil = []
+    for item in nilai:
+        teks = str(item or "").strip()
+        try:
+            jaringan = ipaddress.ip_network(teks, strict=False)
+        except Exception:
+            return None, f"IP/CIDR tidak valid: {teks[:64]}"
+        normal = str(jaringan)
+        if normal not in hasil:
+            hasil.append(normal)
+    return hasil, None
+
+
+def _ip_diizinkan(allowlist, ip):
+    if not allowlist:
+        return True
+    try:
+        alamat = ipaddress.ip_address(str(ip or ""))
+    except Exception:
+        return False
+    for teks in allowlist:
+        try:
+            if alamat in ipaddress.ip_network(teks, strict=False):
+                return True
+        except Exception:
+            continue
+    return False
+
+
 def daftar_api_key(c, uid):
     migrasi(c)
-    return [{"id": r[0], "nama": r[1], "prefix": r[2], "dibuat": r[3],
-             "terakhir_dipakai": r[4], "dicabut": bool(r[5])}
-            for r in c.execute(
-                "SELECT id,nama,prefix,created,last_used,revoked "
-                "FROM web_api_keys WHERE uid=? ORDER BY id DESC", (uid,))]
+    hasil = []
+    for r in c.execute(
+            "SELECT id,nama,prefix,created,last_used,revoked,ip_allowlist "
+            "FROM web_api_keys WHERE uid=? ORDER BY id DESC", (uid,)):
+        try:
+            allowlist = json.loads(r[6] or "[]")
+        except Exception:
+            allowlist = []
+        hasil.append({"id": r[0], "nama": r[1], "prefix": r[2],
+                      "dibuat": r[3], "terakhir_dipakai": r[4],
+                      "dicabut": bool(r[5]),
+                      "ip_allowlist": allowlist if isinstance(allowlist, list) else []})
+    return hasil
 
 
-def buat_api_key(c, uid, nama=""):
+def buat_api_key(c, uid, nama="", ip_allowlist=None):
     migrasi(c)
     aktif = c.execute(
         "SELECT COUNT(*) FROM web_api_keys WHERE uid=? AND revoked=0",
@@ -767,13 +951,18 @@ def buat_api_key(c, uid, nama=""):
     if aktif >= 5:
         return 409, {"error": "Maksimal 5 API key aktif. Cabut yang tidak dipakai."}
     nama = " ".join(str(nama or "Production").split())[:80] or "Production"
+    allowlist, allowlist_error = _ip_allowlist_bersih(ip_allowlist)
+    if allowlist_error:
+        return 400, {"error": allowlist_error}
     kunci = "pm_live_" + secrets.token_urlsafe(32)
     cur = c.execute(
-        "INSERT INTO web_api_keys(uid,nama,key_hash,prefix,created,revoked) "
-        "VALUES(?,?,?,?,?,0)",
-        (uid, nama, _hash_api_key(kunci), kunci[:16] + "…", int(time.time())))
+        "INSERT INTO web_api_keys(uid,nama,key_hash,prefix,created,revoked,"
+        "ip_allowlist) VALUES(?,?,?,?,?,0,?)",
+        (uid, nama, _hash_api_key(kunci), kunci[:16] + "…",
+         int(time.time()), json.dumps(allowlist)))
     c.commit()
     return 201, {"ok": True, "id": cur.lastrowid, "nama": nama,
+                 "ip_allowlist": allowlist,
                  "api_key": kunci,
                  "peringatan": "Simpan sekarang. Kunci penuh tidak ditampilkan lagi."}
 
@@ -789,14 +978,21 @@ def cabut_api_key(c, uid, key_id):
     return 200, {"ok": True, "id": key_id, "dicabut": True}
 
 
-def uid_dari_api_key(c, kunci):
+def uid_dari_api_key(c, kunci, ip=None):
     if not kunci or not str(kunci).startswith("pm_live_"):
         return None
     migrasi(c)
     row = c.execute(
-        "SELECT id,uid FROM web_api_keys WHERE key_hash=? AND revoked=0",
+        "SELECT id,uid,ip_allowlist FROM web_api_keys "
+        "WHERE key_hash=? AND revoked=0",
         (_hash_api_key(str(kunci)),)).fetchone()
     if not row:
+        return None
+    try:
+        allowlist = json.loads(row[2] or "[]")
+    except Exception:
+        allowlist = []
+    if not _ip_diizinkan(allowlist if isinstance(allowlist, list) else [], ip):
         return None
     c.execute("UPDATE web_api_keys SET last_used=? WHERE id=?",
               (int(time.time()), row[0]))
@@ -1838,3 +2034,334 @@ def set_foto_karakter(c, uid, character_id, reference_oid, reference_media_id=No
         (reference_oid, reference_media_id, int(time.time()), row[0], uid))
     c.commit()
     return 200, {"ok": True, "karakter": ambil_karakter(c, uid, row[0])}
+
+
+# ---------- Developer webhook ----------
+WEBHOOK_EVENTS = ("order.succeeded", "order.failed")
+WEBHOOK_RETRY_DETIK = (10, 60, 300, 1800, 7200, 21600, 43200)
+
+
+def _webhook_events_bersih(nilai):
+    if nilai in (None, ""):
+        return list(WEBHOOK_EVENTS), None
+    if isinstance(nilai, str):
+        nilai = [x.strip() for x in nilai.split(",") if x.strip()]
+    if not isinstance(nilai, list) or not nilai:
+        return None, "events webhook tidak valid."
+    hasil = []
+    for event in nilai:
+        event = str(event or "").strip()
+        if event not in WEBHOOK_EVENTS:
+            return None, f"Event webhook tidak didukung: {event[:64]}"
+        if event not in hasil:
+            hasil.append(event)
+    return hasil, None
+
+
+def daftar_webhook(c, uid):
+    migrasi(c)
+    hasil = []
+    for r in c.execute(
+            "SELECT id,url,events,aktif,created,last_status,last_error,"
+            "last_sent FROM web_webhooks WHERE uid=? ORDER BY id DESC",
+            (uid,)):
+        try:
+            events = json.loads(r[2] or "[]")
+        except Exception:
+            events = []
+        hasil.append({
+            "id": r[0], "url": r[1],
+            "events": events if isinstance(events, list) else [],
+            "aktif": bool(r[3]), "dibuat": r[4],
+            "status_terakhir": r[5], "error_terakhir": r[6],
+            "terakhir_dikirim": r[7]})
+    return hasil
+
+
+def buat_webhook(c, uid, url, events=None):
+    """Buat webhook HTTPS publik. Secret hanya tampil sekali."""
+    migrasi(c)
+    try:
+        url = _validasi_url_publik(url)
+    except ValueError as e:
+        return 400, {"error": str(e)}
+    events, error = _webhook_events_bersih(events)
+    if error:
+        return 400, {"error": error}
+    aktif = c.execute(
+        "SELECT COUNT(*) FROM web_webhooks WHERE uid=? AND aktif=1",
+        (uid,)).fetchone()[0]
+    if aktif >= 5:
+        return 409, {"error": "Maksimal 5 webhook aktif."}
+    secret = "whsec_" + secrets.token_urlsafe(32)
+    cur = c.execute(
+        "INSERT INTO web_webhooks(uid,url,secret,events,aktif,created) "
+        "VALUES(?,?,?,?,1,?)",
+        (uid, url, secret, json.dumps(events), int(time.time())))
+    c.commit()
+    return 201, {"ok": True, "id": cur.lastrowid, "url": url,
+                 "events": events, "secret": secret,
+                 "peringatan": "Simpan secret sekarang; tidak ditampilkan lagi. "
+                               "Verifikasi header X-Pinmedia-Signature."}
+
+
+def cabut_webhook(c, uid, webhook_id):
+    migrasi(c)
+    cur = c.execute(
+        "UPDATE web_webhooks SET aktif=0 WHERE id=? AND uid=? AND aktif=1",
+        (webhook_id, uid))
+    c.commit()
+    if not cur.rowcount:
+        return 404, {"error": "Webhook aktif tidak ditemukan."}
+    return 200, {"ok": True, "id": webhook_id, "aktif": False}
+
+
+def antre_webhook_order(c, uid, hasil):
+    """Antrekan delivery terminal tepat sekali per webhook/event/order."""
+    migrasi(c)
+    status = str((hasil or {}).get("status") or "")
+    event = {"succeeded": "order.succeeded",
+             "failed": "order.failed"}.get(status)
+    oid = str((hasil or {}).get("order_id") or "")
+    if not event or not oid:
+        return []
+    kini = int(time.time())
+    delivery_ids = []
+    for webhook_id, events_json in c.execute(
+            "SELECT id,events FROM web_webhooks WHERE uid=? AND aktif=1",
+            (uid,)).fetchall():
+        try:
+            events = json.loads(events_json or "[]")
+        except Exception:
+            events = []
+        if event not in events:
+            continue
+        delivery_id = "whd_" + uuid.uuid4().hex
+        payload = {
+            "id": delivery_id, "event": event, "created": kini,
+            "data": {
+                "order_id": oid, "status": status,
+                "model_key": hasil.get("model_key"),
+                "jenis": hasil.get("jenis"),
+                "harga": hasil.get("harga"),
+                "url": hasil.get("url") if status == "succeeded" else None,
+            }}
+        cur = c.execute(
+            "INSERT OR IGNORE INTO web_webhook_deliveries"
+            "(id,webhook_id,uid,event,oid,payload,status,attempts,"
+            "next_attempt,created,updated) "
+            "VALUES(?,?,?,?,?,?,'pending',0,?,?,?)",
+            (delivery_id, webhook_id, uid, event, oid,
+             json.dumps(payload), kini, kini, kini))
+        if cur.rowcount:
+            delivery_ids.append(delivery_id)
+    c.commit()
+    return delivery_ids
+
+
+def antre_webhook_test(c, uid, webhook_id):
+    migrasi(c)
+    row = c.execute(
+        "SELECT id FROM web_webhooks WHERE id=? AND uid=? AND aktif=1",
+        (webhook_id, uid)).fetchone()
+    if not row:
+        return 404, {"error": "Webhook aktif tidak ditemukan."}
+    kini = int(time.time())
+    delivery_id = "whd_" + uuid.uuid4().hex
+    payload = {"id": delivery_id, "event": "webhook.test",
+               "created": kini, "data": {"ok": True}}
+    c.execute(
+        "INSERT INTO web_webhook_deliveries"
+        "(id,webhook_id,uid,event,oid,payload,status,attempts,"
+        "next_attempt,created,updated) "
+        "VALUES(?,?,?,'webhook.test',?,?,'pending',0,?,?,?)",
+        (delivery_id, webhook_id, uid, "test-" + delivery_id,
+         json.dumps(payload), kini, kini, kini))
+    c.commit()
+    return 202, {"ok": True, "delivery_id": delivery_id}
+
+
+class _RedirectTolak(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(
+            newurl, code, "redirect webhook tidak diikuti", headers, fp)
+
+
+def kirim_webhook_delivery(c, delivery_id, opener=None):
+    """Kirim satu delivery yang jatuh tempo; retry terjadwal di DB."""
+    migrasi(c)
+    kini = int(time.time())
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        row = c.execute(
+            "SELECT d.webhook_id,d.event,d.payload,d.attempts,w.url,w.secret "
+            "FROM web_webhook_deliveries d "
+            "JOIN web_webhooks w ON w.id=d.webhook_id "
+            "WHERE d.id=? AND d.status='pending' AND d.next_attempt<=? "
+            "AND w.aktif=1", (delivery_id, kini)).fetchone()
+        if not row:
+            c.execute("COMMIT")
+            return False
+        webhook_id, event, payload, attempts, url, secret = row
+        attempts = int(attempts or 0) + 1
+        c.execute(
+            "UPDATE web_webhook_deliveries SET status='sending',"
+            "attempts=?,updated=? WHERE id=?",
+            (attempts, kini, delivery_id))
+        c.execute("COMMIT")
+    except Exception:
+        try:
+            c.execute("ROLLBACK")
+        except Exception:
+            pass
+        raise
+    body = str(payload or "{}").encode()
+    timestamp = str(int(time.time()))
+    tanda = hmac.new(
+        str(secret).encode(), timestamp.encode() + b"." + body,
+        hashlib.sha256).hexdigest()
+    req = urllib.request.Request(
+        url, data=body, method="POST", headers={
+            "Content-Type": "application/json",
+            "User-Agent": "PIN-MEDIA-Webhook/1.0",
+            "X-Pinmedia-Event": event,
+            "X-Pinmedia-Delivery": delivery_id,
+            "X-Pinmedia-Timestamp": timestamp,
+            "X-Pinmedia-Signature": "sha256=" + tanda,
+        })
+    status_http, error = None, ""
+    try:
+        _validasi_url_publik(url)
+        pembuka = opener or urllib.request.build_opener(_RedirectTolak())
+        with pembuka.open(req, timeout=10) as resp:
+            status_http = int(resp.status)
+            resp.read(4096)
+        if not 200 <= status_http < 300:
+            error = f"HTTP {status_http}"
+    except urllib.error.HTTPError as e:
+        status_http, error = int(e.code), f"HTTP {e.code}"
+    except Exception as e:
+        error = type(e).__name__ + ": " + str(e)[:200]
+    kini = int(time.time())
+    if status_http and 200 <= status_http < 300 and not error:
+        c.execute(
+            "UPDATE web_webhook_deliveries SET status='delivered',"
+            "last_status=?,last_error=NULL,updated=? WHERE id=?",
+            (status_http, kini, delivery_id))
+    elif attempts > len(WEBHOOK_RETRY_DETIK):
+        c.execute(
+            "UPDATE web_webhook_deliveries SET status='failed',"
+            "last_status=?,last_error=?,updated=? WHERE id=?",
+            (status_http, error[:300], kini, delivery_id))
+    else:
+        jeda = WEBHOOK_RETRY_DETIK[attempts - 1]
+        c.execute(
+            "UPDATE web_webhook_deliveries SET status='pending',"
+            "next_attempt=?,last_status=?,last_error=?,updated=? WHERE id=?",
+            (kini + jeda, status_http, error[:300], kini, delivery_id))
+    c.execute(
+        "UPDATE web_webhooks SET last_status=?,last_error=?,last_sent=? "
+        "WHERE id=?",
+        (status_http, error[:300] or None, kini, webhook_id))
+    c.commit()
+    return True
+
+
+def webhook_delivery_jatuh_tempo(c, batas=20):
+    migrasi(c)
+    # Delivery yang macet di sending >5 menit (proses mati) diantre ulang.
+    kini = int(time.time())
+    c.execute(
+        "UPDATE web_webhook_deliveries SET status='pending',next_attempt=? "
+        "WHERE status='sending' AND updated<?", (kini, kini - 300))
+    c.commit()
+    return [r[0] for r in c.execute(
+        "SELECT id FROM web_webhook_deliveries WHERE status='pending' "
+        "AND next_attempt<=? ORDER BY next_attempt LIMIT ?",
+        (kini, max(1, min(int(batas or 20), 100))))]
+
+
+# ---------- Upload link sekali pakai ----------
+UPLOAD_LINK_KIND = ("image", "video", "audio")
+
+
+def _hash_upload_token(token):
+    return hashlib.sha256(
+        ("pinmedia-upload-link-v1:" + str(token)).encode()).hexdigest()
+
+
+def buat_upload_link(c, uid, kind="image", expires_minutes=15):
+    migrasi(c)
+    kind = str(kind or "image").strip().lower()
+    if kind not in UPLOAD_LINK_KIND:
+        return 400, {"error": "kind upload harus image, video, atau audio."}
+    try:
+        menit = int(expires_minutes or 15)
+    except Exception:
+        return 400, {"error": "expires_minutes tidak valid."}
+    if not 5 <= menit <= 60:
+        return 400, {"error": "Upload link berlaku 5-60 menit."}
+    aktif = c.execute(
+        "SELECT COUNT(*) FROM web_upload_links WHERE uid=? "
+        "AND status='pending' AND expires>?", (uid, int(time.time()))
+        ).fetchone()[0]
+    if aktif >= 10:
+        return 409, {"error": "Maksimal 10 upload link aktif."}
+    token = secrets.token_urlsafe(32)
+    kini = int(time.time())
+    c.execute(
+        "INSERT INTO web_upload_links(token_hash,uid,kind,status,created,"
+        "expires) VALUES(?,?,?,'pending',?,?)",
+        (_hash_upload_token(token), uid, kind, kini, kini + menit * 60))
+    c.commit()
+    return 201, {"ok": True, "kind": kind,
+                 "url": "https://pinmedia.biz.id/upload/" + token,
+                 "upload_url": "https://pinmedia.biz.id/api/v1/upload/" + token,
+                 "expires": kini + menit * 60,
+                 "peringatan": "Link sekali pakai; jangan bagikan ke publik."}
+
+
+def info_upload_link(c, token):
+    migrasi(c)
+    row = c.execute(
+        "SELECT uid,kind,status,expires,media_id FROM web_upload_links "
+        "WHERE token_hash=?", (_hash_upload_token(token),)).fetchone()
+    if not row:
+        return None
+    return {"uid": row[0], "kind": row[1], "status": row[2],
+            "expires": row[3], "media_id": row[4],
+            "kedaluwarsa": int(row[3] or 0) <= int(time.time())}
+
+
+def klaim_upload_link(c, token):
+    """Klaim atomik sebelum upload supplier; return info atau None."""
+    migrasi(c)
+    kini = int(time.time())
+    cur = c.execute(
+        "UPDATE web_upload_links SET status='processing' "
+        "WHERE token_hash=? AND status='pending' AND expires>?",
+        (_hash_upload_token(token), kini))
+    c.commit()
+    if cur.rowcount != 1:
+        return None
+    return info_upload_link(c, token)
+
+
+def selesai_upload_link(c, token, media_id, filename=""):
+    migrasi(c)
+    cur = c.execute(
+        "UPDATE web_upload_links SET status='used',media_id=?,filename=?,"
+        "used=? WHERE token_hash=? AND status='processing'",
+        (str(media_id)[:200], str(filename or "")[:120],
+         int(time.time()), _hash_upload_token(token)))
+    c.commit()
+    return cur.rowcount == 1
+
+
+def lepas_upload_link(c, token):
+    migrasi(c)
+    c.execute(
+        "UPDATE web_upload_links SET status='pending' "
+        "WHERE token_hash=? AND status='processing' AND expires>?",
+        (_hash_upload_token(token), int(time.time())))
+    c.commit()

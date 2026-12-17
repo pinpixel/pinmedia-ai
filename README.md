@@ -598,3 +598,55 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
 - Deploy file: `dashboard.py`, `main.py`, `README.md`. Gabung satu
   restart antrean lain. Jangan timpa `.env`/`bot.db`/`storage/`.
   Belum deploy, jelaskan dulu.
+
+## Gap Muller tanpa campur tangan pemilik (belum deploy)
+- **Bahan media asli formula**: Posting Karya memilih maks 5 karya
+  berhasil milik sendiri sebagai bahan template. Formula gratis/
+  sudah unlock menampilkan pratinjau Foto/Video/Audio #n; formula
+  berbayar terkunci hanya menampilkan jumlah bahan (URL/order_id
+  tidak dikirim server). Formula terjual tidak bisa mengubah bahan.
+- **Badge verifikasi kreator**: hanya Admin yang memberi/mencabut
+  (Admin > Pengguna > Beri badge); tampil di Galeri, profil kreator,
+  dan komentar. Gabung akun mempertahankan badge.
+- **Potong media**: Studio + Remake punya "mulai dari detik" untuk
+  video/audio referensi; API/MCP menerima `video_start`/`audio_start`
+  0–3600 detik dan meneruskannya ke supplier.
+- **Start/End Frame**: mode f2f berlabel Start Frame → End Frame,
+  slot 1 Start Frame dan slot 2 End Frame; start_frame/end_frame
+  berlabel eksplisit di mode dan slot.
+- **Queue/deadline/progress**: order menyimpan deadline (batas
+  timeout), queue_ahead, progress, supplier_status dari supplier
+  bila tersedia; tanpa data supplier antrean diperkirakan lokal dari
+  order terbuka sebelumnya. Status web/API/MCP + polling Studio
+  menampilkannya.
+- **Ledger rinci**: `GET /api/web/ledger` dan `GET /api/v1/ledger`
+  (`jenis=kredit|poin`, `limit`, cursor `before_id`) berisi jumlah,
+  keterangan, ref, waktu, saldo_setelah. Panel Developer API
+  menampilkan ledger akun.
+- **Webhook**: `POST /api/v1/webhooks` (atau panel Developer API),
+  event order.succeeded/order.failed, secret tampil sekali, header
+  X-Pinmedia-Signature `sha256=HMAC(secret, timestamp + "." + body)`,
+  retry terjadwal sampai ±19 jam, delivery tepat sekali per
+  webhook/event/order, tombol Tes + Cabut. URL wajib HTTPS publik,
+  redirect tidak diikuti.
+- **IP allowlist API key**: opsional saat membuat key, maks 20
+  IP/CIDR IPv4/IPv6; key ber-allowlist menolak IP di luar daftar
+  (REST + MCP). Catatan: IP klien dari Cloudflare; akses langsung
+  origin tetap risiko lama.
+- **Upload link sekali pakai**: `POST /api/v1/upload-links`
+  {kind image/video/audio, expires_minutes 5–60} memberi halaman
+  `/upload/<token>` + `PUT /api/v1/upload/<token>` file mentah.
+  Token di-hash, klaim atomik, sniff isi harus cocok jenis, batas
+  foto 20 MB/video 100 MB/audio 50 MB, hasil media_id tercatat
+  milik pembuat link. Gagal supplier = link bisa dicoba lagi
+  sebelum kedaluwarsa.
+- **MCP dasar**: `POST /mcp` JSON-RPC 2.0 Bearer API key yang sama
+  (initialize, ping, tools/list, tools/call). Tool: list_models,
+  get_balance, generate, get_order_status, get_ledger,
+  create_upload_link. Bukan transport SSE/sampling penuh.
+- Tidak termasuk batch ini: aktivasi QRIS, Kalodata, Suno,
+  auto-post eksternal.
+- Deploy file: `main.py`, `dashboard.py`, `fitur.py`, `dompet.py`,
+  `katalog.py`, `README.md`. Gabung satu restart antrean Studio/
+  font. Jangan timpa `.env`/`bot.db`/`storage/`. Belum deploy,
+  jelaskan dulu ke rendi.
