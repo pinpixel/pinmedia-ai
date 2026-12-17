@@ -2056,6 +2056,9 @@ KARAKTER_MODEL_KEYS = [k for k in (
     "g_nb3v17", "g_gpt26", "g_nb21", "g_sd55", "g_nb3v7",
     "g_sd50p", "g_nbp") if k in WEB_MODELS]
 KARAKTER_AKSI = {
+    "pembuat": {"label": "Pembuat Karakter",
+                "deskripsi": "Ciptakan karakter original dari kategori gaya, wajah, busana, latar, kamera, dan efek. Bisa tanpa karakter tersimpan.",
+                "rasio": "3:4", "foto_kedua": False},
     "sheet": {"label": "Character Sheet",
               "deskripsi": "Lembar karakter: tampak depan, samping, belakang, ekspresi, dan detail outfit dalam satu gambar.",
               "rasio": "16:9", "foto_kedua": False},
@@ -2068,7 +2071,7 @@ KARAKTER_AKSI = {
     "ekspresi": {"label": "Variasi Ekspresi",
                  "deskripsi": "Ekspresi baru tanpa mengubah identitas karakter.",
                  "rasio": "1:1", "foto_kedua": False},
-    "outfit": {"label": "Variasi Outfit",
+    "outfit": {"label": "Ganti Busana (Outfit)",
                "deskripsi": "Ganti outfit, karakter tetap orang yang sama.",
                "rasio": "3:4", "foto_kedua": False},
     "latar": {"label": "Ganti Latar",
@@ -2078,19 +2081,68 @@ KARAKTER_AKSI = {
                   "deskripsi": "Wajah karakter dipasang ke foto target; rambut, outfit, dan latar target dipertahankan.",
                   "rasio": "3:4", "foto_kedua": True,
                   "label_foto_kedua": "Foto target"},
-    "background_swap": {"label": "Background Swap",
+    "background_swap": {"label": "Ganti Latar (Background Swap)",
                         "deskripsi": "Karakter dipindah ke latar dari foto kedua.",
                         "rasio": "3:4", "foto_kedua": True,
                         "label_foto_kedua": "Foto latar"},
-    "outfit_swap": {"label": "Outfit Swap",
+    "outfit_swap": {"label": "Ganti Busana dari Foto (Outfit Swap)",
                     "deskripsi": "Outfit dari foto kedua dipakai karakter ini.",
                     "rasio": "3:4", "foto_kedua": True,
                     "label_foto_kedua": "Foto outfit"},
-    "pose_swap": {"label": "Swap Position & Pose",
+    "pose_swap": {"label": "Pose Frame Swap",
                   "deskripsi": "Pose dan sudut kamera mengikuti foto acuan kedua.",
                   "rasio": "3:4", "foto_kedua": True,
                   "label_foto_kedua": "Foto pose acuan"},
 }
+
+# Kategori Pembuat Karakter seperti video studio karakter: tiap kategori
+# bisa dipilih dari popup, ditulis custom, digembok anti-acak, di-reset,
+# dan diringkas sebelum generate. Pilihan divalidasi server.
+KARAKTER_KATEGORI = {
+    "gaya_visual": ("Gaya Visual", ["Fotorealistik Modern Kekinian", "Klasik Elegan", "Streetwear Urban", "Minimalis Bersih", "Vintage Retro", "Editorial Fashion", "Anime Realistis", "Sinematik Premium"]),
+    "wajah": ("Wajah", ["Oval Lembut", "Tirus Elegan", "Bulat Imut", "Heart-Shape Manis", "Rahang Tegas Model", "Wajah Proporsional Alami"]),
+    "dagu": ("Dagu", ["Dagu Lancip Halus", "Dagu Bulat Manis", "Dagu Belah (Cleft)", "Rahang Persegi Maskulin", "Dagu Tegas Berwibawa", "Dagu Kecil Imut"]),
+    "hidung": ("Hidung", ["Mancung Ramping", "Hidung Kancing Imut", "Mancung Lurus Elegan", "Alami Lembut Khas Asia", "Mancung Tegas Klasik", "Mancung Ujung Naik", "Mungil Ramping Halus"]),
+    "mata": ("Mata", ["Cokelat Tua Alami", "Hitam Pekat Berbinar", "Dark Hazel", "Cokelat Madu", "Mata Almond Elegan", "Mata Bulat Besar Imut", "Mata Sayu Menawan"]),
+    "alis": ("Alis", ["Alis Alami Berserat", "Alis Lurus Lembut Korea", "Alis Melengkung Anggun", "Alis Tebal Tegas", "Alis Lebat Maskulin", "Alis Tipis Rapi"]),
+    "bibir": ("Bibir", ["Bibir Tebal Berisi", "Bibir Tipis Elegan", "Cupid Bow Terdefinisi", "Bibir Natural Sehat", "Pout Imut Alami", "Bibir Merah Muda Alami"]),
+    "senyum": ("Senyum", ["Senyum Tipis Manis", "Senyum Berlesung Pipi", "Tenang Berwibawa", "Tawa Lepas Ceria", "Senyum Gigi Rapi Manis", "Senyum Flirty Tipis", "Ekspresi Netral Percaya Diri"]),
+    "tubuh": ("Bentuk Tubuh", ["Standar Proporsional", "Langsing Anggun", "Fit & Atletis Kencang", "Berisi Sehat", "Mungil Imut (Petite)", "Tinggi Model", "Chubby Manis"]),
+    "rambut": ("Rambut", ["Rambut Terurai Panjang", "Rambut Pendek Rapi", "Bob Modern", "Ikal Bervolume", "Lurus Sleek", "Cepak Maskulin", "Undercut Rapi", "Sanggul Elegan"]),
+    "hijab": ("Hijab", ["Tanpa Hijab", "Pashmina Silk", "Paris Segiempat", "Bergo Instan", "Syar'i Flowy", "Turban Modern Chic", "Voile Lembut", "Satin Putih Bersih"]),
+    "brewok": ("Brewok", ["Tanpa Brewok", "Brewok Tipis Rapi", "Janggut Pendek", "Kumis Tipis", "Brewok Lebat Maskulin", "Stubble Natural"]),
+    "busana": ("Busana", ["Blazer Modern", "Dress Midi Elegan", "Kemeja Putih Bersih", "Knit Sweater Lembut", "Kebaya Modern", "Setelan Kasual Chic", "Streetwear Hoodie", "Batik Premium", "Gaun Malam Elegan", "Jas Formal"]),
+    "aksesoris": ("Aksesoris", ["Tanpa Aksesoris", "Anting Emas Kecil", "Kalung Tipis Elegan", "Kacamata Fashion", "Jam Tangan Mewah", "Tas Selempang Kecil", "Topi Kasual", "Syal Lembut"]),
+    "latar": ("Latar", ["Kafe Outdoor Sore", "Kamar Estetik", "Trotoar Jalanan Kota", "Ruang Kerja / Kantor", "Balkon Apartemen", "Toko Buku", "Pantai Senja", "Lobi Hotel Mewah", "Rooftop Lounge", "Taman Hijau", "Studio Warna Solid", "Dalam Mobil"]),
+    "pencahayaan": ("Pencahayaan", ["Cahaya Siang Lembut", "Sunset Golden Hour", "Direct On-Camera Flash", "Sinematik Rembrandt", "Studio Softbox Beauty", "Cahaya Neon Malam Kota", "Sinar Matahari Masuk Jendela", "Alami Seimbang"]),
+    "kamera": ("Kamera", ["iPhone 15 Pro", "Samsung S24", "Sony A7IV 85mm", "Fujifilm Film", "Canon 5D DSLR", "Leica M6 Analog"]),
+    "framing": ("Framing", ["Close-Up Wajah", "1/2 Badan", "3/4 Knee", "Full Body", "Selfie HP", "Potret Bahu ke Atas"]),
+    "efek_sinematik": ("Efek Sinematik", ["Tanpa Efek", "Cinematic Haze", "Golden Lens Flare", "Depth of Field (Bokeh)", "Soft Pro-Mist Glow", "Subtle Film Grain", "f/1.4 Bokeh Lebat", "f/2.8 Semi-Bokeh"]),
+}
+
+
+def _ringkasan_kategori_karakter(opsi):
+    """Validasi pilihan/custom/gembok kategori -> (ringkasan, terkunci).
+
+    Pilihan di luar daftar hanya diterima lewat custom (teks bebas
+    terbatas), jadi prompt tidak bisa disusupi kategori karangan.
+    """
+    opsi = opsi or {}
+    pilihan = opsi.get("pilihan") if isinstance(opsi.get("pilihan"), dict) else {}
+    custom = opsi.get("custom") if isinstance(opsi.get("custom"), dict) else {}
+    terkunci_in = opsi.get("terkunci") if isinstance(opsi.get("terkunci"), list) else []
+    bagian, terkunci = [], []
+    for kunci, (label, daftar) in KARAKTER_KATEGORI.items():
+        nilai_custom = " ".join(str(custom.get(kunci) or "").split())[:120]
+        nilai = " ".join(str(pilihan.get(kunci) or "").split())[:120]
+        if nilai_custom:
+            nilai = nilai_custom
+        elif nilai not in daftar:
+            nilai = daftar[0]
+        bagian.append(label + ": " + nilai)
+        if kunci in terkunci_in:
+            terkunci.append(label + ": " + nilai)
+    return "; ".join(bagian), terkunci
 
 
 def _harga_mulai_model(kunci):
@@ -2107,7 +2159,10 @@ def _katalog_karakter():
     harga_mulai = min((m["harga"] for m in model), default=0)
     aksi = [dict({"key": k, "harga_mulai": harga_mulai}, **v)
             for k, v in KARAKTER_AKSI.items()]
-    return {"aksi": aksi, "model": model, "harga_mulai": harga_mulai,
+    kategori = [{"key": k, "label": v[0], "opsi": v[1]}
+                for k, v in KARAKTER_KATEGORI.items()]
+    return {"aksi": aksi, "model": model, "kategori": kategori,
+            "harga_mulai": harga_mulai,
             "catatan": "Estimasi per hasil mengikuti model, resolusi, dan "
                        "jumlah hasil. Harga final terlihat sebelum generate; "
                        "generate gagal kredit kembali otomatis."}
@@ -2126,7 +2181,10 @@ def _prompt_karakter(karakter, aksi, opsi):
     acuan = ("Foto pertama adalah referensi identitas karakter: pertahankan "
              "wajah, bentuk wajah, warna kulit, rambut/hijab, dan ciri khas "
              "yang sama persis. " if punya_foto else "")
+    ringkasan, terkunci = _ringkasan_kategori_karakter(opsi)
     instruksi = {
+        "pembuat": ("Ciptakan satu karakter original baru sesuai kategori "
+                    "berikut, satu orang saja, identitas konsisten."),
         "sheet": ("Buat character sheet profesional satu gambar berisi "
                   "tampak depan, samping, dan belakang, 4 ekspresi wajah, "
                   "detail outfit, dan palet warna karakter; latar studio "
@@ -2151,7 +2209,14 @@ def _prompt_karakter(karakter, aksi, opsi):
                       "Samakan pose karakter dari foto pertama dengan acuan "
                       "itu; wajah, outfit khas, dan identitas tetap sama."),
     }.get(aksi, "Buat hasil karakter yang konsisten.")
-    bagian = [acuan + instruksi, "Identitas karakter: " + identitas]
+    bagian = [acuan + instruksi]
+    if aksi == "pembuat" or opsi.get("pilihan") or opsi.get("custom"):
+        bagian.append("Kategori karakter: " + ringkasan + ".")
+    if terkunci:
+        bagian.append("Gembok anti-acak, pertahankan persis tanpa diubah: "
+                      + "; ".join(terkunci) + ".")
+    if identitas:
+        bagian.append("Identitas karakter: " + identitas)
     if pose and aksi not in ("pose", "pose_swap"):
         bagian.append("Pose: " + pose)
     if ekspresi and aksi != "ekspresi":
@@ -2184,10 +2249,13 @@ def _media_id_karakter(uid, karakter):
 def _generate_karakter(uid, data):
     data = data or {}
     c = _web_db(db())
-    karakter = fitur.ambil_karakter(c, uid, data.get("character_id"))
-    if not karakter:
-        return 404, {"error": "Karakter tidak ditemukan. Simpan karakter dulu."}
     aksi = str(data.get("aksi") or "sheet")
+    karakter = fitur.ambil_karakter(c, uid, data.get("character_id"))
+    if not karakter and aksi != "pembuat":
+        return 404, {"error": "Karakter tidak ditemukan. Simpan karakter dulu."}
+    if not karakter:
+        karakter = {"id": None, "nama": "Karakter Baru", "prompt": "",
+                    "punya_foto": False}
     if aksi not in KARAKTER_AKSI:
         return 400, {"error": "Aksi Studio Karakter tidak dikenal."}
     model = str(data.get("model") or KARAKTER_MODEL_KEYS[0])
@@ -2232,11 +2300,12 @@ def _generate_karakter(uid, data):
         source="web-character")
     if kode_http in (200, 202):
         order_ids = hasil.get("order_ids") or [hasil.get("order_id")]
-        fitur.tautkan_aset_karakter(
-            c, uid, karakter["id"], [x for x in order_ids if x], aksi,
-            info_aksi["label"] + " · " + karakter["nama"])
         hasil = dict(hasil)
-        hasil["karakter"] = fitur.ambil_karakter(c, uid, karakter["id"])
+        if karakter.get("id"):
+            fitur.tautkan_aset_karakter(
+                c, uid, karakter["id"], [x for x in order_ids if x], aksi,
+                info_aksi["label"] + " · " + karakter["nama"])
+            hasil["karakter"] = fitur.ambil_karakter(c, uid, karakter["id"])
         hasil["aksi"] = aksi
     return kode_http, hasil
 

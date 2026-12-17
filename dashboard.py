@@ -324,6 +324,32 @@ h4 .pm-ic{width:18px;height:18px;margin-right:2px}
 .pm-kar-aset .pm-row{gap:6px;margin:10px 0 0}.pm-kar-aset .pm-btn2{padding:7px 10px;font-size:.8rem}
 @media(max-width:900px){.pm-kar-layout{grid-template-columns:1fr}}
 @media(max-width:520px){.pm-kar-aksi,.pm-kar-model{grid-template-columns:1fr 1fr}.pm-kar-grid,.pm-kar-aset{grid-template-columns:1fr 1fr}}
+/* Pembuat Karakter berkategori: popup, gembok anti-acak, ringkasan */
+.pm-kar-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.pm-kar-tools button{border:1px solid #453722;background:#16130e;color:#f3ecdd;border-radius:999px;padding:10px 15px;font:inherit;font-weight:800;cursor:pointer}
+.pm-kar-tools button.aktif{background:linear-gradient(160deg,#e6c887,#c9a45c);color:#221a08;border-color:#c9a45c}
+.pm-kar-kat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:9px}
+.pm-kar-kat{position:relative;border:1px solid #2c2619;background:#16130e;color:#f3ecdd;border-radius:16px;padding:12px 40px 12px 13px;text-align:left;font:inherit;cursor:pointer;min-width:0}
+.pm-kar-kat:hover{border-color:#6b5830}
+.pm-kar-kat.terkunci{border-color:#c9a45c;background:rgba(201,164,92,.12)}
+.pm-kar-kat small{display:block;color:#a89e8a;font-size:.68rem;font-weight:900;letter-spacing:.09em;text-transform:uppercase;margin-bottom:4px}
+.pm-kar-kat b{display:block;line-height:1.4;overflow-wrap:anywhere}
+.pm-kar-gembok{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:1px solid #453722;background:#0c0a08;color:#a89e8a;font:inherit;cursor:pointer;display:grid;place-items:center;padding:0}
+.pm-kar-gembok.aktif{background:#c9a45c;color:#221a08;border-color:#c9a45c}
+.pm-kar-gembok svg{width:15px;height:15px}
+.pm-kar-ringkasan{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.pm-kar-ringkasan span{border:1px solid #453722;border-radius:999px;padding:6px 11px;font-size:.8rem;color:#e6c887;background:#14110c}
+.pm-kar-ringkasan span b{color:#a89e8a;font-weight:700}
+.pm-kar-rasio{display:flex;gap:7px;flex-wrap:wrap}
+.pm-kar-rasio button{border:1px solid #453722;background:#16130e;color:#f3ecdd;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer}
+.pm-kar-rasio button.aktif{background:#c9a45c;color:#221a08;border-color:#c9a45c}
+.pm-kar-popup-opsi{display:grid;gap:8px;overflow-y:auto;padding:2px;overscroll-behavior:contain}
+.pm-kar-popup-opsi button{width:100%;display:flex;align-items:center;gap:11px;text-align:left;border:1px solid #2c2619;border-radius:15px;padding:12px 14px;background:#16130e;color:#f3ecdd;font:inherit;cursor:pointer;box-sizing:border-box}
+.pm-kar-popup-opsi button.pilih{border-color:#c9a45c;background:rgba(201,164,92,.13)}
+.pm-kar-popup-opsi .pm-row-cek{margin-left:auto;flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;border:1px solid #453722;color:transparent;font-weight:900}
+.pm-kar-popup-opsi button.pilih .pm-row-cek{background:#c9a45c;color:#221a08;border-color:#c9a45c}
+@media(max-width:520px){.pm-kar-kat-grid{grid-template-columns:1fr 1fr}.pm-kar-tools button{padding:9px 12px;font-size:.86rem}}
+
 
 /* ===== Studio Kreasi ala video studio: satu kolom, popup model ===== */
 [data-panel="studio"]{max-width:780px;margin:0 auto}
@@ -726,6 +752,35 @@ body.pm-app #studio-web{display:flex}
 <h3>Karakter yang sama, di setiap karya.</h3>
 <p class="pm-sub" style="margin:0">Upload foto atau susun identitas karakter, simpan, lalu buat character sheet, variasi pose/ekspresi/outfit, ganti latar, face swap, background swap, outfit swap, dan pose swap. Karakter tersimpan bisa langsung dipakai ke Studio Gambar, Video, dan Motion Control.</p>
 </div>
+
+<div class="pm-kar-tools" role="tablist" aria-label="Alat Studio Karakter">
+<button type="button" data-kar-tool="pembuat">Pembuat Karakter</button>
+<button type="button" data-kar-tool="face_swap">Face Swap</button>
+<button type="button" data-kar-tool="outfit_swap">Ganti Busana (Outfit)</button>
+<button type="button" data-kar-tool="background_swap">Ganti Latar</button>
+<button type="button" data-kar-tool="pose_swap">Pose Frame Swap</button>
+</div>
+<div class="pm-studio-card" id="pmKarPembuat">
+<h4>Pembuat Karakter</h4>
+<p class="pm-sub">Ketuk kategori untuk memilih dari popup atau tulis custom. Gembok mengunci kategori agar tidak ikut Auto-Remix acak. Ringkasan di bawah ikut terkirim saat generate.</p>
+<div class="pm-row" style="margin:0 0 14px">
+<button class="pm-btn" id="pmKarRemix" type="button">Auto-Remix Acak Baru</button>
+<button class="pm-btn2" id="pmKarReset" type="button">Reset Setelan</button>
+<span id="pmKarGembokInfo" style="color:#a89e8a;font-weight:700"></span>
+</div>
+<div id="pmKarKategori" class="pm-kar-kat-grid">Memuat kategori…</div>
+<h4 style="margin:18px 0 4px">Ringkasan pilihan</h4>
+<div id="pmKarRingkasan" class="pm-kar-ringkasan"></div>
+<div class="pm-row" style="margin-top:16px;align-items:center">
+<b style="color:#a89e8a;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase">Rasio gambar</b>
+<div class="pm-kar-rasio" id="pmKarRasioCepat">
+<button type="button" data-kar-rasio="9:16">9:16</button>
+<button type="button" data-kar-rasio="3:4">3:4</button>
+<button type="button" data-kar-rasio="1:1">1:1</button>
+<button type="button" data-kar-rasio="16:9">16:9</button>
+</div>
+</div>
+</div>
 <div class="pm-kar-layout">
 <div>
 <div class="pm-studio-card">
@@ -829,6 +884,22 @@ body.pm-app #studio-web{display:flex}
 </div>
 </div>
 
+
+<div class="pm-model-popup" id="pmKarPopup" role="dialog" aria-modal="true" aria-labelledby="pmKarPopupJudul">
+<div class="pm-model-sheet">
+<div class="pm-model-sheet-head"><div><h4 id="pmKarPopupJudul">Pilih kategori</h4><p id="pmKarPopupSub">Pilih satu, atau tulis custom di bawah.</p></div>
+<button type="button" class="pm-popup-tutup" id="pmKarPopupTutup" aria-label="Tutup popup kategori">×</button></div>
+<div id="pmKarPopupOpsi" class="pm-kar-popup-opsi" style="margin-top:16px"></div>
+<div class="pm-kar-form" style="margin-top:14px">
+<label>Custom (menggantikan pilihan)<input id="pmKarPopupCustom" class="pm-input" maxlength="120" placeholder="Tulis sendiri untuk kategori ini…"></label>
+</div>
+<div class="pm-row" style="margin-top:14px">
+<button class="pm-btn" id="pmKarPopupPakai" type="button">Pakai Custom</button>
+<button class="pm-btn2" id="pmKarPopupReset" type="button">Reset Kategori Ini</button>
+<button class="pm-btn2" id="pmKarPopupGembok" type="button">Gembok Anti-Acak</button>
+</div>
+</div>
+</div>
 <div data-panel="riwayat" data-page="riwayat" role="region" aria-label="Halaman Riwayat" style="display:none">
 <h3>Riwayat</h3><p class="pm-sub">Semua generate web + bot, terbaru di atas. Hasil yang sudah tersalin memakai storage PIN MEDIA.</p>
 <div class="pm-toolbar">
@@ -1524,9 +1595,82 @@ var jumlah=+el('pmKarJumlah').value||1,total=v.harga*jumlah;
 el('pmKarBiaya').textContent=fmt(total);
 el('pmKarBiayaRinci').textContent=a.label+' · '+m.nama+' · '+fmt(v.harga)+' kredit/hasil × '+jumlah+' hasil'+(v.perkiraan?' · harga perkiraan, selisih akhir mengikuti pemakaian nyata':'')+(v.tersedia?'':' · varian sedang tidak tersedia');
 el('pmKarSaldo').textContent=fmt(saldoWeb);
-var k=karakterAktif(),butuhKedua=!!a.foto_kedua;
-el('pmKarGenerate').disabled=!k||!v.tersedia||total>saldoWeb||(butuhKedua&&!karakterFotoKedua);
-el('pmKarGenerate').textContent=!k?'Simpan / pilih karakter dulu':(!v.tersedia?'Model tidak tersedia':(butuhKedua&&!karakterFotoKedua?'Upload foto kedua dulu':(total>saldoWeb?'Saldo tidak cukup':'Generate '+a.label+' · '+fmt(total)+' kredit')));}
+var k=karakterAktif(),butuhKedua=!!a.foto_kedua,perluKarakter=a.key!=='pembuat';
+el('pmKarGenerate').disabled=(perluKarakter&&!k)||!v.tersedia||(sudahMasuk&&total>saldoWeb)||(butuhKedua&&!karakterFotoKedua);
+el('pmKarGenerate').textContent=(perluKarakter&&!k)?'Simpan / pilih karakter dulu':(!v.tersedia?'Model tidak tersedia':(butuhKedua&&!karakterFotoKedua?'Upload foto kedua dulu':(!sudahMasuk?'Masuk untuk Generate · '+fmt(total)+' kredit':(total>saldoWeb?'Saldo tidak cukup':'Generate '+a.label+' · '+fmt(total)+' kredit'))));}
+
+var karPilihan={},karCustom={},karGembok={},karKategoriBuka=null;
+try{var karSimpan=JSON.parse(localStorage.getItem('pm-karakter-pembuat')||'{}');
+karPilihan=karSimpan.pilihan||{};karCustom=karSimpan.custom||{};karGembok=karSimpan.gembok||{}}catch(e){}
+function kategoriKarakterList(){return (karakterTools&&karakterTools.kategori)||[]}
+function nilaiKategori(k){if(karCustom[k.key])return karCustom[k.key];
+return k.opsi.indexOf(karPilihan[k.key])>=0?karPilihan[k.key]:k.opsi[0]}
+function simpanPembuatKarakter(){try{localStorage.setItem('pm-karakter-pembuat',
+JSON.stringify({pilihan:karPilihan,custom:karCustom,gembok:karGembok}))}catch(e){}}
+var IKON_GEMBOK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+var IKON_BUKA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.8-1.3"/></svg>';
+function renderKategoriKarakter(){var list=kategoriKarakterList();
+if(!list.length){el('pmKarKategori').innerHTML='<p class="pm-sub">Kategori dimuat dari katalog…</p>';return}
+el('pmKarKategori').innerHTML=list.map(function(k){var kunci=!!karGembok[k.key];
+return '<div class="pm-kar-kat'+(kunci?' terkunci':'')+'" data-kar-kat="'+esc(k.key)+'" role="button" tabindex="0" aria-label="Pilih '+esc(k.label)+'"><small>'+esc(k.label)+(karCustom[k.key]?' · custom':'')+'</small><b>'+esc(nilaiKategori(k))+'</b>'
++'<button type="button" class="pm-kar-gembok'+(kunci?' aktif':'')+'" data-kar-gembok="'+esc(k.key)+'" aria-label="'+(kunci?'Buka gembok ':'Gembok ')+esc(k.label)+'" title="Gembok anti-acak">'+(kunci?IKON_GEMBOK:IKON_BUKA)+'</button></div>'}).join('');
+el('pmKarKategori').querySelectorAll('[data-kar-kat]').forEach(function(c){
+c.onclick=function(e){if(e.target.closest('[data-kar-gembok]'))return;bukaPopupKategori(c.dataset.karKat)};
+c.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();bukaPopupKategori(c.dataset.karKat)}}});
+el('pmKarKategori').querySelectorAll('[data-kar-gembok]').forEach(function(b){
+b.onclick=function(e){e.stopPropagation();var k=b.dataset.karGembok;
+if(karGembok[k])delete karGembok[k];else karGembok[k]=true;
+simpanPembuatKarakter();renderKategoriKarakter()}});
+el('pmKarRingkasan').innerHTML=list.map(function(k){
+return '<span><b>'+esc(k.label)+':</b> '+esc(nilaiKategori(k))+(karGembok[k.key]?' 🔒':'')+'</span>'}).join('');
+var n=list.filter(function(k){return karGembok[k.key]}).length;
+el('pmKarGembokInfo').textContent=n?n+' kategori terkunci, tidak ikut acak':'Mode gembok: bebas acak (0 terkunci)';
+el('pmKarRasioCepat').querySelectorAll('[data-kar-rasio]').forEach(function(b){
+b.className=b.dataset.karRasio===el('pmKarRasio').value?'aktif':''});
+document.querySelectorAll('[data-kar-tool]').forEach(function(b){
+b.className=b.dataset.karTool===karakterAksi?'aktif':''});}
+function bukaPopupKategori(key){var k=kategoriKarakterList().filter(function(x){return x.key===key})[0];
+if(!k)return;karKategoriBuka=key;
+el('pmKarPopupJudul').textContent=k.label;
+el('pmKarPopupSub').textContent=karGembok[key]?'Kategori ini terkunci gembok anti-acak.':'Pilih satu, atau tulis custom di bawah.';
+el('pmKarPopupCustom').value=karCustom[key]||'';
+el('pmKarPopupGembok').textContent=karGembok[key]?'Buka Gembok':'Gembok Anti-Acak';
+el('pmKarPopupOpsi').innerHTML=k.opsi.map(function(o){
+return '<button type="button" data-kar-opsi="'+esc(o)+'" class="'+(!karCustom[key]&&nilaiKategori(k)===o?'pilih':'')+'"><span>'+esc(o)+'</span><span class="pm-row-cek">✓</span></button>'}).join('');
+el('pmKarPopupOpsi').querySelectorAll('[data-kar-opsi]').forEach(function(b){
+b.onclick=function(){karPilihan[key]=b.dataset.karOpsi;delete karCustom[key];
+simpanPembuatKarakter();renderKategoriKarakter();tutupPopupKategori()}});
+el('pmKarPopup').classList.add('buka');}
+function tutupPopupKategori(){el('pmKarPopup').classList.remove('buka');karKategoriBuka=null}
+el('pmKarPopupTutup').onclick=tutupPopupKategori;
+el('pmKarPopup').addEventListener('click',function(e){if(e.target===el('pmKarPopup'))tutupPopupKategori()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')tutupPopupKategori()});
+el('pmKarPopupPakai').onclick=function(){if(!karKategoriBuka)return;
+var v=el('pmKarPopupCustom').value.trim().slice(0,120);
+if(v)karCustom[karKategoriBuka]=v;else delete karCustom[karKategoriBuka];
+simpanPembuatKarakter();renderKategoriKarakter();tutupPopupKategori()};
+el('pmKarPopupReset').onclick=function(){if(!karKategoriBuka)return;
+delete karPilihan[karKategoriBuka];delete karCustom[karKategoriBuka];
+simpanPembuatKarakter();renderKategoriKarakter();bukaPopupKategori(karKategoriBuka)};
+el('pmKarPopupGembok').onclick=function(){if(!karKategoriBuka)return;
+if(karGembok[karKategoriBuka])delete karGembok[karKategoriBuka];else karGembok[karKategoriBuka]=true;
+simpanPembuatKarakter();renderKategoriKarakter();bukaPopupKategori(karKategoriBuka)};
+el('pmKarRemix').onclick=function(){kategoriKarakterList().forEach(function(k){
+if(karGembok[k.key])return;delete karCustom[k.key];
+karPilihan[k.key]=k.opsi[Math.floor(Math.random()*k.opsi.length)]});
+simpanPembuatKarakter();renderKategoriKarakter();
+el('pmKarStatus').textContent='Auto-Remix selesai. Kategori bergembok tidak berubah.'};
+el('pmKarReset').onclick=function(){karPilihan={};karCustom={};karGembok={};
+el('pmKarRasio').value='3:4';simpanPembuatKarakter();renderKategoriKarakter();estimasiKarakter();
+el('pmKarStatus').textContent='Setelan Pembuat Karakter direset.'};
+el('pmKarRasioCepat').querySelectorAll('[data-kar-rasio]').forEach(function(b){
+b.onclick=function(){el('pmKarRasio').value=b.dataset.karRasio;renderKategoriKarakter();estimasiKarakter()}});
+document.querySelectorAll('[data-kar-tool]').forEach(function(b){
+b.onclick=function(){karakterAksi=b.dataset.karTool;var a=aksiKarakterAktif();
+if(a.rasio)el('pmKarRasio').value=a.rasio;renderKarakterTools();
+el('pmKarDetail').scrollIntoView({behavior:'smooth',block:'start'})}});
+function ringkasanPembuatTeks(){return kategoriKarakterList().map(function(k){
+return k.label+': '+nilaiKategori(k)}).join('; ')}
 function renderKarakterTools(){var aksi=(karakterTools&&karakterTools.aksi)||[];
 el('pmKarAksi').innerHTML=aksi.map(function(a){return '<button type="button" data-kar-aksi="'+esc(a.key)+'" class="'+(a.key===karakterAksi?'aktif':'')+'"><b>'+esc(a.label)+'</b><small>'+esc(a.deskripsi)+'<br>mulai '+fmt(a.harga_mulai)+' kredit/hasil</small></button>'}).join('');
 el('pmKarAksi').querySelectorAll('[data-kar-aksi]').forEach(function(b){b.onclick=function(){karakterAksi=b.dataset.karAksi;var a=aksiKarakterAktif();if(a.rasio)el('pmKarRasio').value=a.rasio;renderKarakterTools()}});
@@ -1540,7 +1684,7 @@ el('pmKarResolusi').disabled=!res.length;
 var a=aksiKarakterAktif();el('pmKarDropKedua').style.display=a.foto_kedua?'block':'none';
 el('pmKarLabelKedua').textContent=a.label_foto_kedua||'Foto kedua';
 el('pmKarAturanKedua').textContent='Wajib untuk '+a.label+': JPG/PNG/WEBP maks 20 MB.';
-estimasiKarakter();}
+renderKategoriKarakter();estimasiKarakter();}
 function renderKarakterList(){el('pmKarList').innerHTML=karakterCache.length?karakterCache.map(function(k){
 var visual=k.cover_url?'<img src="'+esc(k.cover_url)+'" alt="'+esc(k.nama)+'" loading="lazy">':'<span class="pm-kar-awal">'+esc((k.nama||'K').charAt(0).toUpperCase())+'</span>';
 return '<button type="button" class="pm-kar-card'+(k.id===karakterAktifId?' aktif':'')+'" data-kar-pilih="'+esc(k.id)+'">'+visual+'<div><b>'+esc(k.nama)+'</b><br><small>'+esc(k.peran||k.ciri||'Karakter tersimpan')+'<br>'+fmt(k.jumlah_aset||0)+' hasil · '+(k.punya_foto?'berfoto acuan':'prompt identitas')+'</small></div></button>'}).join('')
@@ -1588,7 +1732,7 @@ if(!jalan&&karakterPoll){clearInterval(karakterPoll);karakterPoll=null}
 function dataFormKarakter(){return {nama:el('pmKarNama').value,peran:el('pmKarPeran').value,
 ciri:el('pmKarCiri').value,gaya:el('pmKarGaya').value,outfit:el('pmKarOutfitAwal').value,
 latar:el('pmKarSuasana').value,prompt:el('pmKarPrompt').value}}
-el('pmKarSimpan').onclick=async function(){if(wajibMasuk('menyimpan karakter'))return;var data=dataFormKarakter();
+el('pmKarSimpan').onclick=async function(){if(wajibMasuk('menyimpan karakter'))return;var data=dataFormKarakter();if(!data.prompt.trim()&&kategoriKarakterList().length)data.prompt=ringkasanPembuatTeks();
 if(data.nama.trim().length<2){el('pmKarStatus').textContent='Isi nama karakter dulu.';el('pmKarNama').focus();return}
 el('pmKarStatus').textContent='Menyimpan karakter…';
 var r=karakterAktifId?await apiPost('/api/web/characters/update',Object.assign({character_id:karakterAktifId},data))
@@ -1633,9 +1777,9 @@ boxKedua.addEventListener('dragover',function(e){e.preventDefault();boxKedua.cla
 boxKedua.addEventListener('dragleave',function(){boxKedua.classList.remove('dragover')});
 boxKedua.addEventListener('drop',function(e){e.preventDefault();boxKedua.classList.remove('dragover');uploadFotoKeduaKarakter(e.dataTransfer.files[0])});
 ['pmKarRasio','pmKarResolusi','pmKarJumlah'].forEach(function(id){el(id).onchange=estimasiKarakter});
-el('pmKarGenerate').onclick=async function(){if(wajibMasuk('generate karakter'))return;var k=karakterAktif();if(!k)return;
+el('pmKarGenerate').onclick=async function(){if(wajibMasuk('generate karakter'))return;var k=karakterAktif();if(!k&&karakterAksi!=='pembuat')return;
 el('pmKarGenerate').disabled=true;el('pmKarGenStatus').textContent='Memulai '+aksiKarakterAktif().label+'…';
-var body={character_id:k.id,aksi:karakterAksi,model:karakterModelKey,
+var body={character_id:k?k.id:null,aksi:karakterAksi,model:karakterModelKey,pilihan:karPilihan,custom:karCustom,terkunci:Object.keys(karGembok).filter(function(x){return karGembok[x]}),
 aspect_ratio:el('pmKarRasio').value,resolution:el('pmKarResolusi').value||null,
 count:+el('pmKarJumlah').value||1,pose:el('pmKarPose').value,ekspresi:el('pmKarEkspresi').value,
 outfit:el('pmKarOutfit').value,latar:el('pmKarLatar').value,prompt:el('pmKarTambahan').value,
