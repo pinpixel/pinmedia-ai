@@ -1682,6 +1682,8 @@ def _web_db(c):
     # bersama akun supplier kita, jadi server wajib memastikan media
     # yang dipakai generate memang diupload user itu sendiri.
     c.execute("CREATE TABLE IF NOT EXISTS web_media_uploads(media_id TEXT, uid INTEGER, kind TEXT, created INTEGER, PRIMARY KEY(media_id,uid))")
+    try: c.execute("ALTER TABLE web_media_uploads ADD COLUMN duration_seconds REAL")
+    except Exception: pass
     c.execute("CREATE TABLE IF NOT EXISTS web_saved_assets(uid INTEGER, oid TEXT, created INTEGER, PRIMARY KEY(uid,oid))")
     # Gudang Prompt Pribadi: simpanan prompt milik akun (terpisah dari
     # Prompt Tool gratis/template 320 yang lokal & untuk semua orang).
@@ -1753,13 +1755,121 @@ def _web_db(c):
     fitur.migrasi(c)
     jira_support.migrasi(c)
     return c
-def _catat_media_upload(uid, media_id, kind=""):
+def _durasi_video_bytes(raw):
+    """Durasi detik dari isi file MP4/MOV/WebM; None bila tak terbaca.
+
+    Diukur server dari file asli (bukan angka kiriman browser) untuk
+    harga model yang menagih detik video acuan. MP4/MOV dibaca dari
+    box mvhd; WebM dari elemen EBML Info (TimecodeScale + Duration).
+    """
+    try:
+        raw = bytes(raw or b"")
+        if len(raw) < 16:
+            return None
+        if raw[4:8] == b"ftyp":
+            # Cari mvhd di mana pun (moov bisa di akhir file).
+            pos = 0
+            while True:
+                i = raw.find(b"mvhd", pos)
+                if i < 0 or i + 24 > len(raw):
+                    return None
+                versi = raw[i + 4]
+                if versi == 1 and i + 36 <= len(raw):
+                    skala = int.from_bytes(raw[i + 24:i + 28], "big")
+                    durasi = int.from_bytes(raw[i + 28:i + 36], "big")
+                elif versi == 0:
+                    skala = int.from_bytes(raw[i + 16:i + 20], "big")
+                    durasi = int.from_bytes(raw[i + 20:i + 24], "big")
+                else:
+                    pos = i + 4; continue
+                if skala > 0 and durasi > 0:
+                    detik = durasi / skala
+                    return detik if 0 < detik <= 86400 else None
+                pos = i + 4
+        if raw[:4] == b"\x1a\x45\xdf\xa3":
+            # EBML: ID + ukuran varint; telusuri elemen sampai Info.
+            def _varint(buf, pos, untuk_id):
+                if pos >= len(buf):
+                    return None, pos
+                b0 = buf[pos]
+                if not b0:
+                    return None, pos
+                panjang = 1
+                mask = 0x80
+                while panjang <= 8 and not (b0 & mask):
+                    mask >>= 1; panjang += 1
+                if panjang > 8 or pos + panjang > len(buf):
+                    return None, pos
+                potong = buf[pos:pos + panjang]
+                if untuk_id:
+                    return potong, pos + panjang
+                nilai = int.from_bytes(potong, "big") & ((1 << (7 * panjang)) - 1)
+                if nilai == (1 << (7 * panjang)) - 1:
+                    nilai = None  # ukuran tak diketahui (Segment)
+                return nilai, pos + panjang
+            skala_ns = 1000000  # bawaan EBML: 1 ms
+            durasi_unit = None
+            tumpuk = [(0, len(raw))]
+            langkah = 0
+            while tumpuk and langkah < 4000:
+                langkah += 1
+                pos, akhir = tumpuk.pop()
+                while pos < akhir and langkah < 4000:
+                    langkah += 1
+                    eid, pos2 = _varint(raw, pos, True)
+                    if eid is None:
+                        break
+                    ukuran, pos3 = _varint(raw, pos2, False)
+                    if ukuran is None:
+                        ukuran = akhir - pos3
+                    isi_akhir = min(akhir, pos3 + ukuran)
+                    if eid == b"\x2a\xd7\xb1" and ukuran <= 8:
+                        skala_ns = int.from_bytes(raw[pos3:isi_akhir], "big") or skala_ns
+                    elif eid == b"\x44\x89" and ukuran in (4, 8):
+                        import struct as _struct
+                        durasi_unit = _struct.unpack(
+                            ">f" if ukuran == 4 else ">d",
+                            raw[pos3:isi_akhir])[0]
+                    elif eid in (b"\x1a\x45\xdf\xa3", b"\x18\x53\x80\x67",
+                                 b"\x15\x49\xa9\x66"):
+                        tumpuk.append((isi_akhir, akhir))
+                        akhir = isi_akhir
+                        pos = pos3
+                        continue
+                    pos = isi_akhir
+                    if durasi_unit is not None and skala_ns:
+                        detik = durasi_unit * skala_ns / 1e9
+                        return detik if 0 < detik <= 86400 else None
+            if durasi_unit is not None and skala_ns:
+                detik = durasi_unit * skala_ns / 1e9
+                return detik if 0 < detik <= 86400 else None
+    except Exception:
+        return None
+    return None
+
+
+def _catat_media_upload(uid, media_id, kind="", duration_seconds=None):
     if not media_id:
         return
     c = _web_db(db())
-    c.execute("INSERT OR IGNORE INTO web_media_uploads(media_id,uid,kind,created) VALUES(?,?,?,?)",
-              (str(media_id)[:200], uid, str(kind or "")[:20], int(time.time())))
+    c.execute("INSERT INTO web_media_uploads(media_id,uid,kind,created,duration_seconds) VALUES(?,?,?,?,?) "
+              "ON CONFLICT(media_id,uid) DO UPDATE SET kind=excluded.kind, "
+              "duration_seconds=COALESCE(excluded.duration_seconds, web_media_uploads.duration_seconds)",
+              (str(media_id)[:200], uid, str(kind or "")[:20],
+               int(time.time()),
+               float(duration_seconds) if duration_seconds else None))
     c.commit()
+
+
+def _durasi_media_upload(c, uid, media_id):
+    try:
+        row = c.execute(
+            "SELECT duration_seconds FROM web_media_uploads "
+            "WHERE media_id=? AND uid=?",
+            (str(media_id or ""), uid)).fetchone()
+        return float(row[0]) if row and row[0] else None
+    except Exception:
+        return None
 def _media_milik_user(c, uid, media_id):
     media_id = str(media_id or "")
     if c.execute("SELECT 1 FROM web_media_uploads WHERE media_id=? AND uid=?",
@@ -1865,9 +1975,11 @@ def _impor_referensi(uid, data):
         return 502, {"error": "Upload referensi gagal. Coba lagi."}
     if not hasil.get("id"):
         return 502, {"error": "Upload referensi gagal. Coba lagi."}
-    _catat_media_upload(uid, hasil["id"], kind)
+    durasi_ref = _durasi_video_bytes(raw) if kind == "video" else None
+    _catat_media_upload(uid, hasil["id"], kind, durasi_ref)
     return 201, {"id": hasil["id"], "kind": hasil.get("kind") or kind,
                  "nama": nama, "preview": preview,
+                 "duration_seconds": durasi_ref,
                  "size_bytes": len(raw)}
 
 
@@ -2086,8 +2198,8 @@ def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
         c.execute("DELETE FROM web_follows WHERE follower=? OR followee=?",
                   (sumber, sumber))
     if "web_media_uploads" in tabel:
-        c.execute("INSERT OR IGNORE INTO web_media_uploads(media_id,uid,kind,created) "
-                  "SELECT media_id,?,kind,created FROM web_media_uploads WHERE uid=?",
+        c.execute("INSERT OR IGNORE INTO web_media_uploads(media_id,uid,kind,created,duration_seconds) "
+                  "SELECT media_id,?,kind,created,duration_seconds FROM web_media_uploads WHERE uid=?",
                   (tujuan, sumber))
         c.execute("DELETE FROM web_media_uploads WHERE uid=?", (sumber,))
     if "web_profiles" in tabel and not c.execute(
@@ -2896,6 +3008,34 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
                      "orders": hasil, "status": hasil[0]["status"],
                      "harga": sum(x["harga"] for x in hasil),
                      "saldo": saldo(uid)}
+    # Lima model video acuan: harga varian hanya detik hasil; total
+    # = tarif/detik x (detik hasil + detik acuan terpakai). Durasi
+    # acuan dari catatan upload server, bukan kiriman browser.
+    detik_acuan = None
+    if video and cbkey in katalog.MODEL_HARGA_VIDEO_ACUAN:
+        durasi_ref = _durasi_media_upload(c_media, uid, video)
+        if not durasi_ref:
+            return 400, {"error": "Durasi video acuan belum tercatat. "
+                                  "Upload ulang video acuan itu, lalu "
+                                  "generate lagi. Kredit tidak dipotong."}
+        detik_acuan = durasi_ref - float(video_start or 0)
+        if detik_acuan <= 0:
+            return 400, {"error": "video_start melewati akhir video acuan."}
+        aturan_video = aturan.get("video") or {}
+        if aturan_video.get("min_seconds") and \
+                detik_acuan < float(aturan_video["min_seconds"]):
+            return 400, {"error": "Video acuan terlalu pendek untuk mode "
+                                  f"ini, minimal {aturan_video['min_seconds']} detik."}
+        if aturan_video.get("max_seconds") and \
+                detik_acuan > float(aturan_video["max_seconds"]):
+            return 400, {"error": "Video acuan terlalu panjang untuk mode "
+                                  f"ini, maksimal {aturan_video['max_seconds']} detik. "
+                                  "Potong dulu atau pilih model lain."}
+        harga, biaya_supplier = katalog.harga_total_video_acuan(
+            cbkey, varian, detik_acuan)
+        if harga <= 0:
+            return 503, {"error": "Harga model belum tersedia. Kredit tidak dipotong."}
+        total = harga * jumlah
     jalan = c.execute("SELECT COUNT(*) FROM orders WHERE uid=? AND status IN ('dibuat','processing') AND (source LIKE 'web%' OR source LIKE 'developer%')", (uid,)).fetchone()[0]
     if jalan + jumlah > 5:
         return 429, {"error": "Maksimal 5 generate berjalan bersamaan. Tunggu sebagian selesai."}
@@ -2975,6 +3115,7 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
     return 202, {"order_id": order_ids[0], "order_ids": order_ids,
                  "orders": hasil, "status": "processing",
                  "harga": total, "harga_per_hasil": harga,
+                 "detik_video_acuan": detik_acuan,
                  "jumlah": jumlah, "saldo": saldo(uid),
                  "kirim_telegram": kirim_telegram}
 
@@ -4774,6 +4915,7 @@ def _katalog_publik():
             "status": meta.get("status") or "available",
             "varian": varian,
             "motion": k.startswith("m_mc") or k == "m_wanmotion",
+            "harga_video_acuan": k in katalog.MODEL_HARGA_VIDEO_ACUAN,
         })
     return hasil
 
@@ -6200,10 +6342,14 @@ class Handler(BaseHTTPRequestHandler):
             media_id = hasil_up.get("id")
             if not media_id:
                 raise RuntimeError("Upload gagal: media_id kosong.")
-            _catat_media_upload(info["uid"], media_id, info["kind"])
+            durasi_ref = (_durasi_video_bytes(raw)
+                          if info["kind"] == "video" else None)
+            _catat_media_upload(info["uid"], media_id, info["kind"],
+                                durasi_ref)
             fitur.selesai_upload_link(c, token, media_id, nama)
             self._json(201, {"ok": True, "media_id": media_id,
-                             "kind": info["kind"]})
+                             "kind": info["kind"],
+                             "duration_seconds": durasi_ref})
         except Exception as e:
             fitur.lepas_upload_link(c, token)
             self._json(502, {"error": katalog.teks_tampil(e)[:200] or "Upload gagal."})
@@ -6777,10 +6923,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(502, {"error": "Upload referensi gagal. Coba lagi."}); return
             if not hasil_upload.get("id"):
                 self._json(502, {"error": "Upload referensi gagal. Coba lagi."}); return
-            _catat_media_upload(uid_upload, hasil_upload["id"], jenis_file)
+            durasi_ref = (_durasi_video_bytes(raw)
+                          if jenis_file == "video" else None)
+            _catat_media_upload(uid_upload, hasil_upload["id"], jenis_file,
+                                durasi_ref)
             self._json(201, {"id": hasil_upload["id"],
                              "kind": hasil_upload.get("kind") or jenis_file,
-                             "nama": nama, "size_bytes": len(raw)}); return
+                             "nama": nama, "duration_seconds": durasi_ref,
+                             "size_bytes": len(raw)}); return
         if self.path in ("/api/web/profile/avatar", "/api/web/profile/cover"):
             uid_media = _uid_dari_sesi(self._sesi_token())
             if not uid_media:

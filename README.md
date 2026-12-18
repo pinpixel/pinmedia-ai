@@ -69,6 +69,15 @@ katalog publik Muller (`/api/open/v1/pricing`), harga jual dua tingkat: standar 
 `katalog_cache.json` (TTL env `KATALOG_TTL_DETIK`, default 3600).
 Perubahan biaya >20% ditahan; setujui dengan `python3 katalog.py --setujui`.
 Cek tabel harga: `python3 katalog.py --cek`.
+Lima model video acuan (HappyWan, HappyWan Prime, PixVerse V7,
+Wan 3.0 15 Detik, Wan 3.0 Prime 15 Detik) menagih tarif per detik
+untuk detik hasil + detik video acuan terpakai. Harga varian katalog
+adalah harga detik hasil saja; total dihitung server
+(`katalog.harga_total_video_acuan`) dari durasi file yang diukur
+server saat upload/impor (`web_media_uploads.duration_seconds`),
+dibulatkan ke detik utuh, dan estimasi Studio/Remake memakai rumus
+yang sama. Media lama tanpa durasi tercatat wajib diupload ulang
+untuk model ini agar tidak kurang tagih.
 
 ## Motion Grafis web
 Alur disamakan dengan layanan Motion Grafis supplier: pilih 1 dari 15

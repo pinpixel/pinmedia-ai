@@ -265,6 +265,40 @@ def markup(kunci=None):
     return MARKUP_PREMIUM if kunci in PREMIUM else MARKUP
 
 
+# Lima model ini menagih tarif per detik untuk detik hasil DAN detik
+# video acuan pada mode yang memakai video (Referensi Multi/Video ke
+# Video). Harga varian katalog adalah harga detik hasil saja; total
+# wajib dihitung dengan harga_total_video_acuan() sebelum generate.
+MODEL_HARGA_VIDEO_ACUAN = {
+    "m_happywan", "m_happywanp", "m_pixverse",
+    "m_wan15v15", "m_wanprime15",
+}
+
+
+def harga_total_video_acuan(kunci, varian, detik_acuan):
+    """(harga_jual, biaya_sistem) untuk hasil + video acuan.
+
+    Tarif per detik diturunkan dari varian terpilih (harga/biaya
+    varian dibagi durasi hasil), lalu dikali total detik hasil +
+    detik acuan terpakai. Detik acuan dibulatkan ke atas ke detik
+    utuh agar tidak kurang tagih. Model lain: harga varian apa adanya.
+    """
+    harga = int((varian or {}).get("harga") or 0)
+    biaya = int((varian or {}).get("biaya_supplier") or 0)
+    if kunci not in MODEL_HARGA_VIDEO_ACUAN:
+        return harga, biaya
+    durasi_hasil = float((varian or {}).get("durasi") or 0)
+    if durasi_hasil <= 0 or harga <= 0:
+        return 0, 0
+    acuan = max(0, math.ceil(float(detik_acuan or 0)))
+    # Pecahan eksak: hindari 3300.0000004 ikut dibulatkan ke 3301.
+    from fractions import Fraction
+    faktor = Fraction(str(durasi_hasil + acuan)) / Fraction(str(durasi_hasil))
+    total_harga = int(math.ceil(harga * faktor / 10) * 10)
+    total_biaya = int(math.ceil(biaya * faktor)) if biaya else 0
+    return total_harga, total_biaya
+
+
 def harga_jual(biaya, kunci=None):
     """Biaya Muller -> harga jual kredit (1 kredit = Rp1)."""
     if not biaya or biaya <= 0:
@@ -460,6 +494,7 @@ def varian(kunci):
             "tersedia": bool(v.get("tersedia", True)) and harga > 0
                         and not status_mati,
             "perkiraan": bool(v.get("perkiraan")),
+            "harga_video_acuan": kunci in MODEL_HARGA_VIDEO_ACUAN,
         })
     return hasil
 
@@ -539,6 +574,7 @@ def pilih_varian(kunci, mode=None, durasi=None, resolusi=None):
     kandidat.sort(key=lambda x: (x[0], x[1]), reverse=True)
     v = dict(kandidat[0][2])
     v["mode"] = mode
+    v["harga_video_acuan"] = kunci in MODEL_HARGA_VIDEO_ACUAN
     return v
 
 
