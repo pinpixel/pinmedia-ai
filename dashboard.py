@@ -820,8 +820,12 @@ textarea.pm-input{min-height:0}
 }
 /* Animasi proses render */
 .pm-render-proses{border:1px solid #4a3a20;background:linear-gradient(145deg,#1b150d,#100c07);border-radius:15px;padding:13px;margin-top:10px;overflow:hidden}
-.pm-render-atas{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.pm-render-atas b{font-size:.9rem}.pm-render-persen{color:#eed49c;font-weight:800;font-size:.9rem;white-space:nowrap}
+.pm-render-atas{display:flex;gap:12px;align-items:center}
+.pm-render-atas b{font-size:.9rem}.pm-render-persen{color:#eed49c;font-weight:800;font-size:.82rem;white-space:nowrap}
+.pm-render-cincin{position:relative;width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center}
+.pm-render-cincin::before{content:"";position:absolute;inset:0;border-radius:50%;border:5px solid #3a3124;border-top-color:#dab96f;animation:pmRenderPutar 1.2s linear infinite}
+.pm-render-cincin .pm-render-persen{position:relative;z-index:1;animation:none;transform:none}
+@keyframes pmRenderPutar{to{transform:rotate(360deg)}}
 .pm-render-track{height:10px;background:#2a2114;border-radius:99px;overflow:hidden;margin:10px 0 11px;position:relative}
 .pm-render-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#8a6d35,#dab96f,#f2dfae);transition:width .7s ease;position:relative}
 .pm-render-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.45) 50%,transparent 80%);animation:pmRenderKilau 1.6s linear infinite}
@@ -836,7 +840,7 @@ textarea.pm-input{min-height:0}
 @keyframes pmRenderDenyut{50%{transform:scale(1.35)}}
 .pm-render-meta{color:#b7a888;font-size:.76rem;line-height:1.55;margin:9px 0 0;overflow-wrap:anywhere}
 @media(max-width:430px){.pm-render-proses{padding:11px}.pm-render-tahap span{font-size:.62rem}}
-@media(prefers-reduced-motion:reduce){.pm-render-fill,.pm-render-fill::after,.pm-render-tahap span.aktif i{animation:none!important;transition:none!important}.pm-render-fill.tak-tentu{transform:none;width:100%!important;opacity:.45}}
+@media(prefers-reduced-motion:reduce){.pm-render-fill,.pm-render-fill::after,.pm-render-tahap span.aktif i,.pm-render-cincin::before{animation:none!important;transition:none!important}.pm-render-fill.tak-tentu{transform:none;width:100%!important;opacity:.45}}
 /* Motion Grafis */
 .pm-mg{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 .pm-mg-hero{padding:16px}
@@ -2897,7 +2901,7 @@ if(o.deadline)meta.push('Batas waktu sistem: '+new Date(o.deadline*1000).toLocal
 meta.push('Halaman boleh ditinggal; hasil masuk Riwayat & Aset Saya.');
 var bar=prog===null?'<div class="pm-render-fill tak-tentu"></div>':'<div class="pm-render-fill" style="width:'+prog+'%"></div>';
 var aria=prog===null?' role="progressbar" aria-label="Render berjalan, persen belum tersedia"':' role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+prog+'" aria-label="Progres render '+prog+' persen"';
-return '<div class="pm-render-proses" role="status" aria-live="polite"><div class="pm-render-atas"><b>'+esc(judul||'Sedang dirender')+' · '+nama[tahap]+'</b><span class="pm-render-persen">'+(prog===null?'Berjalan':prog+'%')+'</span></div><div class="pm-render-track"'+aria+'>'+bar+'</div><div class="pm-render-tahap">'+nama.map(function(n,i){return '<span class="'+(i<tahap?'selesai':i===tahap?'aktif':'')+'"><i></i>'+n+'</span>'}).join('')+'</div><p class="pm-render-meta">'+esc(meta.join(' '))+'</p></div>'}
+return '<div class="pm-render-proses" role="status" aria-live="polite"><div class="pm-render-atas"><div class="pm-render-cincin"><span class="pm-render-persen">'+(prog===null?'•••':prog+'%')+'</span></div><b>'+esc(judul||'Sedang dirender')+' · '+nama[tahap]+'</b></div><div class="pm-render-track"'+aria+'>'+bar+'</div><div class="pm-render-tahap">'+nama.map(function(n,i){return '<span class="'+(i<tahap?'selesai':i===tahap?'aktif':'')+'"><i></i>'+n+'</span>'}).join('')+'</div><p class="pm-render-meta">'+esc(meta.join(' '))+'</p></div>'}
 function tampilProsesRender(id,o,judul){var x=el(id);if(x)x.innerHTML=renderProsesHtml(o,judul)}
 function sembunyiProsesRender(id){var x=el(id);if(x)x.innerHTML=''}
 

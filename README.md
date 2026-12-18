@@ -808,8 +808,9 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
 
 ## Animasi proses render (belum deploy, 18 Des 2026)
 - Studio Kreasi, Studio Karakter, Motion Grafis, Video Faceless,
-  dan Remake Video memakai komponen proses yang sama: bar emas
-  beranimasi, tahap Antrean → Menyiapkan → Render →
+  dan Remake Video memakai komponen proses yang sama: cincin
+  dan bar emas beranimasi, angka persen diam di tengah cincin
+  (tidak ikut berputar), tahap Antrean → Menyiapkan → Render →
   Menyelesaikan, dan status diperbarui dari polling order.
 - Persen hanya tampil bila supplier mengirim `progress`; tanpa
   persen bar bergerak tak tentu dan teksnya jujur menyebut persen
