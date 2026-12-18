@@ -847,3 +847,23 @@ dokumentasi internal tidak berubah.
 - Semua form mobile stack 100%: `.pm-main` dikunci selebar viewport, grid form satu kolom, input/select/dropdown/textarea tidak overflow. Filter Galeri tetap ringkas 2 kolom.
 - File deploy batch gabungan: `dashboard.py`, `main.py`, `fitur.py`, `dompet.py`, `katalog.py`, `stok_supplier.py`, `README.md`; restart sekali. Jangan timpa `.env`, `bot.db`, `storage/`.
 - Uji lokal: py_compile, node --check script dashboard, backend Galeri/referral/Remix, screenshot mobile 390px dan desktop 1365px. Belum deploy sebelum persetujuan user.
+
+## Animasi upload video (18 Des 2026, belum deploy)
+
+- Semua upload file video web memakai animasi yang sama: cincin emas
+  berputar, ikon video naik-turun, garis progres emas, angka persen
+  diam (tidak ikut berputar), lalu centang emas saat selesai.
+- Berlaku di Studio Kreasi, Motion Grafis, Video Faceless, Remake
+  Video, impor video referensi URL/Aset/formula, dan halaman upload
+  link sekali pakai. Upload foto/audio tidak berubah.
+- Persen file lokal berasal dari progres byte asli
+  `XMLHttpRequest.upload.onprogress`; setelah byte terkirim teks
+  berubah menjadi memproses di server sampai respons selesai.
+  Impor URL/Aset/formula tidak mengarang persen: garis bergerak tak
+  tentu dan persen tampil `—` sampai selesai.
+- Error menampilkan keadaan gagal dan pesan server; sukses hilang
+  otomatis setelah centang tampil. `prefers-reduced-motion`
+  mematikan animasi. Layout mobile memakai cincin lebih kecil.
+- Deploy bila rendi setuju: upload `dashboard.py`, `main.py`, dan
+  `README.md`, restart satu kali. Jangan timpa `.env`, `bot.db`,
+  atau `storage/`.

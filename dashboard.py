@@ -876,6 +876,32 @@ textarea.pm-input{min-height:0}
 .pm-render-meta{color:#b7a888;font-size:.76rem;line-height:1.55;margin:9px 0 0;overflow-wrap:anywhere}
 @media(max-width:430px){.pm-render-proses{padding:11px}.pm-render-tahap span{font-size:.62rem}}
 @media(prefers-reduced-motion:reduce){.pm-render-fill,.pm-render-fill::after,.pm-render-tahap span.aktif i,.pm-render-cincin::before{animation:none!important;transition:none!important}.pm-render-fill.tak-tentu{transform:none;width:100%!important;opacity:.45}}
+/* Animasi upload video */
+.pm-upload-video{display:flex;align-items:center;gap:13px;border:1px solid #4a3a20;background:linear-gradient(145deg,#1b150d,#100c07);border-radius:16px;padding:12px 13px;margin-top:10px;overflow:hidden}
+.pm-upload-video[hidden]{display:none}
+.pm-upload-video-cincin{position:relative;width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center}
+.pm-upload-video-cincin::before{content:"";position:absolute;inset:0;border-radius:50%;border:5px solid #3a3124;border-top-color:#dab96f;border-right-color:#eed49c;animation:pmUploadVideoPutar 1.15s linear infinite}
+.pm-upload-video-ikon{position:absolute;top:9px;width:25px;height:25px;color:#eed49c;animation:pmUploadVideoNaik 1.5s ease-in-out infinite}
+.pm-upload-video-ikon svg{width:100%;height:100%;display:block}
+.pm-upload-video-persen{position:absolute;bottom:10px;color:#eed49c;font-weight:900;font-size:.78rem;line-height:1;animation:none;transform:none}
+.pm-upload-video-centang{position:absolute;inset:0;display:none;place-items:center;color:#eed49c;font-size:2rem;font-weight:900}
+.pm-upload-video.selesai .pm-upload-video-cincin::before{animation:none;border-color:#dab96f}
+.pm-upload-video.selesai .pm-upload-video-ikon,.pm-upload-video.selesai .pm-upload-video-persen{display:none}
+.pm-upload-video.selesai .pm-upload-video-centang{display:grid;animation:pmUploadVideoCentang .45s ease both}
+.pm-upload-video.gagal .pm-upload-video-cincin::before{animation:none;border-color:#8a4a3a;border-top-color:#d98a70}
+.pm-upload-video.gagal .pm-upload-video-ikon{animation:none;color:#d98a70}
+.pm-upload-video-info{min-width:0;flex:1}
+.pm-upload-video-info b{display:block;color:#f4eee1;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-upload-video-info small{display:block;color:#b7a888;font-size:.76rem;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+.pm-upload-video-track{height:9px;background:#2a2114;border-radius:99px;overflow:hidden;margin-top:9px;position:relative}
+.pm-upload-video-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#8a6d35,#dab96f,#f2dfae);transition:width .25s ease;position:relative}
+.pm-upload-video-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.45) 50%,transparent 80%);animation:pmRenderKilau 1.6s linear infinite}
+.pm-upload-video-fill.tak-tentu{width:38%!important;animation:pmRenderJalan 1.5s ease-in-out infinite alternate}
+@keyframes pmUploadVideoPutar{to{transform:rotate(360deg)}}
+@keyframes pmUploadVideoNaik{0%,100%{transform:translateY(3px);opacity:.72}50%{transform:translateY(-3px);opacity:1}}
+@keyframes pmUploadVideoCentang{from{transform:scale(.45);opacity:0}70%{transform:scale(1.18)}to{transform:scale(1);opacity:1}}
+@media(max-width:430px){.pm-upload-video{gap:10px;padding:10px}.pm-upload-video-cincin{width:56px;height:56px;flex-basis:56px}.pm-upload-video-ikon{top:7px;width:22px;height:22px}.pm-upload-video-persen{bottom:8px;font-size:.72rem}}
+@media(prefers-reduced-motion:reduce){.pm-upload-video-cincin::before,.pm-upload-video-ikon,.pm-upload-video-fill,.pm-upload-video-fill::after,.pm-upload-video.selesai .pm-upload-video-centang{animation:none!important;transition:none!important}.pm-upload-video-fill.tak-tentu{transform:none;width:100%!important;opacity:.45}}
 /* Motion Grafis */
 .pm-textarea{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;min-height:96px;padding:12px 13px;border-radius:13px;background:#12100d;color:var(--pm-text,#f4eee1);border:1px solid var(--pm-line,#403627);font:inherit;font-size:1rem;line-height:1.55;resize:vertical}
 .pm-textarea::placeholder{color:#aa9d84;opacity:1}
@@ -1614,7 +1640,7 @@ label>.pm-dd{margin-top:6px}
 </div>
 <div id="pmDropVideo" style="display:none">
 <div class="pm-simple-ref-head"><b>Referensi video</b><span>MP4/MOV/WEBM maks 100 MB</span></div>
-<div id="pmVideoList" class="pm-media-slot" style="margin-top:0"></div>
+<div id="pmVideoList" class="pm-media-slot" style="margin-top:0"></div><div id="pmStudioUploadVideoAnim"></div>
 <div class="pm-sumber-baris"><button type="button" data-sumber="video">Upload video</button><button type="button" data-sumber-aset="video">Dari Aset Saya</button><button type="button" data-sumber-url="video">URL / link TikTok</button></div>
 <label style="display:block;margin-top:8px">Potong video — mulai dari detik<input id="pmVideoStart" class="pm-input" type="number" min="0" max="3600" step="1" placeholder="0 = dari awal"></label>
 <input id="pmFileVideo" type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none">
@@ -1697,7 +1723,7 @@ label>.pm-dd{margin-top:6px}
 <label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0;font-size:.84rem;line-height:1.5"><input type="checkbox" id="pmSumberHak" style="margin-top:3px"> <span>Ini konten milik saya atau saya punya izin/hak memakainya sebagai referensi. Konten privat, DRM, dan paywall tidak dilewati.</span></label>
 <button type="button" class="pm-btn" id="pmSumberUrlAmbil" style="width:100%">Ambil dari URL</button>
 </div>
-<p id="pmSumberStatus" class="pm-sub" style="margin:12px 0 0"></p>
+<div id="pmSumberUploadVideoAnim"></div><p id="pmSumberStatus" class="pm-sub" style="margin:12px 0 0"></p>
 </div>
 </div>
 </div>
@@ -1969,7 +1995,7 @@ label>.pm-dd{margin-top:6px}
 <p class="pm-mg-label">4 · Foto / video sendiri (opsional)</p>
 <p class="pm-sub" id="pmFlMediaInfo">Tanpa upload pun aman: visual stok dipilihkan tiap kalimat. Upload foto/video produkmu bila ingin ikut tampil, atau pilih Hanya Media Saya.</p>
 <input id="pmFlFile" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime" multiple style="display:none">
-<button type="button" class="pm-btn2" id="pmFlUpload">Upload media</button>
+<button type="button" class="pm-btn2" id="pmFlUpload">Upload media</button><div id="pmFlUploadVideoAnim"></div>
 <div class="pm-mg-media-list" id="pmFlMediaList"></div>
 </div>
 <div class="pm-mg-estimasi">
@@ -2020,7 +2046,7 @@ label>.pm-dd{margin-top:6px}
 <p class="pm-sub" id="pmRmMediaInfo">Video acuan wajib. Foto karakter/produk mengikuti batas model yang dipilih.</p>
 <input id="pmRmFileVideo" type="file" accept="video/mp4,video/webm,video/quicktime" style="display:none">
 <input id="pmRmFileFoto" type="file" accept="image/png,image/jpeg,image/webp" multiple style="display:none">
-<div class="pm-row"><button type="button" class="pm-btn" id="pmRmUploadVideo">Upload video acuan</button><button type="button" class="pm-btn2" id="pmRmUploadFoto">Upload foto target</button></div>
+<div class="pm-row"><button type="button" class="pm-btn" id="pmRmUploadVideo">Upload video acuan</button><button type="button" class="pm-btn2" id="pmRmUploadFoto">Upload foto target</button></div><div id="pmRmUploadVideoAnim"></div>
 <div class="pm-rm-media" id="pmRmMediaList"></div>
 <label class="pm-rm-hak" style="margin-top:12px"><input type="checkbox" id="pmRmHak"><span>Saya pemilik video/foto acuan ini atau sudah berizin memakainya untuk remake.</span></label>
 </div>
@@ -2106,7 +2132,7 @@ label>.pm-dd{margin-top:6px}
 <p class="pm-mg-label">4 · Logo / foto / video sendiri (opsional)</p>
 <p class="pm-sub" id="pmMgMediaInfo">Upload logo, screenshot, atau foto produkmu. AI memilahnya otomatis: logo tampil utuh di judul/penutup, screenshot masuk bingkai HP/browser, foto masuk bingkai atau latar. Tanpa logo pun aman — judul memakai ikon yang nyambung dengan tema.</p>
 <input id="pmMgFile" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime" multiple style="display:none">
-<button type="button" class="pm-btn2" id="pmMgUpload">Upload media</button>
+<button type="button" class="pm-btn2" id="pmMgUpload">Upload media</button><div id="pmMgUploadVideoAnim"></div>
 <div class="pm-mg-media-list" id="pmMgMediaList"></div>
 </div>
 <div class="pm-mg-estimasi">
@@ -2798,12 +2824,57 @@ document.querySelectorAll('[data-hapus-media]').forEach(function(b){b.onclick=fu
 if(j==='image'){var idx=mediaFoto.findIndex(function(x){return x&&x.id===b.dataset.id});if(idx>=0)mediaFoto[idx]=null;
 while(mediaFoto.length&&!mediaFoto[mediaFoto.length-1])mediaFoto.pop();}
 if(j==='video')mediaVideo=null;if(j==='audio')mediaAudio=null;renderMedia();}});}
-async function unggahMedia(file,jenis){if(wajibMasuk('upload referensi'))throw new Error('Masuk dulu untuk upload referensi.');var batas=jenis==='image'?20:jenis==='video'?100:30;
+var pmUploadVideoTimer={};
+function pmFormatUkuran(bytes){bytes=+bytes||0;if(!bytes)return '';if(bytes<1024)return bytes+' B';if(bytes<1048576)return (bytes/1024).toFixed(1).replace('.',',')+' KB';return (bytes/1048576).toFixed(1).replace('.',',')+' MB'}
+function pmJenisFileMedia(file){var t=String((file&&file.type)||'').toLowerCase(),n=String((file&&file.name)||'').toLowerCase();
+if(t.indexOf('video/')===0||/[.](mp4|mov|webm|m4v)$/.test(n))return 'video';
+if(t.indexOf('audio/')===0||/[.](mp3|wav|m4a|ogg)$/.test(n))return 'audio';return 'image'}
+function pmUploadVideoMulai(targetId,file,label){
+var host=targetId?el(targetId):null;
+if(!host)return {atur:function(){},proses:function(){},selesai:function(){},gagal:function(){}};
+clearTimeout(pmUploadVideoTimer[targetId]);
+var nama=(file&&file.name)||'Video',ukuran=pmFormatUkuran(file&&file.size);
+host.innerHTML='<div class="pm-upload-video" role="progressbar" aria-label="Progres upload video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">'
++'<div class="pm-upload-video-cincin" aria-hidden="true"><span class="pm-upload-video-ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/><path d="m10 9.5 4 2.5-4 2.5z" fill="currentColor" stroke="none"/></svg></span><span class="pm-upload-video-persen">0%</span><span class="pm-upload-video-centang">✓</span></div>'
++'<div class="pm-upload-video-info"><b>'+esc(label||'Mengunggah video')+'</b><small>'+esc(nama)+(ukuran?' · '+ukuran:'')+' · menyiapkan upload…</small><div class="pm-upload-video-track"><div class="pm-upload-video-fill"></div></div></div></div>';
+var box=host.firstElementChild,persenEl=box.querySelector('.pm-upload-video-persen'),fill=box.querySelector('.pm-upload-video-fill'),info=box.querySelector('small'),judul=box.querySelector('b'),terakhir=-1,selesai=false;
+function sembunyi(ms){clearTimeout(pmUploadVideoTimer[targetId]);pmUploadVideoTimer[targetId]=setTimeout(function(){if(host.contains(box))host.innerHTML=''},ms)}
+function atur(persen,teks){if(selesai)return;
+if(persen==null){persenEl.textContent='—';fill.classList.add('tak-tentu');box.removeAttribute('aria-valuenow')}
+else{persen=Math.max(0,Math.min(100,Math.round(persen)));if(persen<terakhir)persen=terakhir;terakhir=persen;
+persenEl.textContent=persen+'%';fill.classList.remove('tak-tentu');fill.style.width=persen+'%';box.setAttribute('aria-valuenow',String(persen))}
+if(teks)info.textContent=nama+(ukuran?' · '+ukuran:'')+' · '+teks}
+return {
+atur:atur,
+proses:function(){atur(100,'file terkirim, memproses di server PIN MEDIA…')},
+selesai:function(){if(selesai)return;selesai=true;box.classList.add('selesai');judul.textContent='Video berhasil diunggah';info.textContent=nama+(ukuran?' · '+ukuran:'')+' · siap dipakai';fill.classList.remove('tak-tentu');fill.style.width='100%';box.setAttribute('aria-valuenow','100');sembunyi(1800)},
+gagal:function(pesan){if(selesai)return;selesai=true;box.classList.add('gagal');judul.textContent='Upload video gagal';info.textContent=pesan||'Coba upload lagi.';sembunyi(5200)}
+}}
+function pmKirimFileXHR(url,method,file,headers,animasi){
+return new Promise(function(resolve,reject){
+var xhr=new XMLHttpRequest();xhr.open(method,url,true);xhr.withCredentials=true;
+Object.keys(headers||{}).forEach(function(k){xhr.setRequestHeader(k,headers[k])});
+if(xhr.upload){xhr.upload.onprogress=function(e){if(e.lengthComputable&&animasi)animasi.atur(e.loaded/e.total*100,'mengunggah ke server PIN MEDIA…')};
+xhr.upload.onload=function(){if(animasi)animasi.proses()}}
+xhr.onload=function(){var d={};try{d=JSON.parse(xhr.responseText||'{}')}catch(e){}
+resolve({ok:xhr.status>=200&&xhr.status<300,status:xhr.status,data:d})};
+xhr.onerror=function(){reject(new Error('Koneksi upload terputus. Coba lagi.'))};
+xhr.onabort=function(){reject(new Error('Upload video dibatalkan.'))};
+xhr.send(file)})}
+async function unggahMedia(file,jenis,opsi){opsi=opsi||{};if(wajibMasuk('upload referensi'))throw new Error('Masuk dulu untuk upload referensi.');var batas=jenis==='image'?20:jenis==='video'?100:30;
 if(file.size>batas*1024*1024)throw new Error(file.name+' melewati batas '+batas+' MB.');
 el('pmStatus').textContent='Mengunggah '+file.name+'…';
+var animasi=jenis==='video'?pmUploadVideoMulai(opsi.targetId||'pmStudioUploadVideoAnim',file,opsi.label||'Mengunggah video referensi'):null;
+try{
+if(jenis==='video'){
+var hasil=await pmKirimFileXHR('/api/web/upload','POST',file,{'X-Pinmedia-Web':'1','X-File-Name':encodeURIComponent(file.name),'Content-Type':file.type||'application/octet-stream'},animasi);
+if(!hasil.ok)throw new Error(hasil.data.error||'Upload gagal.');
+animasi.selesai();
+return {id:hasil.data.id,kind:hasil.data.kind||jenis,nama:file.name,size:file.size,preview:URL.createObjectURL(file)}}
 var r=await fetch('/api/web/upload',{method:'POST',headers:{'X-Pinmedia-Web':'1','X-File-Name':encodeURIComponent(file.name),'Content-Type':file.type||'application/octet-stream'},credentials:'same-origin',body:file});
 var d=await r.json();if(!r.ok)throw new Error(d.error||'Upload gagal.');
-return {id:d.id,kind:d.kind||jenis,nama:file.name,size:file.size,preview:URL.createObjectURL(file)}}
+return {id:d.id,kind:d.kind||jenis,nama:file.name,size:file.size,preview:URL.createObjectURL(file)}
+}catch(e){if(animasi)animasi.gagal(e.message||'Upload gagal.');throw e}}
 async function tanganiFiles(files,jenis,slot){try{
 var daftar=[].slice.call(files);
 if(!daftar.length)return;
@@ -2939,13 +3010,16 @@ if(!el('pmSumberHak').checked){el('pmSumberStatus').textContent='Centang pernyat
 imporReferensi({url:el('pmSumberUrl').value.trim(),hak:true})};
 async function imporReferensi(payload){var btn=el('pmSumberUrlAmbil');btn.disabled=true;
 el('pmSumberStatus').textContent='Mengambil media referensi…';
+var animasi=sumberTarget.jenis==='video'?pmUploadVideoMulai('pmSumberUploadVideoAnim',{name:payload.url?'Video dari URL':'Video dari Aset Saya',size:0},'Mengambil video referensi'):null;
+if(animasi)animasi.atur(null,'mengambil dan memproses video…');
 try{var r=await apiPost('/api/web/reference/import',
 Object.assign({kind:sumberTarget.jenis},payload));
-if(!r.ok){el('pmSumberStatus').textContent=r.data.error||'Media gagal diambil.';return}
+if(!r.ok){if(animasi)animasi.gagal(r.data.error||'Media gagal diambil.');el('pmSumberStatus').textContent=r.data.error||'Media gagal diambil.';return}
+if(animasi)animasi.selesai();
 pasangMediaReferensi(sumberTarget.jenis,sumberTarget.slot,
 {id:r.data.id,kind:r.data.kind,nama:r.data.nama||'Referensi',preview:r.data.preview||''});
 tutupSumber();
-}catch(e){el('pmSumberStatus').textContent='Media gagal diambil. Coba lagi.'}
+}catch(e){if(animasi)animasi.gagal('Media gagal diambil. Coba lagi.');el('pmSumberStatus').textContent='Media gagal diambil. Coba lagi.'}
 finally{btn.disabled=false}}
 /* Audio: simple/custom, gaya, judul, vokal, acak */
 document.querySelectorAll('[data-audio-mode]').forEach(function(b){b.onclick=function(){
@@ -3081,12 +3155,12 @@ async function mgUpload(files){
 if(wajibMasuk('upload media Motion Grafis'))return;
 var dur=mgDurasiAktif(),maksTotal=dur?dur.media_total:3,maksVideo=dur?dur.media_video:1;
 for(var i=0;i<files.length;i++){
-var file=files[i],jenis=file.type.indexOf('video/')===0?'video':'image';
+var file=files[i],jenis=pmJenisFileMedia(file);
 if(mgMedia.length>=maksTotal){mgStatus('Maksimal '+maksTotal+' media untuk durasi ini.');break}
 if(jenis==='video'&&mgMedia.filter(function(x){return x.kind==='video'}).length>=maksVideo){mgStatus('Maksimal '+maksVideo+' video untuk durasi ini.');continue}
 try{
 mgStatus('Mengunggah '+file.name+'…');
-var hasil=await unggahMedia(file,jenis);
+var hasil=await unggahMedia(file,jenis,{targetId:'pmMgUploadVideoAnim',label:'Mengunggah video Motion Grafis'});
 hasil.kind=hasil.kind||jenis;
 mgMedia.push(hasil);mgRenderMedia();
 mgStatus('Media siap: '+mgMedia.length+'/'+maksTotal+'.');
@@ -3294,11 +3368,11 @@ async function flUpload(files){
 if(wajibMasuk('upload media Video Faceless'))return;
 var dur=flDurasiAktif(),maksTotal=dur?dur.media_total:5;
 for(var i=0;i<files.length;i++){
-var file=files[i],jenis=file.type.indexOf('video/')===0?'video':'image';
+var file=files[i],jenis=pmJenisFileMedia(file);
 if(flMedia.length>=maksTotal){flStatus('Maksimal '+maksTotal+' media untuk durasi ini.');break}
 try{
 flStatus('Mengunggah '+file.name+'…');
-var hasil=await unggahMedia(file,jenis);
+var hasil=await unggahMedia(file,jenis,{targetId:'pmFlUploadVideoAnim',label:'Mengunggah video Faceless'});
 hasil.kind=hasil.kind||jenis;
 flMedia.push(hasil);flRenderMedia();
 flStatus('Media siap: '+flMedia.length+'/'+maksTotal+'.');
@@ -4744,10 +4818,18 @@ var batas=jenis==='video'?100:20;
 if(file.size>batas*1024*1024)throw new Error(file.name+' melewati batas '+batas+' MB.');
 if(jenis==='video')await rmCekDurasiVideo(file);
 rmStatus('Mengunggah '+file.name+'…');
+var animasi=jenis==='video'?pmUploadVideoMulai('pmRmUploadVideoAnim',file,'Mengunggah video acuan Remake'):null;
+try{
+if(jenis==='video'){
+var hasil=await pmKirimFileXHR('/api/web/upload','POST',file,{'X-Pinmedia-Web':'1','X-File-Name':encodeURIComponent(file.name),'Content-Type':file.type||'application/octet-stream'},animasi);
+if(!hasil.ok)throw new Error(hasil.data.error||'Upload gagal.');
+animasi.selesai();
+return {id:hasil.data.id,kind:hasil.data.kind||jenis,nama:file.name,size:file.size,preview:URL.createObjectURL(file)}}
 var r=await fetch('/api/web/upload',{method:'POST',headers:{'X-Pinmedia-Web':'1','X-File-Name':encodeURIComponent(file.name),'Content-Type':file.type||'application/octet-stream'},credentials:'same-origin',body:file});
 var d={};try{d=await r.json()}catch(e){}
 if(!r.ok)throw new Error(d.error||'Upload gagal.');
-return {id:d.id,kind:d.kind||jenis,nama:file.name,size:file.size,preview:URL.createObjectURL(file)}}
+return {id:d.id,kind:d.kind||jenis,nama:file.name,size:file.size,preview:URL.createObjectURL(file)}
+}catch(e){if(animasi)animasi.gagal(e.message||'Upload gagal.');throw e}}
 function rmKartuOrder(o){
 var status=labelStatusOrder(o.status),catatan='';
 if(o.status==='succeeded')catatan='Berhasil · juga ada di Riwayat dan Aset Saya.';
@@ -5072,8 +5154,11 @@ var kind=b.jenis==='gambar'?'image':b.jenis==='musik'?'audio':b.jenis;
 if(kind==='image'&&foto>=maksFoto)continue;
 if(kind==='video'&&!(a&&a.video))continue;
 if(kind==='audio'&&!(a&&a.audio))continue;
+var animasiRemix=kind==='video'?pmUploadVideoMulai('pmStudioUploadVideoAnim',{name:b.label||'Video formula',size:0},'Mengimpor video formula'):null;
+if(animasiRemix)animasiRemix.atur(null,'mengambil dan memproses video…');
 var r=await apiPost('/api/web/reference/import',{kind:kind,order_id:b.order_id,formula_order_id:x.order_id});
-if(!r.ok){gagal++;continue}
+if(!r.ok){if(animasiRemix)animasiRemix.gagal('Video formula gagal diimpor.');gagal++;continue}
+if(animasiRemix)animasiRemix.selesai();
 var item={id:r.data.id,kind:r.data.kind||kind,nama:b.label||r.data.nama||'Referensi formula',preview:b.url||r.data.preview||''};
 if(kind==='image')mediaFoto[foto++]=item;else if(kind==='video')mediaVideo=item;else mediaAudio=item}
 renderMedia();perbaruiEstimasi();

@@ -5847,27 +5847,100 @@ border-radius:18px;padding:24px}h1{font-size:20px;margin:0 0 8px}
 p{color:#cbbfa8;font-size:13px;line-height:1.5}input{width:100%;margin:14px 0}
 button{width:100%;padding:12px;border:0;border-radius:12px;background:#d4af37;
 color:#1c1508;font-weight:700;cursor:pointer}button:disabled{opacity:.5}
-#hasil{white-space:pre-wrap;word-break:break-all;font-size:12px}</style></head>
+#hasil{white-space:pre-wrap;word-break:break-all;font-size:12px}
+.upload-video{display:flex;align-items:center;gap:13px;border:1px solid #4a3a20;
+background:linear-gradient(145deg,#1b150d,#100c07);border-radius:16px;
+padding:12px 13px;margin-top:14px;overflow:hidden}.upload-video[hidden]{display:none}
+.cincin{position:relative;width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center}
+.cincin::before{content:"";position:absolute;inset:0;border-radius:50%;
+border:5px solid #3a3124;border-top-color:#dab96f;border-right-color:#eed49c;
+animation:putar 1.15s linear infinite}.ikon{position:absolute;top:9px;width:25px;
+height:25px;color:#eed49c;animation:naik 1.5s ease-in-out infinite}
+.ikon svg{width:100%;height:100%;display:block}.persen{position:absolute;bottom:10px;
+color:#eed49c;font-weight:900;font-size:.78rem;line-height:1;animation:none;transform:none}
+.centang{position:absolute;inset:0;display:none;place-items:center;color:#eed49c;
+font-size:2rem;font-weight:900}.upload-video.selesai .cincin::before{animation:none;border-color:#dab96f}
+.upload-video.selesai .ikon,.upload-video.selesai .persen{display:none}
+.upload-video.selesai .centang{display:grid;animation:centang .45s ease both}
+.upload-video.gagal .cincin::before{animation:none;border-color:#8a4a3a;border-top-color:#d98a70}
+.upload-video.gagal .ikon{animation:none;color:#d98a70}.info{min-width:0;flex:1}
+.info b{display:block;color:#f4eee1;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info small{display:block;color:#cbbfa8;font-size:.76rem;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+.track{height:9px;background:#2a2114;border-radius:99px;overflow:hidden;margin-top:9px;position:relative}
+.fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#8a6d35,#dab96f,#f2dfae);
+transition:width .25s ease;position:relative}.fill::after{content:"";position:absolute;inset:0;
+background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.45) 50%,transparent 80%);
+animation:kilau 1.6s linear infinite}@keyframes putar{to{transform:rotate(360deg)}}
+@keyframes naik{0%,100%{transform:translateY(3px);opacity:.72}50%{transform:translateY(-3px);opacity:1}}
+@keyframes centang{from{transform:scale(.45);opacity:0}70%{transform:scale(1.18)}to{transform:scale(1);opacity:1}}
+@keyframes kilau{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(max-width:430px){.upload-video{gap:10px;padding:10px}.cincin{width:56px;height:56px;flex-basis:56px}
+.ikon{top:7px;width:22px;height:22px}.persen{bottom:8px;font-size:.72rem}}
+@media(prefers-reduced-motion:reduce){.cincin::before,.ikon,.fill,.fill::after,
+.upload-video.selesai .centang{animation:none!important;transition:none!important}}
+</style></head>
 <body><main class="kartu"><h1>Upload Media PIN MEDIA</h1>
 <p>Link ini sekali pakai dan kedaluwarsa otomatis. Pilih satu file
 sesuai jenis yang diminta pembuat link.</p>
 <input id="file" type="file"><button id="kirim">Upload Sekarang</button>
-<p id="hasil"></p></main><script>
+<div id="animasi"></div><p id="hasil"></p></main><script>
 const token=__TOKEN__;
-document.getElementById('kirim').onclick=async()=>{
+function ukuran(b){if(!b)return '';if(b<1024)return b+' B';
+ if(b<1048576)return (b/1024).toFixed(1).replace('.',',')+' KB';
+ return (b/1048576).toFixed(1).replace('.',',')+' MB'}
+function fileVideo(f){return (f.type||'').indexOf('video/')===0||
+ /[.](mp4|mov|webm|m4v)$/i.test(f.name||'')}
+function mulaiAnimasi(f){
+ const host=document.getElementById('animasi');
+ if(!fileVideo(f)){host.innerHTML='';return null}
+ host.innerHTML='<div class="upload-video" role="progressbar" '+
+ 'aria-label="Progres upload video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">'+
+ '<div class="cincin" aria-hidden="true"><span class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/><path d="m10 9.5 4 2.5-4 2.5z" fill="currentColor" stroke="none"/></svg></span>'+
+ '<span class="persen">0%</span><span class="centang">✓</span></div>'+
+ '<div class="info"><b>Mengunggah video</b><small></small>'+
+ '<div class="track"><div class="fill"></div></div></div></div>';
+ const box=host.firstElementChild,persen=box.querySelector('.persen'),
+ fill=box.querySelector('.fill'),info=box.querySelector('small'),
+ judul=box.querySelector('b');let terakhir=-1;
+ const nama=f.name,besar=ukuran(f.size);
+ function atur(n,teks){n=Math.max(0,Math.min(100,Math.round(n)));
+  if(n<terakhir)n=terakhir;terakhir=n;persen.textContent=n+'%';
+  fill.style.width=n+'%';box.setAttribute('aria-valuenow',String(n));
+  info.textContent=nama+(besar?' · '+besar:'')+' · '+teks}
+ atur(0,'menyiapkan upload…');
+ return {atur,
+  proses(){atur(100,'file terkirim, memproses di server PIN MEDIA…')},
+  selesai(){box.classList.add('selesai');judul.textContent='Video berhasil diunggah';
+   info.textContent=nama+(besar?' · '+besar:'')+' · siap dipakai';
+   fill.style.width='100%';box.setAttribute('aria-valuenow','100')},
+  gagal(pesan){box.classList.add('gagal');judul.textContent='Upload video gagal';
+   info.textContent=pesan||'Coba upload lagi.'}};
+}
+document.getElementById('kirim').onclick=()=>{
  const f=document.getElementById('file').files[0];
  const hasil=document.getElementById('hasil');
  if(!f){hasil.textContent='Pilih file dulu.';return}
  const btn=document.getElementById('kirim');btn.disabled=true;
  hasil.textContent='Mengunggah...';
- try{
-  const r=await fetch('/api/v1/upload/'+token,{method:'PUT',
-   headers:{'X-File-Name':encodeURIComponent(f.name)},body:f});
-  const d=await r.json().catch(()=>({}));
-  hasil.textContent=r.ok?('Berhasil. media_id: '+d.media_id):
-   ('Gagal: '+(d.error||r.status));
- }catch(e){hasil.textContent='Gagal: '+e.message}
- btn.disabled=false;
+ const animasi=mulaiAnimasi(f),xhr=new XMLHttpRequest();
+ xhr.open('PUT','/api/v1/upload/'+token,true);
+ xhr.setRequestHeader('X-File-Name',encodeURIComponent(f.name));
+ if(xhr.upload){xhr.upload.onprogress=e=>{
+   if(e.lengthComputable&&animasi)
+    animasi.atur(e.loaded/e.total*100,'mengunggah ke server PIN MEDIA…')};
+  xhr.upload.onload=()=>{if(animasi)animasi.proses()}}
+ xhr.onload=()=>{let d={};try{d=JSON.parse(xhr.responseText||'{}')}catch(e){}
+  const ok=xhr.status>=200&&xhr.status<300;
+  if(ok){if(animasi)animasi.selesai();
+   hasil.textContent='Berhasil. media_id: '+d.media_id}
+  else{if(animasi)animasi.gagal(d.error||('Server menjawab '+xhr.status));
+   hasil.textContent='Gagal: '+(d.error||xhr.status)}
+  btn.disabled=false};
+ xhr.onerror=()=>{if(animasi)animasi.gagal('Koneksi upload terputus. Coba lagi.');
+  hasil.textContent='Gagal: koneksi terputus';btn.disabled=false};
+ xhr.onabort=()=>{if(animasi)animasi.gagal('Upload video dibatalkan.');
+  hasil.textContent='Gagal: upload dibatalkan';btn.disabled=false};
+ xhr.send(f);
 };
 </script></body></html>""".replace("__TOKEN__", json.dumps(token_aman))
 
