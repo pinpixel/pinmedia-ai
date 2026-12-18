@@ -2427,10 +2427,10 @@ function aturanAktif(){var m=modelAktif();if(!m)return null;return (m.modes||[])
 function varianAktif(){var m=modelAktif();if(!m)return null;var dur=el('pmDurasi').value?+el('pmDurasi').value:null,res=el('pmResolusi').value||null;
 var cocok=(m.varian||[]).filter(function(v){return (v.modes||[v.mode]).indexOf(modePilih)>=0&&(!dur||!v.durasi||v.durasi===dur)&&(!res||!v.resolusi||v.resolusi===res)});
 cocok.sort(function(a,b){return (b.tersedia-a.tersedia)||((b.durasi===dur)-(a.durasi===dur))||((b.resolusi===res)-(a.resolusi===res))||a.harga-b.harga});
-return cocok[0]||(m.varian||[])[0]||{harga:m.harga,tersedia:true}}
+return cocok[0]||(m.varian||[])[0]||{harga:0,tersedia:false}}
 function perbaruiEstimasi(){var v=varianAktif(),m=modelAktif();if(!v||!m)return;hargaPilih=v.harga;var jumlah=+el('pmJumlah').value||1,total=hargaPilih*jumlah;
-el('pmBiaya').textContent=fmt(total);
-el('pmBiayaRinci').textContent=m.nama+' · '+fmt(hargaPilih)+' kredit/hasil × '+jumlah+' hasil'+(v.perkiraan?' · harga perkiraan, selisih akhir mengikuti pemakaian nyata':'')+(v.tersedia?'':' · varian sedang tidak tersedia');
+el('pmBiaya').textContent=v.tersedia?fmt(total):'—';
+el('pmBiayaRinci').textContent=v.tersedia?(m.nama+' · '+fmt(hargaPilih)+' kredit/hasil × '+jumlah+' hasil'+(v.perkiraan?' · harga perkiraan, selisih akhir mengikuti pemakaian nyata':'')):(m.nama+' · varian sedang tidak tersedia, pilih mode/durasi/resolusi lain atau model lain');
 el('pmStudioSaldo').textContent=sudahMasuk?fmt(saldoWeb):'Guest';
 el('pmGen').disabled=!v.tersedia||(sudahMasuk&&total>saldoWeb);
 el('pmGen').textContent=!v.tersedia?'Model tidak tersedia':(!sudahMasuk?'Masuk untuk Generate · '+fmt(total)+' kredit':(total>saldoWeb?'Saldo tidak cukup':'Generate Sekarang · '+fmt(total)+' kredit'));}
@@ -2461,7 +2461,8 @@ isiPilihan('pmRasio',aspek,aspek.indexOf(aspekKini)>=0?aspekKini:(aspek.indexOf(
 el('pmRasio').disabled=!aspek.length;
 perbaruiEstimasi();}
 function jenisModel(m){return m.motion?'motion':m.jenis}
-function hargaMulai(m){var v=(m.varian||[]).filter(function(x){return x.tersedia}).map(function(x){return x.harga});return v.length?Math.min.apply(null,v):m.harga}
+function hargaMulai(m){var v=(m.varian||[]).filter(function(x){return x.tersedia&&x.harga>0}).map(function(x){return x.harga});return v.length?Math.min.apply(null,v):null}
+function hargaUrut(m){var h=hargaMulai(m);return h==null?1e12:h}
 function labelTier(t){return t==='premium'?'Premium':'Ekonomis'}
 function perbaruiJumlahModel(){
 var hitung={gambar:0,video:0,motion:0,musik:0};
@@ -2484,7 +2485,7 @@ el('pmPickerIkon').innerHTML=ikonModel(m.nama);
 el('pmPickerNama').textContent=m.nama;
 el('pmPickerTier').textContent=labelTier(m.tier);
 el('pmPickerMeta').textContent=(m.deskripsi||'Model '+labelTier(m.tier).toLowerCase()+' PIN MEDIA')+(m.durasi?' · '+m.durasi+' detik':'');
-el('pmPickerHarga').textContent='mulai '+fmt(hargaMulai(m))+' kredit';}
+el('pmPickerHarga').textContent=hargaMulai(m)==null?'Sedang tidak tersedia':'mulai '+fmt(hargaMulai(m))+' kredit';}
 function pilihModel(key,bukaStudio){var m=modelsWeb.filter(function(x){return x.key===key})[0];if(!m)return;
 modelPilih=key;studioJenis=jenisModel(m);
 document.querySelectorAll('[data-studio-tab]').forEach(function(b){var a=b.dataset.studioTab===studioJenis;b.classList.toggle('aktif',a);b.setAttribute('aria-selected',a?'true':'false')});
@@ -2501,16 +2502,16 @@ perlu=[...new Set(perlu)];
 if(!perlu.length)perlu.push('prompt saja');
 var dur=[...new Set((m.varian||[]).map(function(v){return v.durasi}).filter(Boolean))].sort(function(a,b){return a-b});
 return perlu.join(' · ')+(dur.length?' · durasi '+dur.join('/')+' detik':'')}
-function rentangHarga(m){var v=(m.varian||[]).filter(function(x){return x.tersedia}).map(function(x){return x.harga});
-if(!v.length)return fmt(m.harga)+' kredit';
+function rentangHarga(m){var v=(m.varian||[]).filter(function(x){return x.tersedia&&x.harga>0}).map(function(x){return x.harga});
+if(!v.length)return 'Tidak tersedia';
 var lo=Math.min.apply(null,v),hi=Math.max.apply(null,v);
 return lo===hi?fmt(lo)+' kredit':fmt(lo)+'–'+fmt(hi)+' kredit'}
 function renderModels(){perbaruiJumlahModel();
 var cari=(el('pmModelCari').value||'').toLowerCase();
 var daftar=modelsWeb.filter(function(m){return jenisModel(m)===studioJenis&&(studioTier==='semua'||(m.tier==='premium'?'premium':'standar')===studioTier)&&(!cari||(m.nama+' '+(m.deskripsi||'')).toLowerCase().indexOf(cari)>=0)});
-daftar.sort(function(a,b){return hargaMulai(a)-hargaMulai(b)});
+daftar.sort(function(a,b){return hargaUrut(a)-hargaUrut(b)});
 el('pmModels').innerHTML=daftar.length?daftar.map(function(m){
-var badge=m.tier==='premium'?'Premium':(hargaMulai(m)<=300?'Low Price':'Ekonomis');
+var badge=m.tier==='premium'?'Premium':((hargaMulai(m)!=null&&hargaMulai(m)<=300)?'Low Price':'Ekonomis');
 return '<button type="button" data-k="'+esc(m.key)+'" class="pmModel pm-model-row pm-model-card'+(m.key===modelPilih?' pilih':'')+'"><span class="pm-kartu-atas">'+ikonModel(m.nama)+'<b>'+esc(m.nama)+'</b><span class="pm-badge-model">'+badge+'</span></span><small>'+esc(m.deskripsi||labelTier(m.tier))+'</small><span class="pm-kebutuhan">'+esc({gambar:'Gambar',video:'Video',motion:'Motion Control',musik:'Audio'}[jenisModel(m)]||jenisModel(m))+' · '+esc(kebutuhanModel(m))+'</span><span class="pm-row-harga" style="margin-left:0;text-align:left">'+esc(rentangHarga(m))+'</span><span class="pm-pilih-btn">'+(m.key===modelPilih?'✓ Terpilih':'Pilih')+'</span></button>'}).join(''):'<p class="pm-sub" style="padding:8px 2px">Tidak ada model yang cocok. Coba kelas lain atau kata pencarian lain.</p>';
 document.querySelectorAll('.pmModel').forEach(function(b){b.onclick=function(){pilihModel(b.dataset.k,false);tutupPopupModel()}});}
 function bukaPopupModel(){renderModels();var pop=el('pmModelPopup');pop.classList.add('buka');pop.setAttribute('aria-hidden','false');setTimeout(function(){el('pmModelCari').focus({preventScroll:true})},60)}
@@ -2518,7 +2519,7 @@ function tutupPopupModel(){var pop=el('pmModelPopup');pop.classList.remove('buka
 function bukaStudioJenis(jenis){studioJenis=jenis;
 document.querySelectorAll('[data-studio-tab]').forEach(function(b){var a=b.dataset.studioTab===jenis;b.classList.toggle('aktif',a);b.setAttribute('aria-selected',a?'true':'false')});
 var cocok=modelsWeb.filter(function(m){return jenisModel(m)===jenis});
-cocok.sort(function(a,b){return ((a.tier==='premium')-(b.tier==='premium'))||hargaMulai(a)-hargaMulai(b)});
+cocok.sort(function(a,b){return ((a.tier==='premium')-(b.tier==='premium'))||hargaUrut(a)-hargaUrut(b)});
 if(cocok.length&&(jenisModel(modelAktif()||{})!==jenis))pilihModel(cocok[0].key,false);else renderModels();
 buka('studio');}
 var HALAMAN={dashboard:['dashboard','Dashboard'],studio:['studio-kreasi','Studio Kreasi'],karakter:['studio-karakter','Studio Karakter'],riwayat:['riwayat','Riwayat'],aset:['aset-saya','Aset Saya'],posting:['posting-karya','Posting Karya'],autopost:['auto-post','Auto Post'],editing:['ai-editing','AI Editing'],prompt:['buat-prompt-ai','Buat Prompt AI'],faceless:['video-faceless','Video Faceless'],remake:['remake-video','Remake Video'],motion:['motion-grafis','Motion Grafis'],gudang:['prompt-tool','Prompt Tool'],gudangpribadi:['gudang-prompt-pribadi','Gudang Prompt Pribadi'],galeri:['galeri-kreator','Galeri Kreator'],afiliasi:['kreator-afiliasi','Kreator & Afiliasi'],topup:['top-up-langganan','Top up & Langganan'],harga:['daftar-harga-model','Daftar Harga Model'],downloader:['video-downloader','Video Downloader'],kalodata:['integrasi-kalodata','Kalodata'],devapi:['developer-api','Developer API'],support:['bantuan-tiket','Bantuan & Tiket'],profil:['profil','Profil Saya']};
@@ -3243,7 +3244,7 @@ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.write
 else flStatus('Browser tidak mendukung salin otomatis, salin manual ya.');};
 
 
-async function muatKatalog(){var m=await (await fetch('/api/web/catalog')).json();modelsWeb=m.models||[];katalogWeb=modelsWeb;hargaCache=modelsWeb;karakterTools=m.karakter||karakterTools;
+async function muatKatalog(){var m=await (await fetch('/api/web/catalog')).json();modelsWeb=(m.models||[]).filter(function(x){return hargaMulai(x)!=null});katalogWeb=modelsWeb;hargaCache=modelsWeb;karakterTools=m.karakter||karakterTools;
 var awal=modelsWeb.filter(function(x){return x.key==='g_nb3v17'})[0]||modelsWeb.filter(function(x){return jenisModel(x)==='gambar'})[0]||modelsWeb[0];
 if(awal)pilihModel(awal.key,false);
 rmIsiModel(true);
@@ -3385,7 +3386,7 @@ el('pmHarga').querySelectorAll('[data-harga-pakai]').forEach(function(b){b.oncli
 if(karakterTools&&karakterTools.aksi){var karHtml='<h4 style="margin:4px 0 12px">Studio Karakter</h4><p class="pm-sub">Character sheet, variasi pose/ekspresi/outfit, ganti latar, face/background/outfit/pose swap. Estimasi per hasil mengikuti model gambar yang dipilih.</p><div class="pm-katalog-grid" style="margin-bottom:24px">'+karakterTools.aksi.map(function(a){return '<article class="pm-katalog-card"><b>'+esc(a.label)+'</b><div class="pm-model-meta"><span class="pm-model-jenis">karakter</span><span class="pm-model-harga">mulai '+fmt(a.harga_mulai)+' <small>kredit/hasil</small></span></div><p>'+esc(a.deskripsi)+'</p><button type="button" class="pm-btn2" data-harga-karakter="'+esc(a.key)+'" style="width:100%">Buka Studio Karakter</button></article>'}).join('')+'</div><h4 style="margin:4px 0 12px">Model AI</h4>';
 el('pmHarga').innerHTML=karHtml+el('pmHarga').innerHTML;
 el('pmHarga').querySelectorAll('[data-harga-karakter]').forEach(function(b){b.onclick=function(){karakterAksi=b.dataset.hargaKarakter;buka('karakter')}});}}
-async function muatHarga(){try{if(!hargaCache.length||!karakterTools){var d=await (await fetch('/api/web/catalog')).json();hargaCache=d.models||[];modelsWeb=hargaCache;karakterTools=d.karakter||karakterTools;}
+async function muatHarga(){try{if(!hargaCache.length||!karakterTools){var d=await (await fetch('/api/web/catalog')).json();hargaCache=(d.models||[]).filter(function(x){return hargaMulai(x)!=null});modelsWeb=hargaCache;karakterTools=d.karakter||karakterTools;}
 renderHarga();}catch(e){el('pmHarga').textContent='Katalog gagal dimuat.'}}
 ['pmHargaCari','pmHargaJenis','pmHargaTier','pmHargaUrut'].forEach(function(id){el(id).oninput=renderHarga;el(id).onchange=renderHarga});
 async function muatPoin(){var d=await (await fetch('/api/web/points')).json();renderReferral(d);
@@ -3740,7 +3741,7 @@ var PT_EN={'sinematik':'cinematic','foto realistis':'photorealistic','anime':'an
 'eye-level, lensa 35mm':'eye-level shot, 35mm lens','close-up, lensa 85mm, bokeh lembut':'close-up, 85mm lens, soft bokeh','wide shot, lensa 24mm':'wide shot, 24mm lens','drone aerial perlahan':'slow aerial drone shot','dolly-in perlahan':'slow dolly-in','handheld natural':'natural handheld camera','statis tripod':'locked-off tripod shot'};
 function ptModelList(jenis){return modelsWeb.filter(function(m){var j=jenisModel(m);
 return jenis==='gambar'?j==='gambar':(j==='video'||j==='motion')})
-.sort(function(a,b){return ((a.tier==='premium')-(b.tier==='premium'))||hargaMulai(a)-hargaMulai(b)})}
+.sort(function(a,b){return ((a.tier==='premium')-(b.tier==='premium'))||hargaUrut(a)-hargaUrut(b)})}
 function ptModel(key){return modelsWeb.filter(function(m){return m.key===key})[0]||null}
 function ptIsiModel(id,jenis){var box=el(id);if(!box)return;var kini=box.value;
 var daftar=ptModelList(jenis);
@@ -4203,11 +4204,11 @@ function aksiKarakterAktif(){var list=(karakterTools&&karakterTools.aksi)||[];re
 function varianKarakterAktif(){var m=modelKarakterAktif();if(!m)return null;var res=el('pmKarResolusi').value||null;
 var cocok=(m.varian||[]).filter(function(v){return !res||!v.resolusi||v.resolusi===res});
 cocok.sort(function(a,b){return (b.tersedia-a.tersedia)||((b.resolusi===res)-(a.resolusi===res))||a.harga-b.harga});
-return cocok[0]||{harga:m.harga,tersedia:true}}
+return cocok[0]||{harga:0,tersedia:false}}
 function estimasiKarakter(){var m=modelKarakterAktif(),v=varianKarakterAktif(),a=aksiKarakterAktif();if(!m||!v)return;
 var jumlah=+el('pmKarJumlah').value||1,total=v.harga*jumlah;
-el('pmKarBiaya').textContent=fmt(total);
-el('pmKarBiayaRinci').textContent=a.label+' · '+m.nama+' · '+fmt(v.harga)+' kredit/hasil × '+jumlah+' hasil'+(v.perkiraan?' · harga perkiraan, selisih akhir mengikuti pemakaian nyata':'')+(v.tersedia?'':' · varian sedang tidak tersedia');
+el('pmKarBiaya').textContent=v.tersedia?fmt(total):'—';
+el('pmKarBiayaRinci').textContent=v.tersedia?(a.label+' · '+m.nama+' · '+fmt(v.harga)+' kredit/hasil × '+jumlah+' hasil'+(v.perkiraan?' · harga perkiraan, selisih akhir mengikuti pemakaian nyata':'')):(a.label+' · '+m.nama+' · varian sedang tidak tersedia, pilih model lain');
 el('pmKarSaldo').textContent=fmt(saldoWeb);
 var k=karakterAktif(),butuhKedua=!!a.foto_kedua,perluKarakter=a.key!=='pembuat';
 el('pmKarGenerate').disabled=(perluKarakter&&!k)||!v.tersedia||(sudahMasuk&&total>saldoWeb)||(butuhKedua&&!karakterFotoKedua);
@@ -4465,8 +4466,8 @@ el('pmPrSalin').onclick=function(){if(!prHasil)buatPrompt();salinTeks(gabungNega
 function rmModes(m){return (m&&m.modes||[]).filter(function(x){return x.video&&x.video.required})}
 function rmModel(){return modelsWeb.filter(function(m){return m.key===el('pmRmModel').value})[0]||null}
 function rmMode(){var m=rmModel();return rmModes(m).filter(function(x){return x.mode===el('pmRmMode').value})[0]||rmModes(m)[0]||null}
-function rmHargaMulai(m){var modes=rmModes(m).map(function(x){return x.mode});var v=(m.varian||[]).filter(function(x){return x.tersedia&&(x.modes||[x.mode]).some(function(z){return modes.indexOf(z)>=0})}).map(function(x){return x.harga});if(!v.length)v=(m.varian||[]).filter(function(x){return x.tersedia}).map(function(x){return x.harga});return v.length?Math.min.apply(null,v):m.harga}
-function rmModelLayak(){return modelsWeb.filter(function(m){return m.jenis==='video'&&rmModes(m).length}).sort(function(a,b){return ((a.tier==='premium')-(b.tier==='premium'))||rmHargaMulai(a)-rmHargaMulai(b)})}
+function rmHargaMulai(m){var modes=rmModes(m).map(function(x){return x.mode});var v=(m.varian||[]).filter(function(x){return x.tersedia&&(x.modes||[x.mode]).some(function(z){return modes.indexOf(z)>=0})}).map(function(x){return x.harga});if(!v.length)v=(m.varian||[]).filter(function(x){return x.tersedia}).map(function(x){return x.harga});return v.length?Math.min.apply(null,v):null}
+function rmModelLayak(){return modelsWeb.filter(function(m){return m.jenis==='video'&&rmModes(m).length&&rmHargaMulai(m)!=null}).sort(function(a,b){return ((a.tier==='premium')-(b.tier==='premium'))||rmHargaMulai(a)-rmHargaMulai(b)})}
 function rmVarian(){var m=rmModel(),mode=rmMode();if(!m||!mode)return null;var dur=el('pmRmDurasi').value?+el('pmRmDurasi').value:null,res=el('pmRmResolusi').value||null;
 var cocok=(m.varian||[]).filter(function(v){return (v.modes||[v.mode]).indexOf(mode.mode)>=0&&(!dur||!v.durasi||v.durasi===dur)&&(!res||!v.resolusi||v.resolusi===res)});
 if(!cocok.length)cocok=(m.varian||[]).filter(function(v){return (v.modes||[v.mode]).indexOf('default')>=0&&(!dur||!v.durasi||v.durasi===dur)&&(!res||!v.resolusi||v.resolusi===res)});
@@ -4531,8 +4532,8 @@ el('pmRmTelegramInfo').textContent=telegramTerhubung?'Hasil remake juga dikirim 
 if(!m||!mode||!v){el('pmRmHarga').textContent='Model belum tersedia';el('pmRmSaldo').textContent='Katalog model belum termuat atau varian tidak tersedia.';el('pmRmGenerate').disabled=true;return}
 var total=v.harga*jumlah,img=mode.images||{min:0,max:0};
 el('pmRmModelInfo').textContent=m.nama+' · '+(mode.label||mode.mode)+' · video acuan wajib · foto target '+img.min+'-'+Math.min(3,img.max||0)+(m.deskripsi?' · '+m.deskripsi:'');
-el('pmRmHarga').textContent='Generate '+fmt(total)+' kredit';
-el('pmRmSaldo').textContent=(sudahMasuk?('Saldo kamu '+fmt(saldoWeb)+' kredit · '):'Guest bisa lihat model & harga · ')+fmt(v.harga)+' kredit/hasil × '+jumlah+' hasil'+(v.perkiraan?' · harga perkiraan':'')+(v.tersedia?' · gagal = kredit kembali':' · varian sedang tidak tersedia');
+el('pmRmHarga').textContent=v.tersedia?('Generate '+fmt(total)+' kredit'):'Model tidak tersedia';
+el('pmRmSaldo').textContent=v.tersedia?((sudahMasuk?('Saldo kamu '+fmt(saldoWeb)+' kredit · '):'Guest bisa lihat model & harga · ')+fmt(v.harga)+' kredit/hasil × '+jumlah+' hasil'+(v.perkiraan?' · harga perkiraan':'')+' · gagal = kredit kembali'):'Varian sedang tidak tersedia, pilih mode/durasi/resolusi lain atau model lain. Kredit tidak dipotong.';
 var btn=el('pmRmGenerate');
 btn.disabled=rmSedangGenerate||!v.tersedia||(sudahMasuk&&total>saldoWeb);
 btn.textContent=rmSedangGenerate?'Memulai generate…':(!v.tersedia?'Model tidak tersedia':(!sudahMasuk?'Masuk untuk Generate · '+fmt(total)+' kredit':(total>saldoWeb?'Saldo tidak cukup':'Generate Remake · '+fmt(total)+' kredit')));}

@@ -273,11 +273,13 @@ def info_harga():
                     "biaya_supplier": _biaya.get(k, PENAWARAN[k][3]),
                     "markup": markup(k),
                     "harga_jual": harga_jual(
-                        _biaya.get(k, PENAWARAN[k][3]), k)}
+                        _biaya.get(k, PENAWARAN[k][3]), k),
+                    "tersedia": tersedia_model(k)}
                 for k in PENAWARAN}
 
 
-_KUNCI = threading.Lock()
+# RLock: info_harga/pilih_varian memanggil varian() di dalam kunci.
+_KUNCI = threading.RLock()
 _biaya = {k: awal for k, (_, _, _, awal) in PENAWARAN.items()}
 _tertahan = {}
 _varian = {}
@@ -447,6 +449,23 @@ def varian(kunci):
     return hasil
 
 
+def tersedia_model(kunci):
+    """True bila model punya minimal satu varian yang bisa dibeli.
+
+    Model yang semua variannya mati (pricing hilang/harga null/
+    status supplier unavailable) tidak boleh tampil berharga di
+    katalog publik, daftar harga, atau tombol bot.
+    """
+    return any(v["tersedia"] and v["harga"] > 0 for v in varian(kunci))
+
+
+def harga_mulai(kunci):
+    """Harga jual termurah dari varian tersedia; 0 bila model mati."""
+    harga = [v["harga"] for v in varian(kunci)
+             if v["tersedia"] and v["harga"] > 0]
+    return min(harga) if harga else 0
+
+
 def pilih_varian(kunci, mode=None, durasi=None, resolusi=None):
     """Cari varian persis; return dict internal termasuk biaya.
 
@@ -533,6 +552,18 @@ def metadata(kunci):
                            "images": {"min": 0, "max": 1},
                            "video": {"required": True,
                                      "max_seconds": 180}}],
+                "status": "available"}
+    if kunci == "m_omniv7":
+        # Slug omni-flash-v7 di supplier: mode default saja (teks
+        # atau 1 foto), rasio 9:16/16:9, 720p, 10/15 detik.
+        # Fallback generik video (t2v/i2v/f2f/r2v/v2v, 1:1) salah
+        # untuk model ini dan membuat varian tidak cocok.
+        return {"deskripsi": "", "aspek": ["9:16", "16:9"],
+                "resolusi": ["720p"], "resolusi_bawaan": "720p",
+                "modes": [{"mode": "default",
+                           "label": "Teks / foto ke video",
+                           "prompt": "optional",
+                           "images": {"min": 0, "max": 1}}],
                 "status": "available"}
     if kunci in ("m_minimaxh3", "m_seed2515", "m_kling4r2v"):
         return {"deskripsi": "", "aspek": ["9:16", "16:9", "1:1"],
@@ -728,6 +759,17 @@ def sinkron(paksa=False, setujui_besar=False):
             _varian[kunci] = hasil
         if metadata_baru:
             _metadata.update(metadata_baru)
+            # Slug yang hilang dari /models pada sinkron yang
+            # cakupannya luas = model sudah tidak ditawarkan
+            # supplier; status lama (available) tidak boleh
+            # menghidupkannya lagi. Cakupan sempit (respons parsial)
+            # tidak dipakai untuk mematikan katalog.
+            if len(metadata_baru) >= max(10, len(PENAWARAN) // 2):
+                for kunci in PENAWARAN:
+                    if kunci not in metadata_baru:
+                        lama_meta = dict(_metadata.get(kunci) or {})
+                        lama_meta["status"] = "unavailable"
+                        _metadata[kunci] = lama_meta
         _terakhir_sinkron = int(time.time())
         MODELS.update(_bangun(_biaya))
         _simpan_cache()
@@ -749,17 +791,40 @@ def setujui_tertahan():
 
 
 def harga_termurah(jenis):
-    harga = [v[2] for v in MODELS.values() if v[1] == jenis and v[2] > 0]
+    # Hanya varian yang benar-benar bisa dibeli; harga seed model
+    # mati tidak boleh jadi klaim "mulai RpX" di landing/bot.
+    harga = [harga_mulai(k) for k, v in MODELS.items()
+             if v[1] == jenis and harga_mulai(k) > 0]
     return min(harga) if harga else 0
 
 
+def _jeda_sinkron():
+    """Detik sampai sinkron berikutnya.
+
+    Cache yang masih segar ditunggu sampai TTL-nya habis (bukan
+    TTL penuh lagi), supaya status model yang berubah di supplier
+    tidak basi sampai dua jam setelah restart. Bila sinkron terakhir
+    gagal (ts lama), coba lagi dalam 5 menit.
+    """
+    sisa = TTL - (time.time() - _terakhir_sinkron)
+    if sisa > 0:
+        return max(60, min(TTL, sisa))
+    return 300
+
+
 def _putaran_latar():
+    # Sinkron paksa sekali saat proses start (deploy/restart):
+    # cache di disk bisa memuat status varian basi, mis. model yang
+    # tadinya unavailable di pricing kini sudah available lagi di
+    # supplier. Gagal jaringan tetap memakai cache lama.
+    pertama = True
     while True:
         try:
-            sinkron()
+            sinkron(paksa=pertama)
         except Exception:
             pass
-        time.sleep(max(60, TTL))
+        pertama = False
+        time.sleep(_jeda_sinkron())
 
 
 _muat_cache()

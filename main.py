@@ -180,6 +180,10 @@ def catat(chat, mid):
         except Exception: pass
 def _label_harga_terkini(teks_tombol, data):
     # Label tombol boleh menulis harga lama; tampilkan harga katalog.
+    # Model yang semua variannya mati tidak tampil berharga.
+    if data in MODELS and not katalog.tersedia_model(data):
+        bersih = _re_harga.sub(r"[\d][\d.]*\s*(Kredit|kredit)?\s*$", "", teks_tombol).rstrip(" ·-")
+        return bersih + " · tidak tersedia"
     if data in MODELS:
         harga = f"{MODELS[data][2]:,}".replace(",", ".")
         baru, n = _re_harga.subn(r"[\d][\d.]*\s*(Kredit|kredit)?\s*$",
@@ -235,8 +239,11 @@ def daftar_harga_jenis(chat, jenis):
     for kunci, (model, j, harga, durasi) in sorted(MODELS.items(), key=lambda kv: kv[1][2]):
         if j != jenis or kunci.startswith("f_"):
             continue
+        harga = katalog.harga_mulai(kunci)
+        if not harga:
+            continue  # model mati: sembunyikan, jangan tampilkan harga
         dur = f" {durasi} detik" if durasi else ""
-        baris.append(f"{ikon} {katalog.nama_tampil(kunci, model)}{dur} — {harga:,} kredit".replace(",", "."))
+        baris.append(f"{ikon} {katalog.nama_tampil(kunci, model)}{dur} — mulai {harga:,} kredit".replace(",", "."))
     teks = "\n".join(baris)
     lain = ("🎬 DAFTAR HARGA VIDEO", "harga_video") if jenis == "gambar" else ("🖼 DAFTAR HARGA GAMBAR", "harga_gambar")
     kirim(chat, teks, [[lain], [("⬅️ Menu Utama", "menu")]])
@@ -1490,6 +1497,9 @@ def main():
                 diterapkan = katalog.setujui_tertahan()
                 kirim(chat, f"✅ {len(diterapkan)} perubahan harga diterapkan ke katalog web & bot.",
                       [[("⬅️ Admin", "admin")]])
+            elif data in MODELS and not katalog.tersedia_model(data):
+                kirim(chat, f"⚠️ {katalog.nama_tampil(data)} sedang tidak tersedia. Pilih model lain ya, kredit tidak dipotong.",
+                      [[("⬅️ Menu Utama", "menu")]])
             elif data in MODELS:
                 model, jenis, harga, durasi = MODELS[data]
                 c = db(); c.execute("CREATE TABLE IF NOT EXISTS gen_sesi(id INTEGER PRIMARY KEY, cbkey TEXT, tahap TEXT, foto TEXT)")
@@ -1500,6 +1510,9 @@ def main():
                 else:
                     kirim(chat, f"✅ KONFIRMASI GENERATE\n━━━━━━━━━━━━━━\nModel: {katalog.nama_tampil(data, model)}\nJenis: {jenis}" + (f" • Durasi {durasi} detik" if durasi else "") + f"\n💰 Biaya: {harga:,} kredit\n👛 Saldo sekarang: {saldo(uid):,} kredit\n👛 Saldo sesudah: {saldo(uid)-harga:,} kredit\n\nKredit baru dipotong setelah kamu kirim prompt. Gagal render = kredit kembali otomatis.".replace(",","."),
                       [[(f"🚀 LANJUTKAN · {harga:,} Kredit".replace(",","."), "gen_"+data)],[("⬅️ Batal","menu")]])
+            elif data.startswith("gen_") and data[4:] in MODELS and not katalog.tersedia_model(data[4:]):
+                kirim(chat, f"⚠️ {katalog.nama_tampil(data[4:])} sedang tidak tersedia. Pilih model lain ya, kredit tidak dipotong.",
+                      [[("⬅️ Menu Utama", "menu")]])
             elif data.startswith("gen_") and data[4:] in MODELS:
                 key = data[4:]; model, jenis, harga, durasi = MODELS[key]
                 c = db(); c.execute("CREATE TABLE IF NOT EXISTS gen_sesi(id INTEGER PRIMARY KEY, cbkey TEXT, tahap TEXT, foto TEXT)")
@@ -4201,8 +4214,7 @@ def _ringkasan_kategori_karakter(opsi):
 
 
 def _harga_mulai_model(kunci):
-    varian = [v["harga"] for v in katalog.varian(kunci) if v["tersedia"]]
-    return min(varian) if varian else MODELS[kunci][2]
+    return katalog.harga_mulai(kunci)
 
 
 def _katalog_karakter():
@@ -4210,7 +4222,7 @@ def _katalog_karakter():
               "harga": _harga_mulai_model(k),
               "aspek": katalog.metadata(k).get("aspek") or [],
               "varian": katalog.varian(k)}
-             for k in KARAKTER_MODEL_KEYS]
+             for k in KARAKTER_MODEL_KEYS if katalog.tersedia_model(k)]
     harga_mulai = min((m["harga"] for m in model), default=0)
     aksi = [dict({"key": k, "harga_mulai": harga_mulai}, **v)
             for k, v in KARAKTER_AKSI.items()]
@@ -4684,7 +4696,11 @@ def _katalog_publik():
         meta = katalog.metadata(k)
         varian = katalog.varian(k)
         harga_mulai = min((x["harga"] for x in varian if x["tersedia"]),
-                          default=v[2])
+                          default=0)
+        if not harga_mulai:
+            # Semua varian mati di supplier: sembunyikan model dari
+            # katalog publik, jangan tampilkan harga seed lama.
+            continue
         hasil.append({
             "key": k, "nama": WEB_MODELS.get(k, katalog.nama_tampil(k)),
             "jenis": v[1],

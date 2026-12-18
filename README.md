@@ -699,3 +699,46 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   Downloader SIAP + resolver `2026-12-18.2`, lalu uji satu link
   YouTube publik milik sendiri/berizin dan pastikan hasil masuk
   Riwayat & Aset Saya.
+
+## Perbaikan katalog Omni Flash V7 + model mati (belum deploy, 18 Des 2026)
+- Audit live: slug supplier `omni-flash-v7` sebenarnya **available**
+  (mode `default` saja, teks/1 foto, rasio 9:16/16:9, 720p,
+  10 detik biaya 400 -> jual 560, 15 detik biaya 500 -> jual 700).
+  Di PIN MEDIA tampil 560 tetapi "varian sedang tidak tersedia"
+  dan pilihan Resolusi hilang: cache katalog di server memuat
+  varian mati seed (tanpa resolusi) dari sinkron saat pricing
+  model ini belum ada/harga null, lalu status basi itu bertahan
+  karena loop sinkron tidur TTL penuh setelah cache-hit dan
+  restart tidak memaksa sinkron segar.
+- `katalog.py`: metadata fallback `m_omniv7` kini persis supplier
+  (default, 0-1 foto, 9:16/16:9, 720p) menggantikan fallback
+  generik t2v/i2v/f2f/r2v/v2v; sinkron paksa sekali saat proses
+  start; jeda loop mengikuti sisa TTL (gagal jaringan coba lagi
+  5 menit, cache lama tetap dipakai); slug yang hilang dari
+  `/models` pada sinkron cakupan luas ditandai unavailable;
+  `tersedia_model()`/`harga_mulai()` baru; `harga_termurah()`
+  hanya dari varian tersedia; kunci katalog jadi RLock
+  (info_harga/pilih_varian memanggil varian() di dalam kunci).
+- Model yang semua variannya mati kini **disembunyikan jujur**:
+  hilang dari katalog publik web/API dan Studio Karakter,
+  daftar harga bot, dan label tombol bot ("· tidak tersedia"
+  tanpa angka); dashboard menyaring katalog klien, `hargaMulai`
+  tidak lagi jatuh ke harga seed, dan estimasi Studio/Karakter/
+  Remake tidak menampilkan angka harga untuk varian mati.
+  Admin tetap melihat semua model di Harga & Margin dengan flag
+  `tersedia`.
+- Verifikasi lokal mock: fallback metadata Omni V7 benar; cache
+  basi mati -> harga_mulai 0; sinkron mock pricing+models ->
+  10dtk/720p 560 tersedia dan 15dtk 700 tersedia,
+  pilih_varian persis; pricing hilang -> mati jujur; jeda TTL
+  benar; katalog publik Omni hidup tampil 560/700 dan mati
+  hilang (81 -> 80 pada mock), semua harga tampil >0; label bot
+  mati tanpa angka. py_compile + node --check dashboard OK.
+  Generate berbayar sungguhan belum diuji.
+- Deploy bila rendi setuju: upload `katalog.py`, `main.py`,
+  `dashboard.py` (README opsional), restart satu kali (sinkron
+  katalog segar jalan saat start), jangan timpa `.env`/`bot.db`/
+  `storage/`/`katalog_cache.json`. Setelah live cek Studio
+  Kreasi Omni Flash V7: mode Teks/foto, rasio 9:16, durasi
+  10/15, resolusi 720p, biaya 560/700, tombol Generate aktif;
+  model yang memang mati di supplier tidak tampil di katalog.
