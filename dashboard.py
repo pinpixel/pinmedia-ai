@@ -1913,7 +1913,7 @@ label>.pm-dd{margin-top:6px}
 </div>
 <label class="pm-mg-news" style="margin-top:11px"><input type="checkbox" id="pmFlTelegram"><span><b>Kirim hasil ke Telegram</b><small id="pmFlTelegramInfo">Hasil render juga dikirim ke bot Telegram yang terhubung.</small></span></label>
 <div class="pm-mg-estimasi" style="margin-top:11px">
-<div><b id="pmFlRenderHarga"></b><small>Waktu mengikuti antrean supplier · MP4 stok visual + narasi + musik + teks per kata · caption &amp; hashtag disertakan</small></div>
+<div><b id="pmFlRenderHarga"></b><small>Waktu mengikuti antrean sistem render PIN MEDIA · MP4 stok visual + narasi + musik + teks per kata · caption &amp; hashtag disertakan</small></div>
 <button type="button" class="pm-btn" id="pmFlRender">Setujui &amp; Render</button>
 </div>
 </div>
@@ -2050,7 +2050,7 @@ label>.pm-dd{margin-top:6px}
 </div>
 <label class="pm-mg-news" style="margin-top:11px"><input type="checkbox" id="pmMgTelegram"><span><b>Kirim hasil ke Telegram</b><small id="pmMgTelegramInfo">Hasil render juga dikirim ke bot Telegram yang terhubung.</small></span></label>
 <div class="pm-mg-estimasi" style="margin-top:11px">
-<div><b id="pmMgRenderHarga"></b><small>Waktu mengikuti antrean supplier · MP4 siap posting · caption &amp; hashtag disertakan</small></div>
+<div><b id="pmMgRenderHarga"></b><small>Waktu mengikuti antrean sistem render PIN MEDIA · MP4 siap posting · caption &amp; hashtag disertakan</small></div>
 <button type="button" class="pm-btn" id="pmMgRender">Setujui &amp; Render</button>
 </div>
 </div>
@@ -2075,7 +2075,7 @@ label>.pm-dd{margin-top:6px}
 <div data-panel="gudang" data-page="prompt-tool" role="region" aria-label="Halaman Prompt Tool" style="display:none">
 <div class="pm-tool">
 <div class="pm-card pm-mg-hero"><h3>Prompt Tool <span class="pm-badge">Gratis</span></h3>
-<p>Susun prompt gambar &amp; video plus naskah video dari satu ide, memakai daftar model katalog PIN MEDIA. <b>100% gratis dan lokal di browser</b> — tidak memotong kredit, tidak memakai stok supplier, Guest boleh memakai dan menyalin. Kredit hanya terpakai nanti bila kamu generate di Studio Kreasi.</p>
+<p>Susun prompt gambar &amp; video plus naskah video dari satu ide, memakai daftar model katalog PIN MEDIA. <b>100% gratis dan lokal di browser</b> — tidak memotong kredit, tidak memakai stok render PIN MEDIA, Guest boleh memakai dan menyalin. Kredit hanya terpakai nanti bila kamu generate di Studio Kreasi.</p>
 <div class="pm-mg-steps"><span><b>1</b> Pilih model &amp; framework</span><span><b>2</b> Isi ide</span><span><b>3</b> Prompt + naskah jadi</span><span><b>4</b> Pakai di Studio</span></div>
 <div class="pm-row" style="margin:12px 0 0"><button type="button" class="pm-btn2" data-goto="gudangpribadi">Buka Gudang Prompt Pribadi (simpanan akun)</button></div></div>
 <div class="pm-pt-tabs" role="tablist" aria-label="Bagian Prompt Tool">
@@ -2437,7 +2437,7 @@ curl https://pinmedia.biz.id/api/v1/status/ORDER_ID \
 <h5>KONSOL ADMIN</h5>
 <h5>Operasional</h5>
 <button class="pm-menu aktif" data-admin-view="ringkasan"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20v-9M10 20V4M16 20v-7M3 21h18"/></svg> Ringkasan</button>
-<button class="pm-menu" data-admin-view="stok"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg> Stok Supplier <span class="pm-badge" data-admin-badge="stok"></span></button>
+<button class="pm-menu" data-admin-view="stok"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg> Stok Render <span class="pm-badge" data-admin-badge="stok"></span></button>
 <button class="pm-menu" data-admin-view="order"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/></svg> Order &amp; Pembayaran <span class="pm-badge" data-admin-badge="order"></span></button>
 <button class="pm-menu" data-admin-view="pengguna"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.4 3.2-5 6.5-5s5.8 1.6 6.5 5"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18.5 15.3c1.7.7 2.7 2.2 3 4.7"/></svg> Pengguna</button>
 <button class="pm-menu" data-admin-view="tiket"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 13a8 8 0 0 1 16 0"/><path d="M3 16a2 2 0 0 1 2-2h1v6H5a2 2 0 0 1-2-2zM21 16a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2z"/><path d="M18 20a3 3 0 0 1-3 2h-2"/></svg> Tiket Support <span class="pm-badge" data-admin-badge="tiket"></span></button>
@@ -2448,12 +2448,12 @@ curl https://pinmedia.biz.id/api/v1/status/ORDER_ID \
 </nav>
 <div class="pm-main">
 <div class="pm-admin-toolbar"><b>Panel Admin</b><small id="pmAdminDimuat">Data operasional PIN MEDIA AI</small><button type="button" class="pm-btn2" id="pmAdminRefresh">Muat ulang data</button></div>
-<nav class="pm-admin-nav-mobile" aria-label="Menu admin (geser)"><button type="button" class="pm-admin-chip" data-admin-view="ringkasan">Ringkasan</button><button type="button" class="pm-admin-chip" data-admin-view="stok">Stok Supplier <span class="pm-badge" data-admin-badge="stok"></span></button><button type="button" class="pm-admin-chip" data-admin-view="order">Order &amp; Pembayaran <span class="pm-badge" data-admin-badge="order"></span></button><button type="button" class="pm-admin-chip" data-admin-view="pengguna">Pengguna</button><button type="button" class="pm-admin-chip" data-admin-view="tiket">Tiket Support <span class="pm-badge" data-admin-badge="tiket"></span></button><button type="button" class="pm-admin-chip" data-admin-view="harga">Harga &amp; Margin <span class="pm-badge" data-admin-badge="harga"></span></button><button type="button" class="pm-admin-chip" data-admin-view="pencairan">Pencairan Poin <span class="pm-badge" data-admin-badge="cair"></span></button></nav>
+<nav class="pm-admin-nav-mobile" aria-label="Menu admin (geser)"><button type="button" class="pm-admin-chip" data-admin-view="ringkasan">Ringkasan</button><button type="button" class="pm-admin-chip" data-admin-view="stok">Stok Render <span class="pm-badge" data-admin-badge="stok"></span></button><button type="button" class="pm-admin-chip" data-admin-view="order">Order &amp; Pembayaran <span class="pm-badge" data-admin-badge="order"></span></button><button type="button" class="pm-admin-chip" data-admin-view="pengguna">Pengguna</button><button type="button" class="pm-admin-chip" data-admin-view="tiket">Tiket Support <span class="pm-badge" data-admin-badge="tiket"></span></button><button type="button" class="pm-admin-chip" data-admin-view="harga">Harga &amp; Margin <span class="pm-badge" data-admin-badge="harga"></span></button><button type="button" class="pm-admin-chip" data-admin-view="pencairan">Pencairan Poin <span class="pm-badge" data-admin-badge="cair"></span></button></nav>
 <div class="pm-admin-panel" data-admin-panel="ringkasan" data-page="admin/ringkasan" role="region" aria-label="Halaman Admin Ringkasan"><h3>Ringkasan</h3><p class="pm-sub">Yang perlu tindakan dulu, lalu angka utama dari data asli web + bot. Kartu bisa diklik untuk membuka menunya.</p><div id="pmAdminRingkasan">Memuat...</div></div>
 <div class="pm-admin-panel" data-admin-panel="order" data-page="admin/order-pembayaran" role="region" aria-label="Halaman Admin Order Pembayaran" style="display:none"><h3>Order &amp; Pembayaran</h3><p class="pm-sub">Verifikasi invoice manual, cek gateway QRIS, moderasi, dan order generate terbaru.</p><div id="pmAdminOrder">Memuat...</div></div>
 <div class="pm-admin-panel" data-admin-panel="pencairan" data-page="admin/pencairan-poin" role="region" aria-label="Halaman Admin Pencairan Poin" style="display:none"><h3>Pencairan Poin</h3><p class="pm-sub">Putuskan pengajuan cair: dibayar atau ditolak (poin kembali).</p><div id="pmAdminPencairan">Memuat...</div></div>
-<div class="pm-admin-panel" data-admin-panel="harga" data-page="admin/harga-margin" role="region" aria-label="Halaman Admin Harga Margin" style="display:none"><h3>Harga &amp; Margin</h3><p class="pm-sub">Biaya supplier internal + margin layanan, diperbarui otomatis. Hanya tampil di konsol admin.</p><div id="pmAdminHarga">Memuat...</div></div>
-<div class="pm-admin-panel" data-admin-panel="stok" data-page="admin/stok-supplier" role="region" aria-label="Halaman Admin Stok Supplier" style="display:none"><h3>Stok Supplier</h3><p class="pm-sub">Modal kredit generate internal, hanya untuk admin. Saldo user terpisah: generate memotong kredit user (harga jual) dan stok ini (biaya supplier), selisihnya margin.</p><div id="pmAdminStok">Memuat...</div></div>
+<div class="pm-admin-panel" data-admin-panel="harga" data-page="admin/harga-margin" role="region" aria-label="Halaman Admin Harga Margin" style="display:none"><h3>Harga &amp; Margin</h3><p class="pm-sub">Biaya sistem render internal + margin layanan, diperbarui otomatis. Hanya tampil di konsol admin.</p><div id="pmAdminHarga">Memuat...</div></div>
+<div class="pm-admin-panel" data-admin-panel="stok" data-page="admin/stok-render" role="region" aria-label="Halaman Admin Stok Render" style="display:none"><h3>Stok Render</h3><p class="pm-sub">Modal kredit generate internal, hanya untuk admin. Saldo user terpisah: generate memotong kredit user (harga jual) dan stok ini (biaya sistem render), selisihnya margin.</p><div id="pmAdminStok">Memuat...</div></div>
 <div class="pm-admin-panel" data-admin-panel="tiket" data-page="admin/tiket-support" role="region" aria-label="Halaman Admin Tiket Support" style="display:none"><h3>Tiket Support</h3><p class="pm-sub">Antrean lokal PIN MEDIA adalah sumber utama. Jira hanya sinkronisasi internal opsional bila diaktifkan pemilik.</p><div id="pmAdminTiket">Memuat...</div></div>
 <div class="pm-admin-panel" data-admin-panel="pengguna" data-page="admin/pengguna" role="region" aria-label="Halaman Admin Pengguna" style="display:none"><h3>Pengguna</h3><p class="pm-sub">Cari akun, tambah/kurangi kredit, dan gabung akun yang terbelah.</p><div id="pmAdminPengguna">Memuat...</div></div>
 </div></div></div>
@@ -2606,7 +2606,7 @@ cocok.sort(function(a,b){return ((a.tier==='premium')-(b.tier==='premium'))||har
 if(cocok.length&&(jenisModel(modelAktif()||{})!==jenis))pilihModel(cocok[0].key,false);else renderModels();
 buka('studio');}
 var HALAMAN={dashboard:['dashboard','Dashboard'],studio:['studio-kreasi','Studio Kreasi'],karakter:['studio-karakter','Studio Karakter'],riwayat:['riwayat','Riwayat'],aset:['aset-saya','Aset Saya'],posting:['posting-karya','Posting Karya'],autopost:['auto-post','Auto Post'],editing:['ai-editing','AI Editing'],prompt:['buat-prompt-ai','Buat Prompt AI'],faceless:['video-faceless','Video Faceless'],remake:['remake-video','Remake Video'],motion:['motion-grafis','Motion Grafis'],gudang:['prompt-tool','Prompt Tool'],gudangpribadi:['gudang-prompt-pribadi','Gudang Prompt Pribadi'],galeri:['galeri-kreator','Galeri Kreator'],afiliasi:['kreator-afiliasi','Kreator & Afiliasi'],topup:['top-up-langganan','Top up & Langganan'],harga:['daftar-harga-model','Daftar Harga Model'],downloader:['video-downloader','Video Downloader'],kalodata:['integrasi-kalodata','Kalodata'],devapi:['developer-api','Developer API'],support:['bantuan-tiket','Bantuan & Tiket'],profil:['profil','Profil Saya']};
-var HALAMAN_ADMIN={ringkasan:['ringkasan','Ringkasan Admin'],order:['order-pembayaran','Order & Pembayaran'],pencairan:['pencairan-poin','Pencairan Poin'],harga:['harga-margin','Harga & Margin'],stok:['stok-supplier','Stok Supplier'],tiket:['tiket-support','Tiket Support'],pengguna:['pengguna','Pengguna']};
+var HALAMAN_ADMIN={ringkasan:['ringkasan','Ringkasan Admin'],order:['order-pembayaran','Order & Pembayaran'],pencairan:['pencairan-poin','Pencairan Poin'],harga:['harga-margin','Harga & Margin'],stok:['stok-render','Stok Render'],tiket:['tiket-support','Tiket Support'],pengguna:['pengguna','Pengguna']};
 function slugKeView(slug,admin){if(!admin&&slug==='gudang-prompt')return 'gudang';var m=admin?HALAMAN_ADMIN:HALAMAN;for(var k in m)if(m[k][0]===slug)return k;return null}
 function setHash(hash){if(location.hash!==hash)history.pushState(null,'',hash)}
 var scrollHalaman={},halamanAktif=null;
@@ -2896,7 +2896,7 @@ var tahap=antre>0?0:(prog===null?1:(prog>=90?3:2));
 var nama=['Antrean','Menyiapkan','Render','Menyelesaikan'];
 var meta=[];
 if(antre!==null)meta.push(antre>0?('Antrean di depan: '+fmt(antre)+'.'):'Tidak ada antrean di depan.');
-meta.push(prog===null?'Persen belum dikirim supplier, bar bergerak sebagai penanda proses.':'Persen dari status supplier.');
+meta.push(prog===null?'Persen belum tersedia dari sistem render, bar bergerak sebagai penanda proses.':'Persen dari status sistem render PIN MEDIA.');
 if(o.deadline)meta.push('Batas waktu sistem: '+new Date(o.deadline*1000).toLocaleString('id-ID')+'.');
 meta.push('Halaman boleh ditinggal; hasil masuk Riwayat & Aset Saya.');
 var bar=prog===null?'<div class="pm-render-fill tak-tentu"></div>':'<div class="pm-render-fill" style="width:'+prog+'%"></div>';
@@ -3605,13 +3605,13 @@ return view?'<button type="button" class="pm-card pm-admin-kpi'+(perhatian?' per
 :'<div class="pm-card pm-admin-kpi">'+isi+'</div>'}
 var tindakan=[],downloaderAdmin=d.downloader||{};
 if(!downloaderAdmin.siap)tindakan.push(['ringkasan','Downloader belum siap ('+esc(downloaderAdmin.kode||'DL-TIDAK-DITEMUKAN')+')',esc(downloaderAdmin.peringatan||'cek diagnostik Downloader di Status sistem.')]);
-if(stokSupAwal.level==='kritis'||stokSupAwal.level==='rendah')tindakan.push(['stok','Stok supplier '+esc(stokSupAwal.level),'sisa '+(stokSupAwal.saldo!=null?fmt(stokSupAwal.saldo)+' kredit':'tidak diketahui')+' — pertimbangkan top-up stok.']);
-else if(stokSupAwal.saldo==null)tindakan.push(['stok','Stok supplier tidak terjangkau','cek ulang dari menu Stok Supplier.']);
+if(stokSupAwal.level==='kritis'||stokSupAwal.level==='rendah')tindakan.push(['stok','Stok render '+esc(stokSupAwal.level),'sisa '+(stokSupAwal.saldo!=null?fmt(stokSupAwal.saldo)+' kredit':'tidak diketahui')+' — pertimbangkan top-up stok.']);
+else if(stokSupAwal.saldo==null)tindakan.push(['stok','Stok render tidak terjangkau','cek ulang dari menu Stok Render.']);
 if(invoiceMenunggu)tindakan.push(['order',fmt(invoiceMenunggu)+' invoice menunggu','di daftar terbaru — verifikasi pembayaran lalu aktifkan/tolak.']);
 if(invoicePerluCek)tindakan.push(['order',fmt(invoicePerluCek)+' invoice QRIS perlu cek','rekonsiliasi status gateway.']);
 if(d.cair_menunggu)tindakan.push(['pencairan',fmt(d.cair_menunggu)+' pencairan poin menunggu','total Rp'+fmt(d.cair_total_rp)+' — tandai dibayar atau tolak.']);
 if(tiketTerbuka)tindakan.push(['tiket',fmt(tiketTerbuka)+' tiket support terbuka','balas/ubah status dari antrean lokal.']);
-if(hargaTertahan)tindakan.push(['harga',fmt(hargaTertahan)+' perubahan harga tertahan','biaya supplier berubah besar — setujui bila benar.']);
+if(hargaTertahan)tindakan.push(['harga',fmt(hargaTertahan)+' perubahan harga tertahan','biaya sistem render berubah besar — setujui bila benar.']);
 if(laporanMenunggu)tindakan.push(['order',fmt(laporanMenunggu)+' laporan moderasi menunggu','tinjau karya/komentar yang dilaporkan.']);
 var totalOrder=Object.keys(d.order_per_status||{}).reduce(function(a,k){return a+(+d.order_per_status[k]||0)},0);
 el('pmAdminRingkasan').innerHTML='<p class="pm-admin-seksi">Perlu tindakan</p>'
@@ -3619,7 +3619,7 @@ el('pmAdminRingkasan').innerHTML='<p class="pm-admin-seksi">Perlu tindakan</p>'
 return '<button type="button" class="pm-admin-alert" data-admin-goto="'+t[0]+'"><span><b>'+t[1]+'</b> — '+t[2]+'</span><span>Buka ›</span></button>'}).join('')+'</div>'
 :'<div class="pm-admin-aman">Tidak ada antrean mendesak. Downloader, stok, invoice, pencairan, tiket, harga, dan moderasi bersih.</div>')
 +'<p class="pm-admin-seksi">Angka utama</p><div class="pm-grid">'
-+kartu('Stok supplier',stokSupAwal.saldo!=null?fmt(stokSupAwal.saldo)+' kredit':'Tidak terjangkau',
++kartu('Stok render',stokSupAwal.saldo!=null?fmt(stokSupAwal.saldo)+' kredit':'Tidak terjangkau',
 esc(stokSupAwal.peringatan||('Level '+(stokSupAwal.level||'-')+' · pakai 7 hari '+fmt(stokSupAwal.pemakaian_7_hari||0)+' kredit')),'stok',stokSupAwal.level==='rendah'||stokSupAwal.level==='kritis'||stokSupAwal.saldo==null)
 +kartu('Pengguna',fmt(d.total_user),'web + bot','pengguna')
 +kartu('Kredit beredar',fmt(d.total_kredit),'saldo user · 1 kredit = Rp1','pengguna')
@@ -3674,20 +3674,20 @@ var kh=d.katalog_harga||{},tk=Object.keys(d.harga_tertahan||{});
 el('pmAdminHarga').innerHTML='<h4>Harga tertahan ('+tk.length+')</h4>'
 +(tk.length?tk.map(function(k){var v=d.harga_tertahan[k];return '<p class="pm-baris">'+esc(k)+' ('+esc(v.model)+'): biaya '+fmt(v.biaya_lama)+' → '+fmt(v.biaya_baru)+', jual '+fmt(v.jual_lama)+' → '+fmt(v.jual_baru)+'</p>'}).join('')
 +'<div class="pm-row"><button id="pmSetujuiHarga" class="pm-btn">Setujui Semua Harga</button></div>'
-:'<div class="pm-admin-empty">Tidak ada perubahan besar tertahan. Harga jual mengikuti biaya supplier otomatis.</div>')
+:'<div class="pm-admin-empty">Tidak ada perubahan besar tertahan. Harga jual mengikuti biaya sistem render otomatis.</div>')
 +'<h4>Katalog & margin internal ('+Object.keys(kh).length+' varian)</h4>'+'<div class="pm-admin-cari"><input id="pmAdminHargaCari" class="pm-input" type="search" placeholder="Cari model / tier…" aria-label="Cari harga model"><p class="pm-admin-cari-info" id="pmAdminHargaInfo"></p></div>'
 +Object.keys(kh).sort().map(function(k){var v=kh[k];
 return '<p class="pm-baris" data-cari="'+esc((k+' '+v.model+' '+v.tier).toLowerCase())+'">'+esc(k)+' · '+esc(v.model)+' · '+esc(v.tier)+' ×'+Number(v.markup).toFixed(2).replace('.',',')
-+' · biaya supplier internal '+fmt(v.biaya_supplier)+' → jual <b>'+fmt(v.harga_jual)+' kredit</b></p>'}).join('');
++' · biaya sistem render internal '+fmt(v.biaya_supplier)+' → jual <b>'+fmt(v.harga_jual)+' kredit</b></p>'}).join('');
 pasangCariAdmin('pmAdminHargaCari','pmAdminHargaInfo','#pmAdminHarga [data-cari]','varian harga');
 var sh=el('pmSetujuiHarga');if(sh)sh.onclick=async function(){
-if(!confirm('Setujui semua harga tertahan? Harga jual berubah mengikuti biaya supplier baru.'))return;
+if(!confirm('Setujui semua harga tertahan? Harga jual berubah mengikuti biaya sistem render baru.'))return;
 sh.disabled=true;await fetch('/api/web/admin/approve-prices',{method:'POST',headers:H,body:'{}'});muatAdmin();};
 
 var stokSup=d.stok_supplier||{};
 el('pmAdminStok').innerHTML=(stokSup.peringatan?'<p class="pm-baris" style="border:1px solid rgba(230,200,135,.5);border-radius:12px;padding:10px 12px">⚠️ '+esc(stokSup.peringatan)+'</p>':'')
 +'<div class="pm-grid">'
-+kartu('Saldo stok supplier',stokSup.saldo!=null?fmt(stokSup.saldo)+' kredit':'Tidak terjangkau',stokSup.terjangkau?('Dicek '+(stokSup.diperiksa?new Date(stokSup.diperiksa*1000).toLocaleString('id-ID'):'-')):'Snapshot terakhir, supplier tidak terjangkau')
++kartu('Saldo stok render',stokSup.saldo!=null?fmt(stokSup.saldo)+' kredit':'Tidak terjangkau',stokSup.terjangkau?('Dicek '+(stokSup.diperiksa?new Date(stokSup.diperiksa*1000).toLocaleString('id-ID'):'-')):'Snapshot terakhir, sistem render tidak terjangkau')
 +kartu('Level stok',esc(stokSup.level||'-'),'Rendah < '+fmt(stokSup.ambang_rendah||0)+' · kritis < '+fmt(stokSup.ambang_kritis||0)+' kredit')
 +kartu('Pemakaian 7 hari',fmt(stokSup.pemakaian_7_hari||0)+' kredit','dari snapshot saldo stok')
 +kartu('Pemakaian 30 hari',fmt(stokSup.pemakaian_30_hari||0)+' kredit','top-up stok tidak dihitung pemakaian')
@@ -3829,7 +3829,7 @@ el('pmGudangLebih').onclick=function(){gudangTampil+=60;renderGudang()};
 
 /* ===== Prompt Tool gratis (pengganti Gudang Prompt) =====
    Semua penyusunan lokal di browser: tanpa kredit, tanpa stok
-   supplier, Guest boleh. Model tujuan diambil dari katalog web
+   render, Guest boleh. Model tujuan diambil dari katalog web
    yang sama dengan Studio (/api/web/catalog lewat modelsWeb).
    Dropdown memakai custom PIN MEDIA otomatis. */
 var ptMode='gambar',ptHasil=null,ptAlur=null,ptKar=null;

@@ -19,7 +19,7 @@ Dibulatkan ke atas ke kelipatan 10 kredit, lantai mutlak x LANTAI.
   (atau env KATALOG_SETUJUI_BESAR=1 untuk menerima otomatis).
 - Cek tabel harga saat ini:  python3 katalog.py --cek
 """
-import json, math, os, threading, time, urllib.request
+import json, math, os, re, threading, time, urllib.request
 
 MARKUP = float(os.environ.get("KATALOG_MARKUP", "1.40"))
 MARKUP_PREMIUM = float(os.environ.get("KATALOG_MARKUP_PREMIUM", "1.30"))
@@ -221,6 +221,21 @@ NAMA_TAMPIL = {
 }
 
 
+def teks_tampil(teks):
+    """Bersihkan label/deskripsi/pesan dinamis sebelum tampil ke user.
+
+    PIN MEDIA berdiri sendiri di semua tampilan: nama layanan render
+    internal dan kata supplier diganti istilah sistem render PIN MEDIA.
+    """
+    hasil = str(teks or "")
+    hasil = re.sub(r"https?://(?:www\.)?mullerai\.id\S*",
+                   "server PIN MEDIA", hasil, flags=re.I)
+    hasil = re.sub(r"\bmullerai\.id\b", "pinmedia.biz.id", hasil, flags=re.I)
+    hasil = re.sub(r"\bMuller(?:\s+AI)?\b", "PIN MEDIA", hasil, flags=re.I)
+    hasil = re.sub(r"\bsupplier\b", "sistem render", hasil, flags=re.I)
+    return hasil
+
+
 def nama_tampil(kunci=None, model=None):
     if kunci == "motion_grafis":
         return "Motion Grafis"
@@ -230,7 +245,7 @@ def nama_tampil(kunci=None, model=None):
         return NAMA_TAMPIL[kunci]
     slug = str(model or (PENAWARAN.get(kunci) or ("",))[0] or "")
     rendah = slug.lower()
-    if "muller" in rendah:
+    if "muller" in rendah or "supplier" in rendah:
         if "motion" in rendah:
             return "Motion Control"
         if "lipsync" in rendah:
@@ -641,7 +656,7 @@ def _metadata_dari_models(daftar):
         for mode in m.get("modes") or []:
             if not isinstance(mode, dict) or not mode.get("mode"):
                 continue
-            label_mode = str(mode.get("label") or mode["mode"])
+            label_mode = teks_tampil(mode.get("label") or mode["mode"])
             if str(mode["mode"]) == "f2f":
                 label_mode = "Start Frame \u2192 End Frame"
             elif str(mode["mode"]) in ("start_frame", "start-frame"):
@@ -660,7 +675,7 @@ def _metadata_dari_models(daftar):
                         if mode[field].get(k) is not None}
             modes.append(bersih)
         hasil[kunci] = {
-            "deskripsi": str(m.get("description") or ""),
+            "deskripsi": teks_tampil(m.get("description") or ""),
             "aspek": [str(x) for x in (m.get("aspect_ratios") or [])],
             "resolusi": [str(x) for x in (m.get("resolutions") or [])],
             "resolusi_bawaan": m.get("default_resolution"),

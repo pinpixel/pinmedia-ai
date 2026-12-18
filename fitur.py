@@ -30,6 +30,7 @@ import urllib.request
 import uuid
 
 import dompet
+import katalog
 import pembayaran
 
 FOLDER = os.path.dirname(os.path.abspath(__file__))
@@ -2022,7 +2023,7 @@ def unduh_ke_aset(c, uid, url, judul="", hak=False, batas_bytes=None):
     try:
         terdeteksi = deteksi_platform_downloader(url)
     except Exception as e:
-        return 400, {"error": str(e)}
+        return 400, {"error": katalog.teks_tampil(e)}
     try:
         if terdeteksi:
             kini = int(time.time())
@@ -2046,7 +2047,7 @@ def unduh_ke_aset(c, uid, url, judul="", hak=False, batas_bytes=None):
                     f"File melewati batas {int(batas_bytes)//(1024*1024)} MB.")
             url_sumber = str(url or "").strip()
     except Exception as e:
-        return 400, {"error": str(e) or "Media gagal diunduh."}
+        return 400, {"error": katalog.teks_tampil(e) or "Media gagal diunduh."}
     jenis = {"image": "gambar", "video": "video", "audio": "musik"}[
         mime.split("/", 1)[0]]
     oid = "dl-" + uuid.uuid4().hex[:20]
@@ -2073,7 +2074,7 @@ def unduh_ke_aset(c, uid, url, judul="", hak=False, batas_bytes=None):
     except Exception as e:
         c.execute("DELETE FROM stored_assets WHERE oid=?", (oid,))
         c.commit()
-        return 400, {"error": str(e) or "Media gagal disimpan."}
+        return 400, {"error": katalog.teks_tampil(e) or "Media gagal disimpan."}
     hasil = {"ok": True, "order_id": oid, "jenis": jenis,
              "judul": judul, **tersimpan}
     if platform_info:
@@ -2453,7 +2454,7 @@ def buat_webhook(c, uid, url, events=None):
     try:
         url = _validasi_url_publik(url)
     except ValueError as e:
-        return 400, {"error": str(e)}
+        return 400, {"error": katalog.teks_tampil(e)}
     events, error = _webhook_events_bersih(events)
     if error:
         return 400, {"error": error}

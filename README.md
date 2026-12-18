@@ -822,3 +822,12 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   opsional), restart satu kali. Jangan timpa `.env`, `bot.db`,
   atau `storage/`. Setelah live generate ekonomis dan cek bar
   bergerak lalu hilang saat hasil tampil.
+
+## Istilah tampilan PIN MEDIA (18 Des 2026)
+Semua tampilan user web, bot Telegram, legal/FAQ, dan Admin memakai
+istilah PIN MEDIA / sistem render / stok render. Nama layanan render
+internal dan kata supplier tidak ditampilkan; label, deskripsi model,
+opsi Faceless, dan pesan error dinamis dibersihkan lewat
+`katalog.teks_tampil()`. Menu Admin menjadi **Stok Render**
+(`#/admin/stok-render`). Nama variabel, kolom database, endpoint, dan
+dokumentasi internal tidak berubah.

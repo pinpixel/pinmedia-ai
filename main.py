@@ -516,7 +516,7 @@ def layar_admin(chat, uid):
                 f"🧾 Order: {r['order_per_status']}\n"
                 f"💸 Pencairan menunggu: {r['cair_menunggu']} (Rp{_rp(r['cair_total_rp'])})\n"
                 f"🏷 Harga tertahan (>20%): {len(tertahan)}\n"
-                f"📦 Stok supplier: {stok_teks} • pakai 7 hari: "
+                f"📦 Stok render: {stok_teks} • pakai 7 hari: "
                 f"{_rp(stok['pemakaian_7_hari'])} kredit{stok_warn}\n"
                 f"⚡ QRIS: {'AKTIF' if pembayaran.aktif() else 'nonaktif'} "
                 f"({pembayaran.status_admin(db())['provider'] or '-'} "
@@ -552,7 +552,7 @@ def _saldo_stok_supplier(sumber="", paksa=False):
             kini - _STOK_CACHE["ts"] < 60:
         return _STOK_CACHE["saldo"]
     if not MULLER_KEY:
-        raise RuntimeError("kunci supplier belum terisi")
+        raise RuntimeError("kunci sistem render belum terisi")
     stok = int(mcp("cek_saldo", {}).get("balance", 0))
     _STOK_CACHE.update(ts=kini, saldo=stok)
     try:
@@ -587,7 +587,7 @@ def generate(chat, uid, cbkey, prompt):
     if stok < harga:
         kirim(chat, "⏳ Server generate sedang antre/stok menipis. Kreditmu tidak dipotong, coba lagi beberapa saat.", [[("⬅️ Menu Utama","menu")]])
         for a in ADMIN_IDS:
-            try: api("sendMessage", {"chat_id": a, "text": f"⚠️ Stok supplier internal menipis: {stok} kredit. Segera top-up stok."})
+            try: api("sendMessage", {"chat_id": a, "text": f"⚠️ Stok render PIN MEDIA menipis: {stok} kredit. Segera top-up stok."})
             except Exception: pass
         return
     # Order dibuat + kredit dipotong atomik SEBELUM Muller dimulai.
@@ -796,7 +796,7 @@ def generate_contoh_asli(chat):
     try: stok = _saldo_stok_supplier("generate")
     except Exception: stok = 0
     if stok < total:
-        kirim(chat, f"⚠️ Contoh asli batal: stok supplier internal {stok:,} kredit, butuh ±{total:,} kredit (batas atas harga jual). Top-up stok dulu, tidak ada kredit terpotong.".replace(",","."), [[("⬅️ Menu Utama","menu")]]); return
+        kirim(chat, f"⚠️ Contoh asli batal: stok render PIN MEDIA {stok:,} kredit, butuh ±{total:,} kredit (batas atas harga jual). Top-up stok dulu, tidak ada kredit terpotong.".replace(",","."), [[("⬅️ Menu Utama","menu")]]); return
     kirim(chat, f"🎬 Generate contoh asli {len(CONTOH_ASLI)} model dimulai. Stok {stok:,}, estimasi maks {total:,} kredit.".replace(",","."))
     def kerja():
         hasil = _contoh_baca(); ok = gagal = 0
@@ -973,7 +973,7 @@ def minta_hak_download(chat, uid, url):
     try:
         terdeteksi = fitur.deteksi_platform_downloader(url)
     except Exception as e:
-        kirim(chat, "❌ " + str(e),
+        kirim(chat, "❌ " + katalog.teks_tampil(e),
               [[("⬇️ Download Lagi", "download")],
                [("⬅️ Menu Utama", "menu")]])
         return
@@ -1486,7 +1486,7 @@ def main():
             elif data == "admin_harga":
                 tertahan = katalog.daftar_tertahan()
                 if not tertahan:
-                    kirim(chat, "🏷 Tidak ada perubahan harga besar yang ditahan. Katalog mengikuti biaya supplier internal + margin layanan.",
+                    kirim(chat, "🏷 Tidak ada perubahan harga besar yang ditahan. Katalog mengikuti biaya sistem render internal + margin layanan.",
                           [[("⬅️ Admin", "admin")]])
                 else:
                     isi = "\n".join(f"• {k} ({v['model']}): biaya {_rp(v['biaya_lama'])} → {_rp(v['biaya_baru'])}, jual {_rp(v['jual_lama'])} → {_rp(v['jual_baru'])}"
@@ -1836,7 +1836,7 @@ def _impor_referensi(uid, data):
         else:
             return 400, {"error": "Pilih aset atau isi URL referensi."}
     except Exception as e:
-        return 400, {"error": str(e) or "Media referensi gagal diambil."}
+        return 400, {"error": katalog.teks_tampil(e) or "Media referensi gagal diambil."}
     keluarga = str(mime or "").split("/", 1)[0]
     if keluarga != kind or mime not in _EXT_MIME_REF:
         return 400, {"error": "Isi media tidak sesuai jenis referensi "
@@ -2893,7 +2893,7 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
         return 503, {"error": "Server generate tidak terjangkau. Kredit tidak dipotong."}
     if biaya_supplier and stok < biaya_supplier * jumlah:
         for a in ADMIN_IDS:
-            try: api("sendMessage", {"chat_id": a, "text": f"⚠️ Stok supplier internal menipis: {stok} kredit. Segera top-up stok."})
+            try: api("sendMessage", {"chat_id": a, "text": f"⚠️ Stok render PIN MEDIA menipis: {stok} kredit. Segera top-up stok."})
             except Exception: pass
         return 503, {"error": "Stok generate sedang menipis/antre. Kredit tidak dipotong, coba lagi nanti."}
     order_ids = []
@@ -3545,7 +3545,7 @@ def motion_setujui_render(uid, data):
         for a in ADMIN_IDS:
             try:
                 api("sendMessage", {"chat_id": a, "text":
-                    f"⚠️ Stok supplier internal menipis: {stok} kredit. "
+                    f"⚠️ Stok render PIN MEDIA menipis: {stok} kredit. "
                     "Segera top-up stok."})
             except Exception:
                 pass
@@ -3676,9 +3676,9 @@ def _faceless_jenis(data):
         kunci = str(kunci).strip()
         if not kunci or len(kunci) > 80:
             continue
-        label = str(nilai.get("label") or nilai.get("name")
+        label = katalog.teks_tampil(nilai.get("label") or nilai.get("name")
                     or nilai.get("title") or kunci).strip()[:80]
-        deskripsi = str(nilai.get("description") or nilai.get("desc")
+        deskripsi = katalog.teks_tampil(nilai.get("description") or nilai.get("desc")
                         or nilai.get("deskripsi") or "").strip()[:240]
         if not deskripsi:
             deskripsi = FACELESS_JENIS_CADANGAN.get(
@@ -4047,7 +4047,7 @@ def faceless_setujui_render(uid, data):
         for a in ADMIN_IDS:
             try:
                 api("sendMessage", {"chat_id": a, "text":
-                    f"⚠️ Stok supplier internal menipis: {stok} kredit. "
+                    f"⚠️ Stok render PIN MEDIA menipis: {stok} kredit. "
                     "Segera top-up stok."})
             except Exception:
                 pass
@@ -6076,7 +6076,7 @@ class Handler(BaseHTTPRequestHandler):
                              "kind": info["kind"]})
         except Exception as e:
             fitur.lepas_upload_link(c, token)
-            self._json(502, {"error": str(e)[:200] or "Upload gagal."})
+            self._json(502, {"error": katalog.teks_tampil(e)[:200] or "Upload gagal."})
 
     def do_GET(self):
         from urllib.parse import urlparse, parse_qs
@@ -6580,7 +6580,7 @@ class Handler(BaseHTTPRequestHandler):
                 reference_oid = fitur.simpan_foto_referensi_karakter(
                     c_kar, uid_kar, raw, mime_kar)
             except Exception as e:
-                self._json(400, {"error": str(e) or "Foto karakter gagal disimpan."}); return
+                self._json(400, {"error": katalog.teks_tampil(e) or "Foto karakter gagal disimpan."}); return
             media_id_kar = None
             if MULLER_KEY:
                 try:

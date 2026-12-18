@@ -59,15 +59,15 @@ def level(saldo):
 def peringatan(saldo):
     lvl = level(saldo)
     if lvl == "kritis":
-        return (f"Stok supplier KRITIS: {saldo:,} kredit "
+        return (f"Stok render KRITIS: {saldo:,} kredit "
                 f"(di bawah {ambang_kritis():,}). Segera top-up stok "
                 "agar generate user tidak berhenti.").replace(",", ".")
     if lvl == "rendah":
-        return (f"Stok supplier rendah: {saldo:,} kredit "
+        return (f"Stok render rendah: {saldo:,} kredit "
                 f"(di bawah ambang {ambang():,}). Siapkan top-up stok."
                 ).replace(",", ".")
     if lvl == "tidak_diketahui":
-        return "Stok supplier belum bisa dicek (supplier tidak terjangkau)."
+        return "Stok render belum bisa dicek (sistem render tidak terjangkau)."
     return ""
 
 
