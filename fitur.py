@@ -8,6 +8,7 @@ dengan kuota per pengguna dan validasi URL publik anti-SSRF.
 """
 import hashlib
 import hmac
+import importlib.util
 import json
 import ipaddress
 import os
@@ -16,6 +17,7 @@ import secrets
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -1551,11 +1553,51 @@ def _pesan_gagal_platform(teks):
             "benar, dan video milikmu/berizin.")
 
 
+def _perintah_ytdlp():
+    """Cari yt-dlp tanpa bergantung folder script pip ada di PATH.
+
+    Urutan: YT_DLP_BIN eksplisit pemilik, executable di PATH, lalu modul
+    Python yang dipasang dari requirements.txt. Jalur modul penting di
+    hosting yang memasang paket ke user-site tetapi tidak menambahkan
+    folder script-nya ke PATH proses web.
+    """
+    biner_env = str(os.environ.get("YT_DLP_BIN") or "").strip()
+    if biner_env:
+        biner = shutil.which(biner_env)
+        if biner:
+            return [biner]
+        if os.path.isfile(biner_env) and os.access(biner_env, os.X_OK):
+            return [biner_env]
+        raise ValueError("Downloader platform belum tersedia di server.")
+    biner = shutil.which("yt-dlp")
+    if biner:
+        return [biner]
+    try:
+        modul_ada = importlib.util.find_spec("yt_dlp") is not None
+    except (ImportError, AttributeError, ValueError):
+        modul_ada = False
+    if modul_ada and sys.executable:
+        return [sys.executable, "-m", "yt_dlp"]
+    raise ValueError("Downloader platform belum tersedia di server.")
+
+
+def _argumen_runtime_js():
+    """Aktifkan runtime JS lokal bila ada; YouTube modern memerlukannya."""
+    for nama, biner in (("deno", "deno"), ("node", "node"),
+                        ("quickjs", "qjs"), ("quickjs", "quickjs"),
+                        ("bun", "bun")):
+        path = shutil.which(biner)
+        if path:
+            return ["--js-runtimes", f"{nama}:{path}"]
+    return []
+
+
 def _jalankan_ytdlp(argumen, timeout):
-    biner = os.environ.get("YT_DLP_BIN", "yt-dlp")
+    perintah = _perintah_ytdlp()
     try:
         return subprocess.run(
-            [biner, "--no-config", "--no-playlist", "--no-warnings",
+            [*perintah, "--no-config", "--no-playlist", "--no-warnings",
+             "--no-update", *_argumen_runtime_js(),
              "--socket-timeout", "30", "--retries", "2",
              "--fragment-retries", "2", *argumen],
             capture_output=True, text=True, timeout=timeout)
@@ -1613,9 +1655,21 @@ def unduh_platform_data(url, batas_bytes=None):
         judul_meta = " ".join(str(meta.get("title") or "").split())[:160]
         with tempfile.TemporaryDirectory(prefix="pinmedia-dl-") as folder:
             pola = os.path.join(folder, "video.%(ext)s")
+            if shutil.which("ffmpeg"):
+                format_args = [
+                    "-f",
+                    "bv*[height<=1080]+ba/"
+                    "best[height<=1080][ext=mp4]/best[height<=1080]/best",
+                    "--merge-output-format", "mp4",
+                ]
+            else:
+                format_args = [
+                    "-f",
+                    "best[height<=1080][ext=mp4]/"
+                    "best[height<=1080]/best",
+                ]
             run = _jalankan_ytdlp(
-                ["-f", "best[height<=1080][ext=mp4]/"
-                       "best[height<=1080]/best",
+                [*format_args,
                  "--max-filesize", str(batas),
                  "--restrict-filenames", "-o", pola, "--", kanonis], 300)
             if run.returncode != 0:

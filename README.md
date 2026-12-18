@@ -650,3 +650,25 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   `katalog.py`, `README.md`. Gabung satu restart antrean Studio/
   font. Jangan timpa `.env`/`bot.db`/`storage/`. Belum deploy,
   jelaskan dulu ke rendi.
+
+## Perbaikan Video Downloader yt-dlp (belum deploy, 18 Des 2026)
+- Akar error `Downloader platform belum tersedia di server`: kode lama
+  hanya menjalankan executable `yt-dlp` dari PATH. Di Altare paket bisa
+  terpasang oleh startup `pip install -r requirements.txt` ke user-site,
+  tetapi folder script pip belum tentu masuk PATH proses web.
+- `fitur.py` kini mencari berurutan: `YT_DLP_BIN` eksplisit pemilik,
+  executable `yt-dlp` di PATH, lalu modul Python
+  `sys.executable -m yt_dlp`. Jadi Downloader tetap jalan selama paket
+  dari requirements terpasang, walau script console tidak terlihat PATH.
+- `requirements.txt` dipin `yt-dlp[default]==2026.12.12` untuk Python
+  >=3.11 agar komponen EJS YouTube ikut terpasang; Python <3.11 tetap
+  memakai `yt-dlp>=2025.1.1`. Tidak ada unduhan/instalasi kode saat
+  runtime dan tidak ada remote component yang diambil diam-diam.
+- Bila Deno/Node/QuickJS/Bun tersedia di server, runtime JS itu
+  diaktifkan eksplisit untuk yt-dlp. Bila ffmpeg tersedia, format
+  video+audio terpisah digabung ke MP4; tanpa ffmpeg tetap memakai
+  format progresif MP4/terbaik <=1080p seperti sebelumnya.
+- Deploy perbaikan ini saja: upload `fitur.py` + `requirements.txt`
+  (README opsional), restart satu kali agar startup memasang
+  requirements, lalu uji satu link YouTube publik milik sendiri/berizin
+  setelah login. Jangan timpa `.env`, `bot.db`, atau `storage/`.
