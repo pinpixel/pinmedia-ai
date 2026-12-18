@@ -5,7 +5,8 @@ Aturan (keputusan CEO 17 Des 2026):
 - Kredit khusus generate. 1 kredit = Rp1.
 - Poin terpisah dari kredit. 1 poin = Rp1.
 - Referral: pengajak dapat poin 10% dari nilai rupiah top up rujukan.
-- Kreator: poin per generate berhasil (video 25 / gambar 10 / musik 15).
+- Royalti marketplace: kreator menerima 80% harga formula sebagai poin.
+- Generate tidak memberi poin. Saldo poin lama tetap berlaku.
 - Tukar poin -> kredit 1:1. Cair rupiah minimal Rp50.000,
   status menunggu -> dibayar/ditolak (ditolak = poin kembali).
 - Top up di-refund -> poin referral ditarik kembali (clawback),
@@ -24,8 +25,6 @@ Keamanan saldo:
 import os, sqlite3, time, uuid
 
 POIN_REFERRAL_PERSEN = 10
-POIN_KREATOR = {"video": 25, "gambar": 10, "musik": 15, "audio": 15}
-POIN_KREATOR_DEFAULT = 10
 CAIR_MINIMAL = 50000
 ORDER_TIMEOUT_DETIK = int(os.environ.get("ORDER_TIMEOUT_DETIK", "7200"))
 
@@ -455,7 +454,7 @@ def lepas_klaim_telegram(c, oid):
 
 
 def selesai_order(c, oid, url):
-    """Klaim sukses tepat sekali + poin kreator. True bila baru selesai."""
+    """Klaim sukses tepat sekali, tanpa poin generate. True bila baru selesai."""
     c.execute("BEGIN IMMEDIATE")
     try:
         row = c.execute("SELECT uid,jenis FROM orders WHERE oid=? AND status IN ('dibuat','processing')",
@@ -466,11 +465,6 @@ def selesai_order(c, oid, url):
         c.execute("UPDATE orders SET status='succeeded', url=?, diperbarui=?, "
                   "progress=100, queue_ahead=0 WHERE oid=?",
                   (url, int(time.time()), oid))
-        poin = POIN_KREATOR.get(jenis or "", POIN_KREATOR_DEFAULT)
-        _pastikan_user(c, uid)
-        c.execute("UPDATE users SET poin=poin+? WHERE id=?", (poin, uid))
-        _ledger_poin(c, uid, poin, f"poin kreator generate {jenis or 'ai'}",
-                     f"kreator:{oid}")
         c.execute("COMMIT"); return True
     except Exception:
         c.execute("ROLLBACK"); raise

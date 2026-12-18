@@ -1416,7 +1416,7 @@ label>.pm-dd{margin-top:6px}
 <div data-panel="dashboard" data-page="dashboard" role="region" aria-label="Halaman Dashboard">
 <div class="pm-dash-hero"><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between">
 <div><p class="pm-dash-kicker">Dashboard Kreator</p><h3>Selamat datang kembali<span id="pmSapaNama"></span></h3>
-<p class="pm-sub" style="max-width:36em">Semua alat kreasi dan katalog model ada di sini. Kredit khusus generate, poin dari referral &amp; karya — 1 kredit = Rp1, 1 poin = Rp1.</p></div>
+<p class="pm-sub" style="max-width:36em">Semua alat kreasi dan katalog model ada di sini. Kredit khusus generate, poin hanya dari referral &amp; royalti marketplace; generate tidak memberi poin — 1 kredit = Rp1, 1 poin = Rp1.</p></div>
 <span id="pmDashBadge" style="border:1px solid #2c2619;background:#16130e;border-radius:999px;padding:6px 14px;font-size:.75rem;font-weight:600;color:#a89e8a">Katalog model · diperbarui otomatis</span>
 </div>
 <div class="pm-grid pm-dash-stats">
@@ -2241,9 +2241,9 @@ label>.pm-dd{margin-top:6px}
 <div data-panel="afiliasi" data-page="kreator-afiliasi" role="region" aria-label="Halaman Kreator Afiliasi" style="display:none">
 <h3>Kreator &amp; Afiliasi</h3>
 <p class="pm-sub"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg> Saldo poin <b id="pmPoinSaldo">-</b> (1 poin = Rp1) • <svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg> Kredit <b id="pmPoinKredit">-</b><br>
-Poin dari referral 10% top up rujukan &amp; generate berhasil. Tukar ke kredit 1:1, atau cairkan ke rupiah mulai Rp50.000. Link afiliasi pribadi bisa dibagikan lewat web maupun bot Telegram — keduanya masuk ke akun yang sama.</p>
+Poin hanya dari referral 10% top up rujukan &amp; royalti marketplace formula 80%. Generate tidak memberi poin; saldo poin lama tetap berlaku. Tukar ke kredit 1:1, atau cairkan ke rupiah mulai Rp50.000. Link afiliasi pribadi bisa dibagikan lewat web maupun bot Telegram — keduanya masuk ke akun yang sama.</p>
 <div class="pm-card" style="padding:16px"><p class="pm-mg-label">Link referral web</p>
-<p class="pm-sub" style="font-size:.86rem;margin-bottom:10px">Bagikan link ini: teman yang daftar lewat web dari link kamu tercatat sebagai bawaanmu, dan kamu dapat poin dari top up &amp; generate berhasil mereka. Link lewat bot Telegram tetap bisa dipakai juga.</p>
+<p class="pm-sub" style="font-size:.86rem;margin-bottom:10px">Bagikan link ini: teman yang daftar lewat web dari link kamu tercatat sebagai bawaanmu, dan kamu dapat poin referral dari top up mereka. Generate tidak memberi poin. Link lewat bot Telegram tetap bisa dipakai juga.</p>
 <div class="pm-ref-link"><input id="pmRefLink" class="pm-input" type="text" readonly placeholder="Memuat link referral…"><button type="button" class="pm-btn" id="pmRefSalin">Salin link</button></div>
 <div class="pm-ref-stat"><span>Total bawaan: <b id="pmRefTotal">-</b> orang</span><span id="pmRefBotBox" style="display:none">Link bot: <b id="pmRefBot"></b></span></div>
 <p class="pm-tool-status" id="pmRefStatus" role="status"></p></div>

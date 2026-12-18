@@ -104,8 +104,7 @@ maks 100 MB) dan kepemilikannya diverifikasi server. Naskah dibuat
 gratis, revisi gratis terbatas, kredit baru dipotong saat render
 disetujui, render gagal kredit kembali tepat sekali, hasil MP4
 (stok visual per kalimat + suara narasi + teks per kata + musik
-latar) + caption + hashtag masuk Riwayat/Aset Saya dan poin kreator
-video. Harga jual PIN MEDIA standar biaya supplier x1,40
+latar) + caption + hashtag masuk Riwayat/Aset Saya. Generate tidak memberi poin. Harga jual PIN MEDIA standar biaya supplier x1,40
 dibulatkan ke 10 kredit (mulai 1.400/2.100/3.500 untuk penulis
 standar; penulis Detail/Premium dan tambahan jenis bila ada tampil
 sebelum naskah dibuat; harga final dikunci dari draft supplier).
@@ -123,8 +122,9 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   gagal/timeout (env `ORDER_TIMEOUT_DETIK`, default 7200) refund tepat
   sekali; order belum tuntas dipulihkan saat restart.
 - Referral: pengajak dapat poin 10% nilai top up rujukan; top up di-refund
-  -> poin di-clawback. Kreator: poin per generate berhasil
-  (video 25 / gambar 10 / musik 15).
+  -> poin di-clawback. Royalti marketplace formula 80% sebagai poin.
+  Generate video/gambar/musik/motion/faceless/remake/karakter tidak
+  memberi poin; saldo poin lama tidak diubah.
 - Tukar poin -> kredit 1:1. Cair rupiah minimal Rp50.000,
   status menunggu -> dibayar/ditolak (ditolak = poin kembali).
 
@@ -321,7 +321,7 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   (saldo stok, peringatan rendah/kritis, riwayat pemakaian),
   Tiket Support, Pengguna.
 - Harga: standar x1,40, premium x1,30 dari biaya Muller,
-  auto-update katalog; poin referral 10% + poin kreator tetap.
+  auto-update katalog; poin referral 10% + royalti marketplace 80%; generate tanpa poin.
 
 ## Isi lengkap seperti studio acuan (belum deploy per 2026-12-17)
 - `fitur.py`: Posting Karya + jadwal Auto Post ke Galeri Kreator,

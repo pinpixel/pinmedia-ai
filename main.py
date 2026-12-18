@@ -262,8 +262,8 @@ def layar_poin(chat, uid):
     tombol.append([("🧳 Afiliasi", "afiliasi"), ("⬅️ Menu Utama", "menu")])
     kirim(chat, f"🪙 POIN SAYA\n————————————\n🪙 Saldo poin: {_rp(poin)} poin (1 poin = Rp1)\n"
                 f"💰 Saldo kredit: {_rp(kredit)} kredit\n\n"
-                "Poin didapat dari referral (10% nilai top up rujukan) dan "
-                "generate berhasil (video 25 / gambar 10 / musik 15 poin).\n"
+                "Poin hanya didapat dari referral (10% nilai top up rujukan) "
+                "dan royalti marketplace formula. Generate tidak memberi poin.\n"
                 "Poin bisa ditukar ke kredit 1:1 atau dicairkan ke rupiah "
                 f"mulai Rp{_rp(dompet.CAIR_MINIMAL)}.", tombol)
 
@@ -271,7 +271,7 @@ def layar_tukar_poin(chat, uid):
     poin = saldo_poin(uid)
     if poin <= 0:
         kirim(chat, "🪙 Saldo poin kamu 0. Ajak teman top up lewat link "
-                    "afiliasi atau generate untuk dapat poin kreator.",
+                    "afiliasi atau jual formula di marketplace untuk dapat poin.",
               [[("🧳 Afiliasi", "afiliasi")], [("⬅️ Kembali", "poin")]]); return
     tombol = [[(f"Tukar Semua ({_rp(poin)} poin)", "poin_tukar_semua")]]
     for n in (1000, 10000, 50000):
@@ -2780,7 +2780,7 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
 
     Harga ditentukan server dari varian mode/durasi/resolusi yang
     dipilih. Jumlah hasil dibuat sebagai order terpisah agar tiap
-    hasil punya riwayat, refund, dan poin kreator sendiri.
+    hasil punya riwayat dan refund sendiri; generate tidak memberi poin.
     """
     opsi = opsi or {}
     if cbkey not in WEB_MODELS:
@@ -5133,7 +5133,7 @@ a:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visibl
       <div class="steps">
         <article class="card"><div class="big">1</div><h3>Pilih model</h3><p>Tentukan mau bikin video, gambar, musik, atau motion, lalu pilih modelnya. Harga kredit tiap model terlihat jelas di Studio sebelum kamu generate.</p></article>
         <article class="card"><div class="big">2</div><h3>Tulis prompt</h3><p>Ceritakan hasil yang kamu mau dengan bahasa sehari-hari. Ada contoh prompt siap pakai kalau bingung mulai dari mana.</p></article>
-        <article class="card"><div class="big">3</div><h3>Generate &amp; unduh</h3><p>Tekan satu tombol, tunggu render selesai, lalu unduh hasilnya. Setiap karya yang berhasil memberimu poin kreator.</p></article>
+        <article class="card"><div class="big">3</div><h3>Generate &amp; unduh</h3><p>Tekan satu tombol, tunggu render selesai, lalu unduh hasilnya. Hasil masuk Riwayat dan Aset Saya; generate tidak memberi poin.</p></article>
       </div>
     </section>
 
@@ -5228,14 +5228,14 @@ a:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visibl
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Ambil Ultra</a>
         </article>
       </div>
-      <p style="text-align:center;color:var(--faint);margin-top:22px;font-size:.92rem">Poin referral dan poin kreator tetap berlaku di semua paket — 1 poin = Rp1, cair mulai Rp50.000.</p>
+      <p style="text-align:center;color:var(--faint);margin-top:22px;font-size:.92rem">Poin referral dan royalti marketplace tetap berlaku di semua paket — 1 poin = Rp1, cair mulai Rp50.000.</p>
     </section>
 
     <section id="poin-landing" aria-label="Poin dan referral">
       <div class="card" style="padding:28px">
         <div class="sec-head" style="text-align:left;margin:0 0 18px">
           <h2><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg> Kredit buat generate, poin buat cuan</h2>
-          <p>Dua saldo dengan fungsi jelas: kredit khusus membayar generate, sedangkan poin kamu kumpulkan dari referral (10% dari pembelian teman) dan dari setiap karya yang berhasil dibuat. 1 poin = Rp1 — tukar jadi kredit 1:1 atau cairkan ke rupiah mulai Rp50.000.</p>
+          <p>Dua saldo dengan fungsi jelas: kredit khusus membayar generate, sedangkan poin hanya kamu kumpulkan dari referral (10% dari pembelian teman) dan royalti marketplace formula; generate tidak memberi poin. 1 poin = Rp1 — tukar jadi kredit 1:1 atau cairkan ke rupiah mulai Rp50.000.</p>
         </div>
         <a class="btn btn-gold" href="#/kreator-afiliasi" data-open-auth="daftar">Buka halaman poin →</a>
       </div>
@@ -5261,7 +5261,7 @@ a:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visibl
         </details>
         <details>
           <summary>Apa bedanya kredit dan poin?</summary>
-          <p>Kredit khusus untuk generate. Poin kamu dapat dari referral (10% nilai top up teman) dan karya yang berhasil; poin bisa ditukar ke kredit 1:1 atau dicairkan ke rupiah mulai Rp50.000.</p>
+          <p>Kredit khusus untuk generate. Poin hanya kamu dapat dari referral (10% nilai top up teman) dan royalti marketplace formula; generate tidak memberi poin; poin bisa ditukar ke kredit 1:1 atau dicairkan ke rupiah mulai Rp50.000.</p>
         </details>
         <details>
           <summary>Bisa dipakai di Telegram juga?</summary>
@@ -5491,8 +5491,9 @@ sumber yang tidak sah dapat membuat saldo dibatalkan dan akun dibatasi.</p>
 <h2>5. Poin dan referral</h2>
 <p>1 poin = Rp1. Pengajak mendapat poin referral sebesar 10% dari nilai
 top up pengguna yang ia ajak, setelah top up itu terverifikasi. Poin
-juga dapat diperoleh dari generate yang berhasil sesuai ketentuan yang
-tampil di studio. Poin dapat ditukar menjadi kredit 1:1 atau diajukan
+juga diperoleh dari royalti marketplace formula sebesar 80% harga
+formula yang terjual. Generate tidak memberi poin. Saldo poin lama
+tetap berlaku. Poin dapat ditukar menjadi kredit 1:1 atau diajukan
 untuk dicairkan ke rupiah mulai Rp50.000; pengajuan pencairan diperiksa
 admin sebelum dibayar.</p>
 <p>Link referral web hanya dapat diklaim oleh akun web baru dalam
@@ -5631,8 +5632,10 @@ dan admin resmi berada di luar tanggung jawab kami. Pembayaran yang
 terbukti ganda atau salah karena kesalahan sistem akan dikreditkan atau
 dikembalikan sesuai hasil verifikasi.</p>
 <h2>5. Poin dan pencairan</h2>
-<p>Poin referral adalah 10% dari nilai top up pengguna yang kamu ajak,
-dalam bentuk poin (1 poin = Rp1), bukan uang tunai yang langsung masuk.
+<p>Poin hanya berasal dari referral 10% nilai top up pengguna yang kamu
+ajak dan royalti marketplace formula 80%, dalam bentuk poin
+(1 poin = Rp1), bukan uang tunai yang langsung masuk. Generate tidak
+memberi poin; saldo poin lama tetap berlaku.
 Poin dapat ditukar menjadi kredit 1:1 atau diajukan untuk dicairkan
 mulai Rp50.000. Pengajuan pencairan diperiksa admin; bila ditolak, poin
 yang ditahan kembali ke saldo. Poin dari top up yang kemudian di-refund

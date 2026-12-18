@@ -1540,6 +1540,12 @@ def deteksi_platform_downloader(url):
 
 def _pesan_gagal_platform(teks):
     rendah = str(teks or "").lower()
+    if "not a bot" in rendah or "confirm you" in rendah:
+        return ("YouTube menolak alamat server PIN MEDIA dan meminta "
+                "verifikasi login khusus, jadi link YouTube belum bisa "
+                "diunduh dari server. Platform lain dan tautan file "
+                "langsung tetap bisa dicoba; untuk video YouTube milikmu, "
+                "unduh dari YouTube Studio lalu unggah file-nya.")
     if any(x in rendah for x in (
             "private", "login required", "sign in", "cookies",
             "age-restricted", "age restricted", "confirm your age",
@@ -1869,7 +1875,7 @@ def _jalankan_ytdlp(argumen, timeout):
         try:
             run = subprocess.run(
                 [*perintah, "--no-config", "--no-playlist", "--no-warnings",
-                 "--no-update", *_argumen_runtime_js(),
+                 "--no-update", "--force-ipv4", *_argumen_runtime_js(),
                  "--socket-timeout", "30", "--retries", "2",
                  "--fragment-retries", "2", *argumen],
                 capture_output=True, text=True, timeout=timeout, env=env)
@@ -2092,7 +2098,7 @@ def info_avatar_cover(c, uid, jenis):
 # Karakter adalah identitas yang bisa dipakai ulang: foto referensi
 # disimpan di storage PIN MEDIA (kuota paket) dan prompt identitasnya
 # disimpan di DB. Hasil sheet/variasi adalah order generate biasa yang
-# ditautkan ke karakter, jadi riwayat, refund, poin, storage, posting,
+# ditautkan ke karakter, jadi riwayat, refund, storage, posting,
 # dan aset tetap memakai jalur yang sama dengan Studio Kreasi.
 
 _KARAKTER_BATAS = 50
