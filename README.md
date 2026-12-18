@@ -805,3 +805,19 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   ditolak dengan pesan sementara tidak tersedia (tanpa proses
   unduh), link TikTok/Reels publik berizin tetap bisa diunduh,
   dan Admin > Ringkasan menampilkan platform nonaktif youtube.
+
+## Animasi proses render (belum deploy, 18 Des 2026)
+- Studio Kreasi, Studio Karakter, Motion Grafis, Video Faceless,
+  dan Remake Video memakai komponen proses yang sama: bar emas
+  beranimasi, tahap Antrean → Menyiapkan → Render →
+  Menyelesaikan, dan status diperbarui dari polling order.
+- Persen hanya tampil bila supplier mengirim `progress`; tanpa
+  persen bar bergerak tak tentu dan teksnya jujur menyebut persen
+  belum dikirim supplier. Antrean dan batas waktu sistem tampil
+  hanya bila datanya ada. Estimasi menit tidak dikarang.
+- `prefers-reduced-motion` mematikan animasi; layout mobile
+  390px teruji screenshot tanpa overflow.
+- Deploy bila rendi setuju: upload `dashboard.py` (+ README
+  opsional), restart satu kali. Jangan timpa `.env`, `bot.db`,
+  atau `storage/`. Setelah live generate ekonomis dan cek bar
+  bergerak lalu hilang saat hasil tampil.

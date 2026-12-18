@@ -818,6 +818,25 @@ textarea.pm-input{min-height:0}
  .pm-generate-bar{padding:11px}
  .pm-kar-tools button{padding:7px 10px;font-size:.78rem}
 }
+/* Animasi proses render */
+.pm-render-proses{border:1px solid #4a3a20;background:linear-gradient(145deg,#1b150d,#100c07);border-radius:15px;padding:13px;margin-top:10px;overflow:hidden}
+.pm-render-atas{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.pm-render-atas b{font-size:.9rem}.pm-render-persen{color:#eed49c;font-weight:800;font-size:.9rem;white-space:nowrap}
+.pm-render-track{height:10px;background:#2a2114;border-radius:99px;overflow:hidden;margin:10px 0 11px;position:relative}
+.pm-render-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#8a6d35,#dab96f,#f2dfae);transition:width .7s ease;position:relative}
+.pm-render-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.45) 50%,transparent 80%);animation:pmRenderKilau 1.6s linear infinite}
+.pm-render-fill.tak-tentu{width:38%!important;animation:pmRenderJalan 1.5s ease-in-out infinite alternate}
+@keyframes pmRenderKilau{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes pmRenderJalan{from{transform:translateX(-15%)}to{transform:translateX(175%)}}
+.pm-render-tahap{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;text-align:center}
+.pm-render-tahap span{font-size:.68rem;color:#8f8268;line-height:1.3}
+.pm-render-tahap i{display:block;width:9px;height:9px;border-radius:50%;background:#3a2f1d;margin:0 auto 4px}
+.pm-render-tahap span.aktif{color:#eed49c;font-weight:800}.pm-render-tahap span.aktif i{background:#dab96f;box-shadow:0 0 0 4px rgba(218,185,111,.16);animation:pmRenderDenyut 1.2s ease-in-out infinite}
+.pm-render-tahap span.selesai{color:#c6b99f}.pm-render-tahap span.selesai i{background:#a98a4e}
+@keyframes pmRenderDenyut{50%{transform:scale(1.35)}}
+.pm-render-meta{color:#b7a888;font-size:.76rem;line-height:1.55;margin:9px 0 0;overflow-wrap:anywhere}
+@media(max-width:430px){.pm-render-proses{padding:11px}.pm-render-tahap span{font-size:.62rem}}
+@media(prefers-reduced-motion:reduce){.pm-render-fill,.pm-render-fill::after,.pm-render-tahap span.aktif i{animation:none!important;transition:none!important}.pm-render-fill.tak-tentu{transform:none;width:100%!important;opacity:.45}}
 /* Motion Grafis */
 .pm-mg{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 .pm-mg-hero{padding:16px}
@@ -1666,7 +1685,7 @@ label>.pm-dd{margin-top:6px}
 <p style="color:#a89e8a;line-height:1.55;margin:6px 0 0">Saldo kamu <b id="pmKarSaldo" style="font-family:inherit;font-size:1rem;color:#f3ecdd">-</b> kredit.</p>
 </div>
 <button class="pm-btn" id="pmKarGenerate" type="button" style="width:100%;margin-top:12px">Generate Karakter</button>
-<p id="pmKarGenStatus" style="line-height:1.6"></p>
+<p id="pmKarGenStatus" style="line-height:1.6"></p><div id="pmKarProses"></div>
 <div class="pm-row" id="pmKarPakaiRow">
 <button class="pm-btn2" id="pmKarPakaiGambar" type="button">Pakai ke Studio Gambar</button>
 <button class="pm-btn2" id="pmKarPakaiVideo" type="button">Pakai ke Studio Video</button>
@@ -1890,13 +1909,13 @@ label>.pm-dd{margin-top:6px}
 </div>
 <label class="pm-mg-news" style="margin-top:11px"><input type="checkbox" id="pmFlTelegram"><span><b>Kirim hasil ke Telegram</b><small id="pmFlTelegramInfo">Hasil render juga dikirim ke bot Telegram yang terhubung.</small></span></label>
 <div class="pm-mg-estimasi" style="margin-top:11px">
-<div><b id="pmFlRenderHarga"></b><small>Render ±2–4 menit · MP4 stok visual + narasi + musik + teks per kata · caption &amp; hashtag disertakan</small></div>
+<div><b id="pmFlRenderHarga"></b><small>Waktu mengikuti antrean supplier · MP4 stok visual + narasi + musik + teks per kata · caption &amp; hashtag disertakan</small></div>
 <button type="button" class="pm-btn" id="pmFlRender">Setujui &amp; Render</button>
 </div>
 </div>
 <div class="pm-card pm-mg-hasil" id="pmFlHasil" style="display:none">
 <p class="pm-mg-label">Hasil render</p>
-<p class="pm-mg-status" id="pmFlHasilStatus"></p>
+<p class="pm-mg-status" id="pmFlHasilStatus"></p><div id="pmFlProses"></div>
 <video id="pmFlVideo" controls playsinline style="display:none"></video>
 <div id="pmFlCaptionBox" style="display:none">
 <p class="pm-mg-label" style="margin-top:13px">Caption &amp; hashtag</p>
@@ -2027,13 +2046,13 @@ label>.pm-dd{margin-top:6px}
 </div>
 <label class="pm-mg-news" style="margin-top:11px"><input type="checkbox" id="pmMgTelegram"><span><b>Kirim hasil ke Telegram</b><small id="pmMgTelegramInfo">Hasil render juga dikirim ke bot Telegram yang terhubung.</small></span></label>
 <div class="pm-mg-estimasi" style="margin-top:11px">
-<div><b id="pmMgRenderHarga"></b><small>Render ±2–4 menit · MP4 siap posting · caption &amp; hashtag disertakan</small></div>
+<div><b id="pmMgRenderHarga"></b><small>Waktu mengikuti antrean supplier · MP4 siap posting · caption &amp; hashtag disertakan</small></div>
 <button type="button" class="pm-btn" id="pmMgRender">Setujui &amp; Render</button>
 </div>
 </div>
 <div class="pm-card pm-mg-hasil" id="pmMgHasil" style="display:none">
 <p class="pm-mg-label">Hasil render</p>
-<p class="pm-mg-status" id="pmMgHasilStatus"></p>
+<p class="pm-mg-status" id="pmMgHasilStatus"></p><div id="pmMgProses"></div>
 <video id="pmMgVideo" controls playsinline style="display:none"></video>
 <div id="pmMgCaptionBox" style="display:none">
 <p class="pm-mg-label" style="margin-top:13px">Caption &amp; hashtag</p>
@@ -2865,6 +2884,23 @@ bagian.push(audioVokal==='Instrumental'?'Instrumental, tanpa vokal':'Vokal '+aud
 bagian.push(audioMode==='custom'?'Lirik:\\n'+dasar:dasar);
 return bagian.filter(Boolean).join('\\n')}
 
+/* ===== Animasi proses render bersama ===== */
+function renderProsesHtml(o,judul){
+o=o||{};var prog=(o.progress===null||o.progress===undefined||o.progress==='')?null:Math.max(0,Math.min(100,+o.progress||0));
+var antre=(o.queue_ahead===null||o.queue_ahead===undefined)?null:+o.queue_ahead;
+var tahap=antre>0?0:(prog===null?1:(prog>=90?3:2));
+var nama=['Antrean','Menyiapkan','Render','Menyelesaikan'];
+var meta=[];
+if(antre!==null)meta.push(antre>0?('Antrean di depan: '+fmt(antre)+'.'):'Tidak ada antrean di depan.');
+meta.push(prog===null?'Persen belum dikirim supplier, bar bergerak sebagai penanda proses.':'Persen dari status supplier.');
+if(o.deadline)meta.push('Batas waktu sistem: '+new Date(o.deadline*1000).toLocaleString('id-ID')+'.');
+meta.push('Halaman boleh ditinggal; hasil masuk Riwayat & Aset Saya.');
+var bar=prog===null?'<div class="pm-render-fill tak-tentu"></div>':'<div class="pm-render-fill" style="width:'+prog+'%"></div>';
+var aria=prog===null?' role="progressbar" aria-label="Render berjalan, persen belum tersedia"':' role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+prog+'" aria-label="Progres render '+prog+' persen"';
+return '<div class="pm-render-proses" role="status" aria-live="polite"><div class="pm-render-atas"><b>'+esc(judul||'Sedang dirender')+' · '+nama[tahap]+'</b><span class="pm-render-persen">'+(prog===null?'Berjalan':prog+'%')+'</span></div><div class="pm-render-track"'+aria+'>'+bar+'</div><div class="pm-render-tahap">'+nama.map(function(n,i){return '<span class="'+(i<tahap?'selesai':i===tahap?'aktif':'')+'"><i></i>'+n+'</span>'}).join('')+'</div><p class="pm-render-meta">'+esc(meta.join(' '))+'</p></div>'}
+function tampilProsesRender(id,o,judul){var x=el(id);if(x)x.innerHTML=renderProsesHtml(o,judul)}
+function sembunyiProsesRender(id){var x=el(id);if(x)x.innerHTML=''}
+
 /* ===== Motion Grafis ===== */
 var mgOpsi=null,mgGaya='otomatis',mgMedia=[],mgDraft=null,mgPoll=null;
 function mgStatus(t){el('pmMgStatus').textContent=t||''}
@@ -3027,7 +3063,7 @@ function mgTampilHasil(d){
 el('pmMgHasil').style.display='block';
 var status=d.status||'processing';
 if(status==='succeeded'||status==='completed'){
-el('pmMgHasilStatus').textContent='Render selesai. Video juga tersimpan di Riwayat & Aset Saya.';
+el('pmMgHasilStatus').textContent='Render selesai. Video juga tersimpan di Riwayat & Aset Saya.';sembunyiProsesRender('pmMgProses');
 var v=el('pmMgVideo');if(d.url){v.src=d.url;v.style.display='block';el('pmMgDownload').href=d.url}
 var caption=[d.caption||'',(d.hashtags||[]).join(' ')].join('\\n').trim();
 el('pmMgCaption').textContent=caption||'Caption belum tersedia.';
@@ -3035,10 +3071,10 @@ el('pmMgCaptionBox').style.display='block';
 if(d.saldo!=null){saldoWeb=d.saldo;el('pmSaldo').textContent=fmt(d.saldo);el('pmTopKredit').textContent=fmt(d.saldo)}
 mgStatus('Motion Grafis selesai.');
 }else if(status==='failed'||status==='rejected'){
-el('pmMgHasilStatus').textContent='Render gagal dan kredit sudah dikembalikan otomatis.';
+el('pmMgHasilStatus').textContent='Render gagal dan kredit sudah dikembalikan otomatis.';sembunyiProsesRender('pmMgProses');
 mgStatus('Render gagal, kredit kembali.');
 }else{
-el('pmMgHasilStatus').textContent='Sedang merender… biasanya ±2–4 menit. Halaman ini memperbarui status otomatis; hasil juga masuk Riwayat & Aset Saya.';
+el('pmMgHasilStatus').textContent='Status diperbarui otomatis.';tampilProsesRender('pmMgProses',d,'Motion Grafis');
 }
 }
 async function mgPollStatus(){
@@ -3240,7 +3276,7 @@ function flTampilHasil(d){
 el('pmFlHasil').style.display='block';
 var status=d.status||'processing';
 if(status==='succeeded'||status==='completed'){
-el('pmFlHasilStatus').textContent='Render selesai. Video juga tersimpan di Riwayat & Aset Saya.';
+el('pmFlHasilStatus').textContent='Render selesai. Video juga tersimpan di Riwayat & Aset Saya.';sembunyiProsesRender('pmFlProses');
 var v=el('pmFlVideo');if(d.url){v.src=d.url;v.style.display='block';el('pmFlDownload').href=d.url}
 var caption=[d.caption||'',(d.hashtags||[]).join(' ')].join('\\n').trim();
 el('pmFlCaption').textContent=caption||'Caption belum tersedia.';
@@ -3248,10 +3284,10 @@ el('pmFlCaptionBox').style.display='block';
 if(d.saldo!=null){saldoWeb=d.saldo;el('pmSaldo').textContent=fmt(d.saldo);el('pmTopKredit').textContent=fmt(d.saldo)}
 flStatus('Video Faceless selesai.');
 }else if(status==='failed'||status==='rejected'){
-el('pmFlHasilStatus').textContent='Render gagal dan kredit sudah dikembalikan otomatis.';
+el('pmFlHasilStatus').textContent='Render gagal dan kredit sudah dikembalikan otomatis.';sembunyiProsesRender('pmFlProses');
 flStatus('Render gagal, kredit kembali.');
 }else{
-el('pmFlHasilStatus').textContent='Sedang merender… biasanya ±2–4 menit. Halaman ini memperbarui status otomatis; hasil juga masuk Riwayat & Aset Saya.';
+el('pmFlHasilStatus').textContent='Status diperbarui otomatis.';tampilProsesRender('pmFlProses',d,'Video Faceless');
 }
 }
 async function flPollStatus(){
@@ -4461,7 +4497,7 @@ boxKedua.addEventListener('dragleave',function(){boxKedua.classList.remove('drag
 boxKedua.addEventListener('drop',function(e){e.preventDefault();boxKedua.classList.remove('dragover');uploadFotoKeduaKarakter(e.dataTransfer.files[0])});
 ['pmKarRasio','pmKarResolusi','pmKarJumlah'].forEach(function(id){el(id).onchange=estimasiKarakter});
 el('pmKarGenerate').onclick=async function(){if(wajibMasuk('generate karakter'))return;var k=karakterAktif();if(!k&&karakterAksi!=='pembuat')return;
-el('pmKarGenerate').disabled=true;el('pmKarGenStatus').textContent='Memulai '+aksiKarakterAktif().label+'…';
+el('pmKarGenerate').disabled=true;el('pmKarGenStatus').textContent='Memulai '+aksiKarakterAktif().label+'…';tampilProsesRender('pmKarProses',{},'Studio Karakter');
 var body={character_id:k?k.id:null,aksi:karakterAksi,model:karakterModelKey,pilihan:karPilihan,custom:karCustom,terkunci:Object.keys(karGembok).filter(function(x){return karGembok[x]}),
 aspect_ratio:el('pmKarRasio').value,resolution:el('pmKarResolusi').value||null,
 count:+el('pmKarJumlah').value||1,pose:el('pmKarPose').value,ekspresi:el('pmKarEkspresi').value,
@@ -4469,10 +4505,21 @@ outfit:el('pmKarOutfit').value,latar:el('pmKarLatar').value,prompt:el('pmKarTamb
 images:karakterFotoKedua?[karakterFotoKedua.id]:[],
 idempotency_key:Date.now()+'-'+Math.random().toString(36).slice(2)};
 var r=await apiPost('/api/web/characters/generate',body);
-if(!r.ok){el('pmKarGenStatus').textContent=r.data.error||'Generate karakter gagal.';estimasiKarakter();muat();return}
+if(!r.ok){sembunyiProsesRender('pmKarProses');el('pmKarGenStatus').textContent=r.data.error||'Generate karakter gagal.';estimasiKarakter();muat();return}
 if(r.data.saldo!==undefined)saldoWeb=r.data.saldo;
-el('pmKarGenStatus').textContent='Render berjalan. Hasil tampil di Hasil karakter, Riwayat, dan Aset Saya; halaman boleh ditinggal.';
+el('pmKarGenStatus').textContent='Render berjalan. Hasil tampil di Hasil karakter, Riwayat, dan Aset Saya.';tampilProsesRender('pmKarProses',r.data,'Studio Karakter');karakterPollProses(r.data);
 await muatKarakter();muat();};
+var karPollTimer=null;
+function karakterPollProses(d){
+var ids=(d&&(d.order_ids||(d.order_id?[d.order_id]:[])))||[];
+if(!ids.length||karPollTimer)return;
+var sisa={};ids.forEach(function(id){sisa[id]=1});
+karPollTimer=setInterval(async function(){
+for(var oid in sisa){try{var o=await (await fetch('/api/web/order?id='+encodeURIComponent(oid),{cache:'no-store',credentials:'same-origin'})).json();
+if(o.status==='succeeded'||o.status==='failed'){delete sisa[oid];if(o.status==='failed')el('pmKarGenStatus').textContent='Render karakter gagal, kredit dikembalikan.'}
+else tampilProsesRender('pmKarProses',o,'Studio Karakter');}catch(e){}}
+if(!Object.keys(sisa).length){clearInterval(karPollTimer);karPollTimer=null;sembunyiProsesRender('pmKarProses');muatKarakter();muat()}
+},10000)}
 async function pakaiKarakter(tujuan){var k=karakterAktif();
 if(!k){el('pmKarGenStatus').textContent='Simpan / pilih karakter dulu.';return}
 el('pmKarGenStatus').textContent='Menyiapkan karakter untuk Studio…';
@@ -4625,8 +4672,8 @@ function rmKartuOrder(o){
 var status=labelStatusOrder(o.status),catatan='';
 if(o.status==='succeeded')catatan='Berhasil · juga ada di Riwayat dan Aset Saya.';
 else if(o.status==='failed')catatan='Gagal · kredit order ini sudah dikembalikan otomatis.';
-else catatan='Sedang dirender · halaman boleh ditinggal, status lanjut di riwayat ini.';
-return '<article class="pm-rm-order" id="pmRmOrder-'+esc(o.order_id)+'">'+(o.status==='succeeded'&&o.url?'<video src="'+esc(o.url)+'" controls playsinline preload="metadata"></video>':'')+'<b>'+esc(o.model||'Remake Video')+'</b> <span class="pm-status">'+esc(status)+'</span><p>'+fmt(o.harga)+' kredit'+(tanggalOrder(o)?' · '+esc(tanggalOrder(o)):'')+' · '+esc(catatan)+'</p>'+(o.prompt?'<p>'+esc(o.prompt)+'</p>':'')+'<div class="pm-row" style="margin-bottom:0">'+(o.url?'<a class="pm-btn2" href="'+esc(o.url)+'" target="_blank" rel="noopener" style="text-decoration:none">Buka hasil</a><a class="pm-btn2" href="'+esc(o.url)+'" download target="_blank" rel="noopener" style="text-decoration:none">Unduh</a>':'')+'<button type="button" class="pm-btn2" data-rm-ulang="'+esc(o.order_id)+'">Buat lagi di sini</button></div></article>'}
+else catatan='Status lanjut di riwayat ini.';
+return '<article class="pm-rm-order" id="pmRmOrder-'+esc(o.order_id)+'">'+(o.status==='succeeded'&&o.url?'<video src="'+esc(o.url)+'" controls playsinline preload="metadata"></video>':'')+'<b>'+esc(o.model||'Remake Video')+'</b> <span class="pm-status">'+esc(status)+'</span><p>'+fmt(o.harga)+' kredit'+(tanggalOrder(o)?' · '+esc(tanggalOrder(o)):'')+' · '+esc(catatan)+'</p>'+((o.status==='dibuat'||o.status==='processing')?renderProsesHtml(o,'Remake Video'):'')+(o.prompt?'<p>'+esc(o.prompt)+'</p>':'')+'<div class="pm-row" style="margin-bottom:0">'+(o.url?'<a class="pm-btn2" href="'+esc(o.url)+'" target="_blank" rel="noopener" style="text-decoration:none">Buka hasil</a><a class="pm-btn2" href="'+esc(o.url)+'" download target="_blank" rel="noopener" style="text-decoration:none">Unduh</a>':'')+'<button type="button" class="pm-btn2" data-rm-ulang="'+esc(o.order_id)+'">Buat lagi di sini</button></div></article>'}
 function rmIkatUlang(box){
 box.querySelectorAll('[data-rm-ulang]').forEach(function(b){b.onclick=function(){
 var o=ordersCache.filter(function(x){return x.order_id===b.dataset.rmUlang})[0]||rmHasilOrders[b.dataset.rmUlang];if(!o)return;
@@ -4847,7 +4894,7 @@ if(a.video&&a.video.required&&!mediaVideo){el('pmStatus').textContent='Mode ini 
 if(a.audio&&a.audio.required&&!mediaAudio){el('pmStatus').textContent='Mode ini wajib memakai audio referensi.';return}
 if(a.prompt==='required'&&el('pmPrompt').value.trim().length<3){el('pmStatus').textContent='Tulis prompt minimal 3 karakter.';el('pmPrompt').focus();return}
 el('pmGen').disabled=true;el('pmStatus').textContent='Memulai generate '+m.nama+'…';
-el('pmHasil').textContent='Render berjalan…';el('pmHasilMeta').innerHTML='';el('pmHasilAksi').innerHTML='';hasilOrderAktif=null;
+el('pmHasil').innerHTML=renderProsesHtml({},'Studio Kreasi');el('pmHasilMeta').innerHTML='';el('pmHasilAksi').innerHTML='';hasilOrderAktif=null;
 var idem=Date.now()+'-'+Math.random().toString(36).slice(2);
 var body={model:modelPilih,prompt:promptFinalStudio(),aspect_ratio:el('pmRasio').value||'9:16',
 mode:modePilih,duration:el('pmDurasi').value?+el('pmDurasi').value:null,
@@ -4860,8 +4907,8 @@ var d=await r.json();
 if(!r.ok){el('pmStatus').textContent=d.error||'Gagal.';el('pmHasil').textContent='Hasil generate tampil di sini.';perbaruiEstimasi();muat();return}
 saldoWeb=d.saldo;el('pmSaldo').textContent=fmt(d.saldo);el('pmTopKredit').textContent=fmt(d.saldo);el('pmSideKredit').textContent=fmt(d.saldo);
 var ids=d.order_ids||[d.order_id];
-el('pmStatus').textContent='Render berjalan ('+ids.length+' hasil), biasanya beberapa menit. Halaman boleh ditinggal — cek Riwayat.'+(d.kirim_telegram?' Hasil juga dikirim ke Telegram.':'');
-el('pmHasil').innerHTML='<div class="pm-hasil-grid">'+ids.map(function(id,i){return '<div class="pm-card" id="pmHasil-'+esc(id)+'">Hasil '+(i+1)+'<br><small style="color:#a89e8a">Sedang dirender…</small></div>'}).join('')+'</div>';
+el('pmStatus').textContent='Render berjalan ('+ids.length+' hasil). Halaman boleh ditinggal — cek Riwayat.'+(d.kirim_telegram?' Hasil juga dikirim ke Telegram.':'');
+el('pmHasil').innerHTML='<div class="pm-hasil-grid">'+ids.map(function(id,i){return '<div class="pm-card" id="pmHasil-'+esc(id)+'"><b>Hasil '+(i+1)+'</b>'+renderProsesHtml({},'Studio Kreasi')+'</div>'}).join('')+'</div>';
 var selesai={};
 var iv=setInterval(async function(){for(var i=0;i<ids.length;i++){var oid=ids[i];if(selesai[oid])continue;
 var s2=await (await fetch('/api/web/order?id='+encodeURIComponent(oid))).json();
@@ -4872,7 +4919,7 @@ var hasilOrder={order_id:oid,model:m.nama,model_key:modelPilih,jenis:studioJenis
 ordersCache.unshift(hasilOrder);
 if(box)box.innerHTML=mediaHasilHtml(hasilOrder)+'<div class="pm-aksi-hasil">'+aksiHasilHtml(hasilOrder)+'</div>';
 tampilHasilOrder(hasilOrder);}
-else if(s2.status==='failed'){selesai[oid]=1;if(box)box.innerHTML='Generate gagal, kredit hasil ini sudah dikembalikan.';}else if(box){var antri=s2.queue_ahead!==null&&s2.queue_ahead!==undefined?('Antrean di depan: '+fmt(s2.queue_ahead)):'Antrean: -';var prog=s2.progress!==null&&s2.progress!==undefined?(' · Progres '+fmt(s2.progress)+'%'):'';var dl=s2.deadline?(' · Deadline '+new Date(s2.deadline*1000).toLocaleString('id-ID')):'';box.innerHTML='Sedang dirender…<br><small style="color:#a89e8a">'+antri+prog+dl+'</small>'}}
+else if(s2.status==='failed'){selesai[oid]=1;if(box)box.innerHTML='Generate gagal, kredit hasil ini sudah dikembalikan.';}else if(box){box.innerHTML='<b>Hasil render</b>'+renderProsesHtml(s2,'Studio Kreasi')}}
 if(Object.keys(selesai).length>=ids.length){clearInterval(iv);perbaruiEstimasi();
 el('pmStatus').textContent='Selesai. Hasil juga ada di Riwayat dan Aset Saya.';
 muatDashboard();muatRiwayatRender();}},10000);};
