@@ -465,7 +465,15 @@ def lepas_klaim_telegram(c, oid):
 
 
 def selesai_order(c, oid, url):
-    """Klaim sukses tepat sekali, tanpa poin generate. True bila baru selesai."""
+    """Klaim sukses tepat sekali, tanpa poin generate. True bila baru selesai.
+
+    Sukses tanpa URL hasil https ditolak (False, order tetap berjalan):
+    user tidak boleh ditagih untuk hasil yang tidak bisa dibuka.
+    Pemanggil lanjut memantau; URL tidak kunjung muncul -> refund
+    timeout seperti kegagalan lain.
+    """
+    if not isinstance(url, str) or not url.startswith("https://"):
+        return False
     c.execute("BEGIN IMMEDIATE")
     try:
         row = c.execute("SELECT uid,jenis FROM orders WHERE oid=? AND status IN ('dibuat','processing')",

@@ -616,9 +616,11 @@ def generate(chat, uid, cbkey, prompt):
                 status_m = str(st.get("status","")).lower()
                 if status_m in ("selesai","done","completed","success","berhasil","succeeded"):
                     url = st.get("url") or st.get("result_url") or st.get("hasil") or st.get("file_url") or (st.get("output") or {}).get("url","")
-                    dompet.selesai_order(db(), oid, url or "")
-                    if url and kirim_hasil(chat, url, jenis): return
-                    api("sendMessage", {"chat_id": chat, "text": f"✅ Generate selesai! Hasil: {url or st}"}); return
+                    if not (isinstance(url, str) and url.startswith("https://")):
+                        continue  # sukses tanpa URL: pantau terus, jangan tagih hasil kosong
+                    dompet.selesai_order(db(), oid, url)
+                    if kirim_hasil(chat, url, jenis): return
+                    api("sendMessage", {"chat_id": chat, "text": f"✅ Generate selesai! Hasil: {url}"}); return
                 if status_m in ("gagal","failed","error"):
                     raise RuntimeError(status_m)
             # Timeout pantau: refund tepat sekali.
@@ -729,7 +731,9 @@ def pulihkan_order():
                         st = rest("GET", f"/{layanan}/" + str(moid))
                         status_m = str(st.get("status", "")).lower()
                         url = st.get("video_url") or (st.get("output") or {}).get("url", "")
-                        if status_m in ("completed", "succeeded", "success", "done"):
+                        if status_m in ("completed", "succeeded", "success", "done") \
+                                and isinstance(url, str) \
+                                and url.startswith("https://"):
                             c = _web_db(db())
                             c.execute(f"UPDATE {tabel} SET status='completed', "
                                       "caption=?, hashtags=?, updated=? WHERE order_oid=?",
@@ -754,7 +758,10 @@ def pulihkan_order():
                 except Exception:
                     continue
                 if status_m in ("selesai", "done", "completed", "success", "berhasil", "succeeded"):
-                    dompet.selesai_order(db(), oid, url or "")
+                    if not (isinstance(url, str)
+                            and url.startswith("https://")):
+                        continue  # sukses tanpa URL: pantau terus s.d. refund timeout
+                    dompet.selesai_order(db(), oid, url)
                     if chat and source == "bot":
                         kirim_hasil(chat, url, jenis)
                     elif o.get("kirim_telegram"):
@@ -884,6 +891,8 @@ def generate_mc(chat, uid, cbkey, foto_id, video_id):
                 except Exception: continue
                 if st.get("status") == "succeeded":
                     url = (st.get("output") or {}).get("url","")
+                    if not (isinstance(url, str) and url.startswith("https://")):
+                        continue  # sukses tanpa URL: pantau terus, jangan tagih
                     dompet.selesai_order(db(), oid, url); kirim_hasil(chat, url, "video"); return
                 if st.get("status") == "failed":
                     raise RuntimeError(str(st.get("error"))[:200])
@@ -927,6 +936,8 @@ def generate_ref(chat, uid, cbkey, prompt, file_ids):
                 except Exception: continue
                 if st.get("status") == "succeeded":
                     url = (st.get("output") or {}).get("url","")
+                    if not (isinstance(url, str) and url.startswith("https://")):
+                        continue  # sukses tanpa URL: pantau terus, jangan tagih
                     dompet.selesai_order(db(), oid, url); kirim_hasil(chat, url, jenis); return
                 if st.get("status") == "failed":
                     raise RuntimeError(str(st.get("error"))[:200])
@@ -2157,7 +2168,6 @@ def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
     for nama_tabel, kolom in (("trx", "user"), ("poin_trx", "user"),
                               ("topup", "user"), ("pencairan", "user"),
                               ("invoice_topup", "user"),
-                              ("web_accounts", "uid"),
                               ("web_sessions", "uid"), ("web_codes", "uid"),
                               ("web_characters", "uid"),
                               ("web_prompt_pribadi", "uid"),
@@ -2168,7 +2178,6 @@ def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
                               ("web_webhook_deliveries", "uid"),
                               ("web_upload_links", "uid"),
                               ("web_posts", "uid"),
-                              ("web_likes", "uid"),
                               ("web_comments", "uid"),
                               ("web_reports", "uid"),
                               ("support_tickets", "uid"),
@@ -2193,6 +2202,20 @@ def _gabung_user(c, sumber, tujuan, alasan="gabung akun"):
                   "SELECT ?,oid,created FROM web_saved_assets WHERE uid=?",
                   (tujuan, sumber))
         c.execute("DELETE FROM web_saved_assets WHERE uid=?", (sumber,))
+    if "web_likes" in tabel:
+        # PK(uid,oid): karya yang disukai kedua akun tidak boleh
+        # menggagalkan gabungan; suka ganda cukup jadi satu.
+        c.execute("INSERT OR IGNORE INTO web_likes(uid,oid,created) "
+                  "SELECT ?,oid,created FROM web_likes WHERE uid=?",
+                  (tujuan, sumber))
+        c.execute("DELETE FROM web_likes WHERE uid=?", (sumber,))
+    if "web_accounts" in tabel and not c.execute(
+            "SELECT 1 FROM web_accounts WHERE uid=?", (tujuan,)).fetchone():
+        # uid UNIQUE: pindah hanya bila tujuan belum punya akun web.
+        # Bila sudah punya, akun sumber dibiarkan menunjuk uid sumber
+        # dan alias gabungan menyelesaikannya ke tujuan saat login.
+        c.execute("UPDATE web_accounts SET uid=? WHERE uid=?",
+                  (tujuan, sumber))
     if "web_follows" in tabel:
         c.execute("INSERT OR IGNORE INTO web_follows(follower,followee,created) "
                   "SELECT ?,followee,created FROM web_follows WHERE follower=? AND followee<>?",
@@ -2796,7 +2819,11 @@ def _cek_order_web(uid, oid):
                 st = rest("GET", f"/{layanan}/" + str(o["muller_oid"]))
                 sm = str(st.get("status", "")).lower()
                 url_baru = st.get("video_url") or (st.get("output") or {}).get("url", "")
-                if sm in ("completed", "succeeded", "success", "done"):
+                if sm in ("completed", "succeeded", "success", "done") \
+                        and isinstance(url_baru, str) \
+                        and url_baru.startswith("https://"):
+                    # Completed tanpa URL hasil belum selesai: order
+                    # tetap processing s.d. URL muncul / refund timeout.
                     c = _web_db(db())
                     c.execute(f"UPDATE {tabel} SET status='completed', "
                               "caption=?, hashtags=?, updated=? WHERE order_oid=?",
@@ -3004,9 +3031,14 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
         return 503, {"error": "Server generate belum tersambung. Kredit tidak dipotong."}
     c = _web_db(db())
     idem = idem or ("web:" + _uuid.uuid4().hex)
+    # Idem dari klien bisa memuat %/_: escape agar LIKE hanya
+    # mencocokkan order idem itu sendiri, bukan order lain.
+    idem_pola = (idem.replace("\\", "\\\\").replace("%", "\\%")
+                 .replace("_", "\\_"))
     lama = [r[0] for r in c.execute(
-        "SELECT oid FROM orders WHERE uid=? AND idem LIKE ? ORDER BY rowid",
-        (uid, idem + ":%")).fetchall()]
+        "SELECT oid FROM orders WHERE uid=? AND idem LIKE ? ESCAPE '\\' "
+        "ORDER BY rowid",
+        (uid, idem_pola + ":%")).fetchall()]
     if lama:
         hasil = [_cek_order_web(uid, oid) for oid in lama]
         return 200, {"order_id": lama[0], "order_ids": lama,
@@ -3698,13 +3730,17 @@ def motion_setujui_render(uid, data):
     if not baris:
         return 404, {"error": "Draft naskah tidak ditemukan."}
     draft = _motion_baris_ke_dict(baris)
+    order_gagal = None
     if draft["order_id"]:
         hasil = _cek_order_web(uid, draft["order_id"])
-        if hasil:
+        if hasil and hasil.get("status") != "failed":
             hasil.update({"id": mid, "title": draft["title"],
                           "script": draft["script"]})
             return 200, hasil
-    if draft["status"] != "draft":
+        # Render sebelumnya gagal & sudah di-refund: draft boleh
+        # dicoba lagi, bukan terkunci selamanya.
+        order_gagal = draft["order_id"]
+    if draft["status"] != "draft" and not order_gagal:
         return 409, {"error": "Draft ini sudah tidak bisa dirender."}
     harga = int(draft["harga"] or 0)
     if harga <= 0:
@@ -3730,11 +3766,24 @@ def motion_setujui_render(uid, data):
                 pass
         return 503, {"error": "Stok render sedang menipis/antre. "
                               "Kredit tidak dipotong, coba lagi nanti."}
-    oid, status = dompet.buat_order(
-        db(), uid, uid, "motion_grafis", "video", harga,
-        draft["topic"], "web-motion", f"motion:{mid}",
-        kirim_telegram=kirim_telegram, rasio="9:16",
-        durasi=draft.get("duration"), mode_generate=draft.get("style"))
+    # Idem dasar menjaga dobel klik; order lama yang sudah gagal
+    # (termasuk approve gagal yang order_oid-nya dilepas) diganti
+    # idem retry per order gagal agar percobaan baru bisa jalan,
+    # tetap satu order per kegagalan yang sama.
+    idem = f"motion:{mid}"
+    oid = status = None
+    for _ in range(12):
+        oid, status = dompet.buat_order(
+            db(), uid, uid, "motion_grafis", "video", harga,
+            draft["topic"], "web-motion", idem,
+            kirim_telegram=kirim_telegram, rasio="9:16",
+            durasi=draft.get("duration"), mode_generate=draft.get("style"))
+        if status != "sudah_ada":
+            break
+        lama = dompet.ambil_order(db(), oid)
+        if not lama or lama["status"] != "failed":
+            break
+        idem = f"motion:{mid}:retry:{oid}"
     if status == "sudah_ada":
         c.execute("UPDATE motion_scripts SET order_oid=?, status='processing', "
                   "updated=? WHERE id=?", (oid, int(time.time()), mid))
@@ -4212,13 +4261,17 @@ def faceless_setujui_render(uid, data):
     if not baris:
         return 404, {"error": "Draft naskah tidak ditemukan."}
     draft = _faceless_baris_ke_dict(baris)
+    order_gagal = None
     if draft["order_id"]:
         hasil = _cek_order_web(uid, draft["order_id"])
-        if hasil:
+        if hasil and hasil.get("status") != "failed":
             hasil.update({"id": fid, "title": draft["title"],
                           "script": draft["script"]})
             return 200, hasil
-    if draft["status"] != "draft":
+        # Render sebelumnya gagal & sudah di-refund: draft boleh
+        # dicoba lagi, bukan terkunci selamanya.
+        order_gagal = draft["order_id"]
+    if draft["status"] != "draft" and not order_gagal:
         return 409, {"error": "Draft ini sudah tidak bisa dirender."}
     harga = int(draft["harga"] or 0)
     if harga <= 0:
@@ -4244,11 +4297,24 @@ def faceless_setujui_render(uid, data):
                 pass
         return 503, {"error": "Stok render sedang menipis/antre. "
                               "Kredit tidak dipotong, coba lagi nanti."}
-    oid, status = dompet.buat_order(
-        db(), uid, uid, "faceless_video", "video", harga,
-        draft["topic"], "web-faceless", f"faceless:{fid}",
-        kirim_telegram=kirim_telegram, rasio="9:16",
-        durasi=draft.get("duration"), mode_generate=draft.get("type"))
+    # Idem dasar menjaga dobel klik; order lama yang sudah gagal
+    # (termasuk approve gagal yang order_oid-nya dilepas) diganti
+    # idem retry per order gagal agar percobaan baru bisa jalan,
+    # tetap satu order per kegagalan yang sama.
+    idem = f"faceless:{fid}"
+    oid = status = None
+    for _ in range(12):
+        oid, status = dompet.buat_order(
+            db(), uid, uid, "faceless_video", "video", harga,
+            draft["topic"], "web-faceless", idem,
+            kirim_telegram=kirim_telegram, rasio="9:16",
+            durasi=draft.get("duration"), mode_generate=draft.get("type"))
+        if status != "sudah_ada":
+            break
+        lama = dompet.ambil_order(db(), oid)
+        if not lama or lama["status"] != "failed":
+            break
+        idem = f"faceless:{fid}:retry:{oid}"
     if status == "sudah_ada":
         c.execute("UPDATE faceless_scripts SET order_oid=?, status='processing', "
                   "updated=? WHERE id=?", (oid, int(time.time()), fid))
@@ -5572,11 +5638,11 @@ a:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visibl
     {brand:'KLING',icon:'klingai.com',mono:'K',nama:'Kling 3.0',kat:'VIDEO',desc:'Gerakan halus dan detail tajam untuk konten berkualitas tinggi.'},
     {brand:'OMNI FLASH',icon:'deepmind.google',mono:'O',nama:'Omni Flash',kat:'VIDEO',desc:'Video cepat dan hemat untuk konten harian media sosial.'},
     {brand:'SEEDANCE',icon:'bytedance.com',mono:'S',nama:'Seedance 2.5',kat:'VIDEO',desc:'Video ekspresif dengan konsistensi karakter yang kuat.'},
-    {brand:'WAN',icon:'aliyun.com',mono:'W',nama:'Wan 3.0',kat:'VIDEO',desc:'Video kreatif serbaguna untuk eksperimen gaya visual.'},
+    {brand:'SEEDANCE',icon:'bytedance.com',mono:'S',nama:'Seedance 2.0 Mini',kat:'VIDEO',desc:'Video hemat dan cepat untuk konten harian yang tetap ekspresif.'},
     {brand:'VEO',icon:'deepmind.google',mono:'V',nama:'Veo 3.1 Lite',kat:'VIDEO',desc:'Video ringan dari Google untuk ide cepat yang tetap rapi.'},
     {brand:'GROK',icon:'grok.com',mono:'G',nama:'Grok Video',kat:'VIDEO',desc:'Video berani dan dinamis untuk konten yang mencuri perhatian.'},
     {brand:'MOTION CONTROL',icon:'klingai.com',mono:'M',nama:'MC Kling 3.0 Pro',kat:'MOTION',desc:'Gerakkan karakter mengikuti referensi, wajah tetap konsisten.'},
-    {brand:'NANO BANANA',icon:'gemini.google.com',mono:'N',nama:'Nano Banana Pro',kat:'GAMBAR',desc:'Gambar premium detail tinggi untuk poster dan thumbnail.'},
+    {brand:'NANO BANANA',icon:'gemini.google.com',mono:'N',nama:'Nano Banana Pro Detail',kat:'GAMBAR',desc:'Gambar premium detail tinggi untuk poster dan thumbnail.'},
     {brand:'GPT IMAGE',icon:'openai.com',mono:'G',nama:'GPT Image',kat:'GAMBAR',desc:'Gambar akurat mengikuti instruksi, enak untuk desain dan feed.'},
     {brand:'SEEDREAM',icon:'bytedance.com',mono:'S',nama:'Seedream 5.5',kat:'GAMBAR',desc:'Gambar artistik dengan warna kaya untuk karya visual.'},
     {brand:'NANO BANANA',icon:'gemini.google.com',mono:'N',nama:'Gambar AI Ekonomis',kat:'GAMBAR',desc:'Pilihan paling hemat untuk mulai berkarya setiap hari.'},

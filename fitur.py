@@ -1477,6 +1477,36 @@ def jadwalkan_backfill(db_factory, uid, batas=5):
     return sum(1 for r in rows if jadwalkan_salinan(db_factory, r[0]))
 
 
+def _bahan_formula_boleh_dibuka(c, oid, viewer_uid):
+    """True bila oid adalah bahan formula published yang terbuka
+    untuk viewer: formula gratis, milik viewer, atau sudah dibeli
+    viewer. Bahan berbayar tetap tertutup untuk yang belum unlock,
+    walau URL /media/<oid> ditebak."""
+    pola = "%" + str(oid).replace("\\", "\\\\").replace("%", "\\%") \
+        .replace("_", "\\_") + "%"
+    kandidat = c.execute(
+        "SELECT oid,uid,formula_harga,formula_media FROM web_posts "
+        "WHERE status='published' AND formula_media LIKE ? ESCAPE '\\'",
+        (pola,)).fetchall()
+    for formula_oid, pemilik, harga, media_json in kandidat:
+        try:
+            daftar = json.loads(media_json or "[]")
+        except Exception:
+            continue
+        if not isinstance(daftar, list) or \
+                str(oid) not in {str(x) for x in daftar
+                                  if isinstance(x, str)}:
+            continue
+        if int(harga or 0) <= 0 or viewer_sama(viewer_uid, pemilik):
+            return True
+        if viewer_uid and c.execute(
+                "SELECT 1 FROM web_formula_purchases WHERE oid=? "
+                "AND buyer=? AND status='paid'",
+                (formula_oid, viewer_uid)).fetchone():
+            return True
+    return False
+
+
 def info_media(c, oid, viewer_uid=None, admin=False):
     migrasi(c)
     row = c.execute(
@@ -1487,7 +1517,8 @@ def info_media(c, oid, viewer_uid=None, admin=False):
     publik = bool(c.execute(
         "SELECT 1 FROM web_posts WHERE oid=? AND status='published'",
         (oid,)).fetchone())
-    if not admin and not publik and viewer_uid != row[0]:
+    if not admin and not publik and viewer_uid != row[0] and \
+            not _bahan_formula_boleh_dibuka(c, oid, viewer_uid):
         return None
     path = os.path.join(STORAGE_DIR, os.path.basename(row[1]))
     if not os.path.isfile(path):
