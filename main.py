@@ -4664,6 +4664,7 @@ def _data_admin_web(paksa_stok=False):
                          "email_count": len(ADMIN_EMAILS),
                          "id_count": len(ADMIN_IDS)}
     r["stok_supplier"] = _stok_supplier_admin(paksa=paksa_stok)
+    r["downloader"] = fitur.status_downloader_admin()
     r["jira"] = jira_support.status_admin()
     r["tiket_support_ringkasan"] = jira_support.ringkasan(c)
     r["tiket_support"] = jira_support.daftar_tiket_admin(c, batas=50)

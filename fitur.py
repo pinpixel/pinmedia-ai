@@ -6,6 +6,7 @@ Semua data memakai SQLite yang sama dengan web/bot. Kunci API hanya
 disimpan sebagai hash. Salinan media disimpan di folder storage server
 dengan kuota per pengguna dan validasi URL publik anti-SSRF.
 """
+import glob
 import hashlib
 import hmac
 import importlib.util
@@ -15,9 +16,11 @@ import os
 import re
 import secrets
 import shutil
+import site
 import socket
 import subprocess
 import sys
+import sysconfig
 import tempfile
 import threading
 import time
@@ -1553,32 +1556,286 @@ def _pesan_gagal_platform(teks):
             "benar, dan video milikmu/berizin.")
 
 
-def _perintah_ytdlp():
-    """Cari yt-dlp tanpa bergantung folder script pip ada di PATH.
+_DOWNLOADER_RESOLVER_VERSION = "2026-12-18.2"
+_DOWNLOADER_STATUS_CACHE = {"waktu": 0, "data": None}
+_DOWNLOADER_STATUS_LOCK = threading.Lock()
 
-    Urutan: YT_DLP_BIN eksplisit pemilik, executable di PATH, lalu modul
-    Python yang dipasang dari requirements.txt. Jalur modul penting di
-    hosting yang memasang paket ke user-site tetapi tidak menambahkan
-    folder script-nya ke PATH proses web.
+
+class DownloaderTidakTersedia(ValueError):
+    """Error aman untuk user; kode membantu admin membedakan penyebab."""
+
+    def __init__(self, kode):
+        self.kode = kode
+        super().__init__(
+            "Downloader platform belum tersedia di server "
+            f"(kode {kode}). Admin dapat melihat diagnostik Downloader "
+            "di Admin > Ringkasan.")
+
+
+def _nilai_env_ytdlp():
+    nilai = str(os.environ.get("YT_DLP_BIN") or "").strip().strip("\ufeff")
+    if len(nilai) >= 2 and nilai[0] == nilai[-1] and nilai[0] in "\"'":
+        nilai = nilai[1:-1].strip()
+    return nilai
+
+
+def _biner_dapat_dijalankan(path):
+    return bool(path and os.path.isfile(path) and os.access(path, os.X_OK))
+
+
+def _kandidat_env_ytdlp():
+    """Kembalikan (terkonfigurasi, valid, kandidat|None).
+
+    Nilai env yang salah tidak lagi memblokir Downloader: pemanggil
+    tetap mencoba PATH/modul. Bentuk ``python -m yt_dlp`` yang eksplisit
+    juga diterima, tetapi tidak pernah dijalankan lewat shell.
     """
-    biner_env = str(os.environ.get("YT_DLP_BIN") or "").strip()
-    if biner_env:
-        biner = shutil.which(biner_env)
-        if biner:
-            return [biner]
-        if os.path.isfile(biner_env) and os.access(biner_env, os.X_OK):
-            return [biner_env]
-        raise ValueError("Downloader platform belum tersedia di server.")
-    biner = shutil.which("yt-dlp")
+    nilai = _nilai_env_ytdlp()
+    if not nilai:
+        return False, False, None
+    bagian = nilai.split()
+    if len(bagian) == 3 and bagian[1:] == ["-m", "yt_dlp"]:
+        python = shutil.which(bagian[0]) or bagian[0]
+        if _biner_dapat_dijalankan(python):
+            return True, True, ("env-modul", [python, "-m", "yt_dlp"], {})
+        return True, False, None
+    if len(bagian) != 1:
+        return True, False, None
+    biner = shutil.which(nilai)
     if biner:
-        return [biner]
+        return True, True, ("env", [biner], {})
+    if _biner_dapat_dijalankan(nilai):
+        return True, True, ("env", [nilai], {})
+    return True, False, None
+
+
+def _python_untuk_ytdlp():
+    if sys.executable and _biner_dapat_dijalankan(sys.executable):
+        return sys.executable
+    return shutil.which("python3") or shutil.which("python")
+
+
+def _modul_ytdlp_importable():
     try:
-        modul_ada = importlib.util.find_spec("yt_dlp") is not None
+        return importlib.util.find_spec("yt_dlp") is not None
     except (ImportError, AttributeError, ValueError):
-        modul_ada = False
-    if modul_ada and sys.executable:
-        return [sys.executable, "-m", "yt_dlp"]
-    raise ValueError("Downloader platform belum tersedia di server.")
+        return False
+
+
+def _akar_paket_ytdlp():
+    """Cari paket yt_dlp di lokasi site-packages yang terbatas.
+
+    Ini menangani startup yang memasang requirements memakai Python
+    minor berbeda dari proses web. Hanya folder paket baku di prefix,
+    user-site, virtualenv aplikasi, dan sys.path yang diperiksa; tidak
+    ada pemindaian filesystem umum dan tidak ada kode yang diunduh.
+    """
+    pola = []
+    for prefix in (sys.prefix, sys.base_prefix):
+        if prefix:
+            pola.append(os.path.join(prefix, "lib", "python*",
+                                     "site-packages"))
+    user_base = getattr(site, "USER_BASE", "") or ""
+    if user_base:
+        pola.append(os.path.join(user_base, "lib", "python*",
+                                 "site-packages"))
+    pola.extend([
+        os.path.join(os.path.expanduser("~"), ".local", "lib", "python*",
+                     "site-packages"),
+        os.path.join(FOLDER, ".venv", "lib", "python*", "site-packages"),
+        os.path.join(FOLDER, "venv", "lib", "python*", "site-packages"),
+    ])
+    akar = []
+    try:
+        akar.extend(site.getsitepackages())
+    except Exception:
+        pass
+    try:
+        akar.append(site.getusersitepackages())
+    except Exception:
+        pass
+    akar.extend(x for x in sys.path if x and os.path.isabs(x))
+    for item in pola:
+        akar.extend(glob.glob(item))
+
+    versi_ini = f"python{sys.version_info.major}.{sys.version_info.minor}"
+    hasil, terlihat = [], set()
+    for root in akar:
+        try:
+            root = os.path.abspath(root)
+        except Exception:
+            continue
+        if root in terlihat:
+            continue
+        terlihat.add(root)
+        paket = os.path.join(root, "yt_dlp")
+        if (os.path.isfile(os.path.join(paket, "__main__.py")) or
+                os.path.isfile(os.path.join(paket, "__init__.py"))):
+            hasil.append(root)
+    hasil.sort(key=lambda x: (versi_ini not in x, x), reverse=False)
+    # Versi Python proses ini didahulukan; sisanya urutan stabil.
+    hasil.sort(key=lambda x: versi_ini not in x)
+    return hasil[:4]
+
+
+def _info_kandidat_ytdlp():
+    env_terkonfigurasi, env_valid, kandidat_env = _kandidat_env_ytdlp()
+    kandidat, terlihat = [], set()
+
+    def tambah(label, perintah, env_tambahan=None):
+        if not perintah:
+            return
+        env_tambahan = dict(env_tambahan or {})
+        kunci = (tuple(perintah), env_tambahan.get("PYTHONPATH", ""))
+        if kunci in terlihat:
+            return
+        terlihat.add(kunci)
+        kandidat.append((label, list(perintah), env_tambahan))
+
+    if kandidat_env:
+        tambah(*kandidat_env)
+    biner_path = shutil.which("yt-dlp")
+    if biner_path:
+        tambah("path", [biner_path])
+
+    folder_script = []
+    try:
+        folder_script.append(sysconfig.get_path("scripts"))
+    except Exception:
+        pass
+    if sys.executable:
+        folder_script.append(os.path.dirname(os.path.abspath(sys.executable)))
+    user_base = getattr(site, "USER_BASE", "") or ""
+    if user_base:
+        folder_script.append(os.path.join(user_base, "bin"))
+    folder_script.extend([
+        os.path.join(os.path.expanduser("~"), ".local", "bin"),
+        os.path.join(FOLDER, ".venv", "bin"),
+        os.path.join(FOLDER, "venv", "bin"),
+        "/usr/local/bin", "/usr/bin",
+    ])
+    for folder in folder_script:
+        if folder:
+            biner = os.path.join(folder, "yt-dlp")
+            if _biner_dapat_dijalankan(biner):
+                tambah("script", [biner])
+
+    python = _python_untuk_ytdlp()
+    modul_importable = _modul_ytdlp_importable()
+    if python and modul_importable:
+        tambah("modul", [python, "-m", "yt_dlp"])
+    akar_paket = _akar_paket_ytdlp()
+    if python:
+        for root in akar_paket:
+            env_tambahan = {"PYTHONPATH": root}
+            if os.environ.get("PYTHONPATH"):
+                env_tambahan["PYTHONPATH"] += os.pathsep + os.environ["PYTHONPATH"]
+            tambah("paket", [python, "-m", "yt_dlp"], env_tambahan)
+
+    return {
+        "kandidat": kandidat[:10],
+        "env_terkonfigurasi": env_terkonfigurasi,
+        "env_valid": env_valid,
+        "path_ada": bool(biner_path),
+        "script_ada": any(x[0] == "script" for x in kandidat),
+        "modul_importable": modul_importable,
+        "paket_ditemukan": bool(akar_paket),
+        "python_ada": bool(python),
+    }
+
+
+def _kode_downloader(info, percobaan_gagal):
+    if percobaan_gagal:
+        return "DL-GAGAL-JALAN"
+    if info["env_terkonfigurasi"] and not info["env_valid"]:
+        return "DL-ENV-TIDAK-VALID"
+    return "DL-TIDAK-DITEMUKAN"
+
+
+def _perintah_ytdlp():
+    """Kandidat pertama untuk kompatibilitas; jalur utama mencoba semua."""
+    info = _info_kandidat_ytdlp()
+    if info["kandidat"]:
+        return info["kandidat"][0][1]
+    raise DownloaderTidakTersedia(_kode_downloader(info, []))
+
+
+def status_downloader_admin(paksa=False):
+    """Diagnostik aman khusus Admin; tanpa path/env value/secret.
+
+    Probe ``--version`` membuktikan kandidat benar-benar bisa start,
+    bukan sekadar file/modul terlihat. Hasil di-cache 60 detik agar
+    membuka Admin tidak menjalankan subprocess berulang-ulang.
+    """
+    kini = time.time()
+    with _DOWNLOADER_STATUS_LOCK:
+        cache = _DOWNLOADER_STATUS_CACHE
+        if (not paksa and cache["data"] is not None and
+                kini - cache["waktu"] < 60):
+            return dict(cache["data"])
+
+    info = _info_kandidat_ytdlp()
+    metode = None
+    versi = None
+    gagal = []
+    for label, perintah, env_tambahan in info["kandidat"]:
+        env = dict(os.environ)
+        env.update(env_tambahan)
+        try:
+            run = subprocess.run(
+                [*perintah, "--no-config", "--no-update", "--version"],
+                capture_output=True, text=True, timeout=4, env=env)
+        except (OSError, subprocess.TimeoutExpired):
+            gagal.append(label)
+            continue
+        keluaran = " ".join(str(run.stdout or "").split())
+        if run.returncode == 0 and keluaran:
+            metode = label
+            versi = re.sub(r"[^A-Za-z0-9._+-]", "", keluaran.split()[0])[:32]
+            break
+        gagal.append(label)
+
+    siap = metode is not None
+    kode = "OK" if siap else _kode_downloader(info, gagal)
+    peringatan = ""
+    if info["env_terkonfigurasi"] and not info["env_valid"]:
+        peringatan = ("YT_DLP_BIN terisi tetapi tidak valid; "
+                      "fallback lain dipakai." if siap else
+                      "YT_DLP_BIN terisi tetapi tidak valid.")
+    elif not siap and info["paket_ditemukan"]:
+        peringatan = ("Paket yt_dlp ditemukan, tetapi belum bisa "
+                      "dijalankan oleh Python proses web.")
+    elif not siap:
+        peringatan = ("yt-dlp tidak ditemukan sebagai executable, modul, "
+                      "atau paket site-packages.")
+    try:
+        fitur_mtime = int(os.path.getmtime(__file__))
+    except OSError:
+        fitur_mtime = None
+    data = {
+        "siap": siap,
+        "kode": kode,
+        "metode": metode,
+        "versi": versi,
+        "resolver_version": _DOWNLOADER_RESOLVER_VERSION,
+        "fitur_mtime": fitur_mtime,
+        "python": ".".join(str(x) for x in sys.version_info[:3]),
+        "python_ada": info["python_ada"],
+        "env_terkonfigurasi": info["env_terkonfigurasi"],
+        "env_valid": info["env_valid"],
+        "path_ada": info["path_ada"],
+        "script_ada": info["script_ada"],
+        "modul_importable": info["modul_importable"],
+        "paket_ditemukan": info["paket_ditemukan"],
+        "ffmpeg_ada": bool(shutil.which("ffmpeg")),
+        "js_runtime": (_argumen_runtime_js()[1].split(":", 1)[0]
+                       if _argumen_runtime_js() else None),
+        "kandidat_gagal": gagal,
+        "peringatan": peringatan,
+    }
+    with _DOWNLOADER_STATUS_LOCK:
+        _DOWNLOADER_STATUS_CACHE.update({"waktu": kini, "data": dict(data)})
+    return data
 
 
 def _argumen_runtime_js():
@@ -1592,20 +1849,40 @@ def _argumen_runtime_js():
     return []
 
 
-def _jalankan_ytdlp(argumen, timeout):
-    perintah = _perintah_ytdlp()
-    try:
-        return subprocess.run(
-            [*perintah, "--no-config", "--no-playlist", "--no-warnings",
-             "--no-update", *_argumen_runtime_js(),
-             "--socket-timeout", "30", "--retries", "2",
-             "--fragment-retries", "2", *argumen],
-            capture_output=True, text=True, timeout=timeout)
-    except FileNotFoundError:
-        raise ValueError("Downloader platform belum tersedia di server.")
-    except subprocess.TimeoutExpired:
-        raise ValueError("Unduhan melewati batas waktu. Coba lagi nanti.")
+def _kegagalan_start_ytdlp(run):
+    teks = f"{run.stderr or ''}\n{run.stdout or ''}".lower()
+    return (
+        run.returncode in (126, 127) or
+        "no module named yt_dlp" in teks or
+        "exec format error" in teks or
+        "cannot execute" in teks or
+        "permission denied" in teks or
+        "interpreter" in teks and "not found" in teks)
 
+
+def _jalankan_ytdlp(argumen, timeout):
+    info = _info_kandidat_ytdlp()
+    gagal = []
+    for label, perintah, env_tambahan in info["kandidat"]:
+        env = dict(os.environ)
+        env.update(env_tambahan)
+        try:
+            run = subprocess.run(
+                [*perintah, "--no-config", "--no-playlist", "--no-warnings",
+                 "--no-update", *_argumen_runtime_js(),
+                 "--socket-timeout", "30", "--retries", "2",
+                 "--fragment-retries", "2", *argumen],
+                capture_output=True, text=True, timeout=timeout, env=env)
+        except subprocess.TimeoutExpired:
+            raise ValueError("Unduhan melewati batas waktu. Coba lagi nanti.")
+        except OSError:
+            gagal.append(label)
+            continue
+        if _kegagalan_start_ytdlp(run):
+            gagal.append(label)
+            continue
+        return run
+    raise DownloaderTidakTersedia(_kode_downloader(info, gagal))
 
 def unduh_platform_data(url, batas_bytes=None):
     """Unduh satu video platform publik; kembalikan data/mime/metadata."""

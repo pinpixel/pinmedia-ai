@@ -3502,7 +3502,8 @@ function kartu(label,angka,ket,view,perhatian){
 var isi='<small>'+label+'</small><div class="pm-angka">'+angka+'</div><small>'+ket+'</small>';
 return view?'<button type="button" class="pm-card pm-admin-kpi'+(perhatian?' perhatian':'')+'" data-admin-goto="'+view+'">'+isi+'</button>'
 :'<div class="pm-card pm-admin-kpi">'+isi+'</div>'}
-var tindakan=[];
+var tindakan=[],downloaderAdmin=d.downloader||{};
+if(!downloaderAdmin.siap)tindakan.push(['ringkasan','Downloader belum siap ('+esc(downloaderAdmin.kode||'DL-TIDAK-DITEMUKAN')+')',esc(downloaderAdmin.peringatan||'cek diagnostik Downloader di Status sistem.')]);
 if(stokSupAwal.level==='kritis'||stokSupAwal.level==='rendah')tindakan.push(['stok','Stok supplier '+esc(stokSupAwal.level),'sisa '+(stokSupAwal.saldo!=null?fmt(stokSupAwal.saldo)+' kredit':'tidak diketahui')+' — pertimbangkan top-up stok.']);
 else if(stokSupAwal.saldo==null)tindakan.push(['stok','Stok supplier tidak terjangkau','cek ulang dari menu Stok Supplier.']);
 if(invoiceMenunggu)tindakan.push(['order',fmt(invoiceMenunggu)+' invoice menunggu','di daftar terbaru — verifikasi pembayaran lalu aktifkan/tolak.']);
@@ -3515,7 +3516,7 @@ var totalOrder=Object.keys(d.order_per_status||{}).reduce(function(a,k){return a
 el('pmAdminRingkasan').innerHTML='<p class="pm-admin-seksi">Perlu tindakan</p>'
 +(tindakan.length?'<div class="pm-admin-alerts">'+tindakan.map(function(t){
 return '<button type="button" class="pm-admin-alert" data-admin-goto="'+t[0]+'"><span><b>'+t[1]+'</b> — '+t[2]+'</span><span>Buka ›</span></button>'}).join('')+'</div>'
-:'<div class="pm-admin-aman">Tidak ada antrean mendesak. Stok, invoice, pencairan, tiket, harga, dan moderasi bersih.</div>')
+:'<div class="pm-admin-aman">Tidak ada antrean mendesak. Downloader, stok, invoice, pencairan, tiket, harga, dan moderasi bersih.</div>')
 +'<p class="pm-admin-seksi">Angka utama</p><div class="pm-grid">'
 +kartu('Stok supplier',stokSupAwal.saldo!=null?fmt(stokSupAwal.saldo)+' kredit':'Tidak terjangkau',
 esc(stokSupAwal.peringatan||('Level '+(stokSupAwal.level||'-')+' · pakai 7 hari '+fmt(stokSupAwal.pemakaian_7_hari||0)+' kredit')),'stok',stokSupAwal.level==='rendah'||stokSupAwal.level==='kritis'||stokSupAwal.saldo==null)
@@ -3534,7 +3535,9 @@ esc(stokSupAwal.peringatan||('Level '+(stokSupAwal.level||'-')+' · pakai 7 hari
 +'<span class="pm-admin-chip-stat'+(((d.jira||{}).aktif)?' aktif':'')+'">Jira <b>'+(((d.jira||{}).aktif)?'AKTIF':'Nonaktif')+'</b></span>'
 +'<span class="pm-admin-chip-stat'+(d.turnstile_aktif?' aktif':'')+'">Turnstile <b>'+(d.turnstile_aktif?'AKTIF':'Nonaktif')+'</b></span>'
 +'<span class="pm-admin-chip-stat aktif">Anti temp-mail <b>AKTIF</b></span>'
++'<span class="pm-admin-chip-stat'+(downloaderAdmin.siap?' aktif':'')+'">Downloader <b>'+(downloaderAdmin.siap?'SIAP':'BELUM SIAP')+'</b>'+(downloaderAdmin.metode?' · '+esc(downloaderAdmin.metode):'')+(downloaderAdmin.versi?' · yt-dlp '+esc(downloaderAdmin.versi):'')+' · kode '+esc(downloaderAdmin.kode||'-')+'</span>'
 +'</div>'
++'<p class="pm-sub">Diagnostik Downloader: resolver '+esc(downloaderAdmin.resolver_version||'-')+' · Python '+esc(downloaderAdmin.python||'-')+' · env '+(downloaderAdmin.env_terkonfigurasi?(downloaderAdmin.env_valid?'valid':'tidak valid'):'tidak diisi')+' · PATH '+(downloaderAdmin.path_ada?'ada':'tidak')+' · script '+(downloaderAdmin.script_ada?'ada':'tidak')+' · modul '+(downloaderAdmin.modul_importable?'importable':'tidak')+' · paket '+(downloaderAdmin.paket_ditemukan?'ditemukan':'tidak')+' · ffmpeg '+(downloaderAdmin.ffmpeg_ada?'ada':'tidak')+' · JS '+esc(downloaderAdmin.js_runtime||'tidak ada')+(downloaderAdmin.peringatan?' · '+esc(downloaderAdmin.peringatan):'')+'</p>'
 +'<p class="pm-admin-seksi">Order per status</p>'
 +(totalOrder?'<div class="pm-admin-chips">'+Object.keys(d.order_per_status).sort(function(a,b){return d.order_per_status[b]-d.order_per_status[a]}).map(function(k){
 return '<span class="pm-admin-chip-stat">'+esc(labelStatusOrder(k))+' <b>'+fmt(d.order_per_status[k])+'</b></span>'}).join('')+'</div>'

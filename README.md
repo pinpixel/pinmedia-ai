@@ -651,7 +651,7 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   font. Jangan timpa `.env`/`bot.db`/`storage/`. Belum deploy,
   jelaskan dulu ke rendi.
 
-## Perbaikan Video Downloader yt-dlp (belum deploy, 18 Des 2026)
+## Perbaikan Video Downloader yt-dlp (deploy ulang menunggu persetujuan, 18 Des 2026)
 - Akar error `Downloader platform belum tersedia di server`: kode lama
   hanya menjalankan executable `yt-dlp` dari PATH. Di Altare paket bisa
   terpasang oleh startup `pip install -r requirements.txt` ke user-site,
@@ -672,3 +672,30 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   (README opsional), restart satu kali agar startup memasang
   requirements, lalu uji satu link YouTube publik milik sendiri/berizin
   setelah login. Jangan timpa `.env`, `bot.db`, atau `storage/`.
+- Audit lanjutan setelah deploy pertama masih error: jalur error lama
+  hanya punya tiga titik (env `YT_DLP_BIN` salah langsung gagal,
+  executable+modul tidak ditemukan, atau proses gagal start), tetapi
+  semuanya menampilkan pesan sama sehingga penyebab server tidak bisa
+  dibedakan. Resolver `2026-12-18.2` kini mencoba berurutan env valid,
+  executable PATH, folder script pip/user-site/virtualenv, modul
+  Python proses web, lalu paket `yt_dlp` di site-packages baku
+  (termasuk Python minor berbeda) lewat `PYTHONPATH` terbatas.
+  `YT_DLP_BIN` salah tidak lagi memblokir fallback; binary/wrapper
+  yang gagal start (termasuk rc 126/127/no module) lanjut ke kandidat
+  berikutnya. Tidak ada shell, instalasi runtime, atau unduhan kode.
+- Diagnostik aman khusus Admin > Ringkasan > Status sistem: siap/belum,
+  metode, versi yt-dlp, kode `OK`/`DL-ENV-TIDAK-VALID`/
+  `DL-TIDAK-DITEMUKAN`/`DL-GAGAL-JALAN`, resolver version, Python,
+  env terkonfigurasi/valid, PATH/script/modul/paket, ffmpeg, runtime
+  JS, dan peringatan. Nilai env dan path server tidak ditampilkan.
+  Probe `--version` di-cache 60 detik. Error user kini menyertakan
+  kode yang sama. Bila resolver version di Admin bukan
+  `2026-12-18.2`, `fitur.py` live masih lama/cache/deploy belum
+  benar-benar mengganti file.
+- Deploy ulang perbaikan lanjutan: upload `fitur.py`, `main.py`,
+  `dashboard.py` (README opsional), restart satu kali. Requirements
+  tidak berubah pada batch lanjutan ini. Jangan timpa `.env`,
+  `bot.db`, atau `storage/`. Setelah live cek Admin > Ringkasan
+  Downloader SIAP + resolver `2026-12-18.2`, lalu uji satu link
+  YouTube publik milik sendiri/berizin dan pastikan hasil masuk
+  Riwayat & Aset Saya.
