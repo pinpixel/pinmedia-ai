@@ -831,3 +831,19 @@ opsi Faceless, dan pesan error dinamis dibersihkan lewat
 `katalog.teks_tampil()`. Menu Admin menjadi **Stok Render**
 (`#/admin/stok-render`). Nama variabel, kolom database, endpoint, dan
 dokumentasi internal tidak berubah.
+
+## Perbaikan audit visual, Galeri, dan form mobile (18 Des 2026, belum deploy)
+
+- Textarea Motion/Faceless kini lebar penuh; placeholder panjang dipersingkat.
+- Riwayat Remake mengambil order langsung dari server; prompt masuk hanya muncul pada HTTP 401 terkonfirmasi.
+- Link referral akun web negatif tampil sebagai `?ref=PMW<abs(uid)>`; link lama `?ref=-2` tetap diterima.
+- Baris Status Admin hanya tampil untuk admin aktif; instruksi konfigurasi server tidak tampil ke user biasa.
+- Dropdown Studio menghitung ruang atas/bawah, flip bila perlu, tidak tertutup oleh scroll halaman, dan mengikuti tombol selama masih terlihat.
+- Video Galeri/Aset/Riwayat memakai rasio asli (9:16/1:1/16:9), `object-fit:contain`, lazy metadata/poster dekat viewport, dan overlay Putar; tidak semua video buffering sekaligus.
+- Status/jenis/kategori Inggris mentah diterjemahkan; duplikasi deskripsi/harga model dikurangi; label Faceless `fakta_unik` tampil “Fakta Unik”.
+- Galeri: filter Diikuti dicek server, pencarian per awal kata (`Ali` tidak kena `kualitas`), empty state spesifik + Reset, filter mobile 2 kolom, profil kreator kaya tanpa duplikasi kartu/tombol Ikuti.
+- Detail Formula tertutup default dan menampilkan model, rasio, durasi, resolusi, mode, harga generate asli. Metadata rasio/durasi/resolusi/mode kini disimpan pada order baru; order lama yang tidak tercatat ditandai jujur.
+- Salin Prompt memberi toast. Remix membawa prompt, model, mode, rasio/durasi/resolusi, dan bahan foto/video/audio yang berhak diakses; bahan formula berbayar terkunci tidak bisa diimpor sebelum unlock.
+- Semua form mobile stack 100%: `.pm-main` dikunci selebar viewport, grid form satu kolom, input/select/dropdown/textarea tidak overflow. Filter Galeri tetap ringkas 2 kolom.
+- File deploy batch gabungan: `dashboard.py`, `main.py`, `fitur.py`, `dompet.py`, `katalog.py`, `stok_supplier.py`, `README.md`; restart sekali. Jangan timpa `.env`, `bot.db`, `storage/`.
+- Uji lokal: py_compile, node --check script dashboard, backend Galeri/referral/Remix, screenshot mobile 390px dan desktop 1365px. Belum deploy sebelum persetujuan user.

@@ -166,6 +166,10 @@ body.pm-app #pmStudio,body.pm-app #pmAdminConsole{flex:1;min-height:0}
 .pm-karya-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .pm-karya{border:1px solid #2c2619;border-radius:18px;overflow:hidden;background:#16130e;color:#f3ecdd;text-decoration:none}
 .pm-karya img,.pm-karya video{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:#201b13}
+.pm-karya video,.pm-dash-karya video,.pm-order-card video,.pm-social-card>video,.pm-thumb video{object-fit:contain;background:#000}
+video.pm-media-potret{aspect-ratio:9/16!important;max-height:560px}
+video.pm-media-lanskap{aspect-ratio:16/9!important;max-height:420px}
+video.pm-media-persegi{aspect-ratio:1/1!important;max-height:520px}
 .pm-karya div{padding:12px}.pm-karya small{color:#a89e8a}
 .pm-prof-empty{text-align:center;border:1px solid #2c2619;border-radius:22px;padding:42px 22px;background:#12100c}
 .pm-prof-empty .ic{width:58px;height:58px;margin:0 auto 16px;display:grid;place-items:center;border-radius:18px;background:#201b13;font-size:1.4rem}
@@ -229,7 +233,8 @@ h4 .pm-ic{width:18px;height:18px;margin-right:2px}
 .pm-dash-bawah{display:grid;gap:16px;grid-template-columns:1.15fr .85fr;margin-top:28px}
 .pm-dash-karya-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .pm-dash-karya{overflow:hidden;border:1px solid #2c2619;border-radius:18px;background:#16130e;color:#f3ecdd;text-decoration:none}
-.pm-dash-karya img,.pm-dash-karya video{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#201b13}
+.pm-dash-karya img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#201b13}
+.pm-dash-karya video{width:100%;aspect-ratio:4/5;object-fit:contain;display:block;background:#000}
 .pm-dash-karya div{padding:11px 12px}.pm-dash-karya b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pm-dash-karya small{color:#a89e8a}
 .pm-dash-empty{border:1px dashed #453722;border-radius:20px;padding:24px 20px;background:#12100c;color:#a89e8a;line-height:1.6}
 .pm-dash-aktivitas{border:1px solid #2c2619;border-radius:20px;background:#14110c;padding:6px 16px}
@@ -276,11 +281,12 @@ h4 .pm-ic{width:18px;height:18px;margin-right:2px}
 .pm-toolbar .pm-input{width:auto}
 .pm-order-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .pm-order-card{border:1px solid #2c2619;border-radius:20px;overflow:hidden;background:#16130e}
-.pm-order-card img,.pm-order-card video{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#201b13}
+.pm-order-card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#201b13}
+.pm-order-card video{width:100%;aspect-ratio:4/5;object-fit:contain;display:block;background:#000}
 .pm-order-body{padding:14px}.pm-order-body p{color:#a89e8a;line-height:1.5}
 .pm-verified{display:inline-flex;align-items:center;gap:2px;color:#14100c;background:linear-gradient(135deg,#f0d48a,#c9a45c);border-radius:999px;padding:1px 7px;font-size:.66rem;font-weight:900;vertical-align:middle}
 .pm-bahan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:8px 0}
-.pm-bahan-grid figure{margin:0}.pm-bahan-grid img,.pm-bahan-grid video{width:100%;height:90px;object-fit:cover;border-radius:10px;background:#000}
+.pm-bahan-grid figure{margin:0}.pm-bahan-grid img{width:100%;height:110px;object-fit:cover;border-radius:10px;background:#000}.pm-bahan-grid .pm-video-wrap{height:150px;aspect-ratio:auto;border-radius:10px}
 .pm-bahan-grid figcaption{font-size:.72rem;color:#a89e8a}
 .pm-status{display:inline-block;border:1px solid rgba(201,164,92,.4);color:#e6c887;border-radius:999px;padding:2px 9px;font-size:.72rem;font-weight:800;text-transform:capitalize}
 .pm-katalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
@@ -290,9 +296,38 @@ h4 .pm-ic{width:18px;height:18px;margin-right:2px}
 @media(max-width:520px){.pm-model-grid{grid-template-columns:1fr 1fr}.pm-opsi-grid{grid-template-columns:1fr 1fr}.pm-toolbar{grid-template-columns:1fr}.pm-order-grid{grid-template-columns:1fr 1fr}.pm-katalog-grid{grid-template-columns:1fr}}
 .pm-social-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .pm-social-card{border:1px solid #453722;border-radius:18px;background:#16130e;overflow:hidden}
-.pm-social-card>img,.pm-social-card>video{width:100%;aspect-ratio:4/3;object-fit:cover;background:#201b13;display:block}
+.pm-social-card>img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#201b13;display:block}
+.pm-social-card>video{width:100%;aspect-ratio:4/5;object-fit:contain;background:#000;display:block}
 .pm-social-audio{aspect-ratio:4/3;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#453722,#16130e 68%);padding:18px}
 .pm-social-body{padding:14px}.pm-social-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pm-galeri-toolbar{grid-template-columns:minmax(190px,1.5fr) repeat(4,minmax(118px,.7fr)) auto auto;align-items:stretch}
+.pm-galeri-toolbar .pm-dd,.pm-galeri-toolbar .pm-input{width:100%;min-width:0}
+.pm-galeri-ikuti{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;cursor:pointer}
+.pm-video-wrap{position:relative;width:100%;aspect-ratio:4/5;max-height:560px;background:radial-gradient(circle at 50% 35%,#2b2113,#000 72%);overflow:hidden}
+.pm-video-wrap.pm-media-potret{aspect-ratio:9/16}.pm-video-wrap.pm-media-lanskap{aspect-ratio:16/9;max-height:420px}.pm-video-wrap.pm-media-persegi{aspect-ratio:1/1;max-height:520px}
+.pm-video-wrap>video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.pm-video-play{position:absolute;inset:0;width:100%;border:0;background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.38));color:#f4eee1;display:grid;place-items:center;cursor:pointer;font:inherit;font-weight:800}
+.pm-video-play span{display:inline-flex;align-items:center;gap:8px;background:rgba(16,14,11,.78);border:1px solid rgba(218,185,111,.65);border-radius:999px;padding:9px 14px;backdrop-filter:blur(5px)}
+.pm-video-play[hidden]{display:none}
+.pm-formula-detail{border:1px solid #453722;border-radius:14px;background:#12100d;margin:10px 0;overflow:hidden}
+.pm-formula-detail>summary{cursor:pointer;padding:11px 12px;font-weight:800;color:#eed49c;list-style:none}
+.pm-formula-detail>summary::-webkit-details-marker{display:none}
+.pm-formula-detail>summary::after{content:"Buka";float:right;font-size:.75rem;color:#c6b99f}
+.pm-formula-detail[open]>summary::after{content:"Tutup"}
+.pm-formula-isi{padding:0 12px 12px}.pm-formula-meta{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.pm-formula-meta span{border:1px solid rgba(201,164,92,.35);border-radius:999px;padding:3px 8px;font-size:.72rem;color:#e6c887}
+.pm-kreator-profil{border:1px solid #453722;border-radius:20px;overflow:hidden;background:#16130e;margin-bottom:14px}
+.pm-kreator-cover{height:150px;background:linear-gradient(135deg,#2b2113,#100e0b 65%);position:relative;overflow:hidden}
+.pm-kreator-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.pm-kreator-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent,rgba(16,14,11,.82))}
+.pm-kreator-head{padding:0 16px 16px;margin-top:-42px;position:relative;z-index:2}
+.pm-kreator-avatar{width:84px;height:84px;border-radius:50%;border:3px solid #dab96f;background:linear-gradient(135deg,#dab96f,#6b5322);color:#211806;display:grid;place-items:center;font-size:1.7rem;font-weight:900;overflow:hidden}
+.pm-kreator-avatar img{width:100%;height:100%;object-fit:cover}
+.pm-kreator-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.pm-kreator-stats div{border:1px solid #332a1a;border-radius:12px;padding:9px;text-align:center;background:#12100d}
+.pm-kreator-stats b{display:block;color:#eed49c}.pm-kreator-stats small{color:#a89e8a}
+@media(max-width:900px){.pm-galeri-toolbar{grid-template-columns:1fr 1fr}.pm-galeri-toolbar #pmGaleriCari{grid-column:1/-1}}
+@media(max-width:520px){.pm-galeri-toolbar{grid-template-columns:1fr 1fr;gap:7px}.pm-galeri-toolbar #pmGaleriCari{grid-column:1/-1}.pm-kreator-cover{height:118px}.pm-kreator-stats{grid-template-columns:repeat(2,1fr)}}
 .pm-code{white-space:pre-wrap;word-break:break-word;background:#0c0a08;border:1px solid #453722;border-radius:14px;padding:14px;color:#e6c887;font-size:.84rem;line-height:1.55}
 .pm-invoice{border:1px solid #453722;border-radius:16px;padding:14px;margin:10px 0;background:#16130e}
 .pm-prof-cover img.pm-cover-user{object-fit:cover}.pm-prof-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
@@ -842,6 +877,10 @@ textarea.pm-input{min-height:0}
 @media(max-width:430px){.pm-render-proses{padding:11px}.pm-render-tahap span{font-size:.62rem}}
 @media(prefers-reduced-motion:reduce){.pm-render-fill,.pm-render-fill::after,.pm-render-tahap span.aktif i,.pm-render-cincin::before{animation:none!important;transition:none!important}.pm-render-fill.tak-tentu{transform:none;width:100%!important;opacity:.45}}
 /* Motion Grafis */
+.pm-textarea{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;min-height:96px;padding:12px 13px;border-radius:13px;background:#12100d;color:var(--pm-text,#f4eee1);border:1px solid var(--pm-line,#403627);font:inherit;font-size:1rem;line-height:1.55;resize:vertical}
+.pm-textarea::placeholder{color:#aa9d84;opacity:1}
+.pm-textarea:focus{outline:2px solid rgba(238,212,156,.78);outline-offset:1px;border-color:var(--pm-gold,#dab96f)}
+.pm-wrap input::placeholder,.pm-wrap textarea::placeholder{text-overflow:ellipsis}
 .pm-mg{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 .pm-mg-hero{padding:16px}
 .pm-mg-hero h3{margin:0 0 5px;font-size:1.15rem}
@@ -1171,7 +1210,8 @@ label>.pm-dd{margin-top:6px}
 .pm-thumb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
 .pm-thumb{border:1px solid #2c2619;border-radius:14px;overflow:hidden;background:#14110c;color:#f3ecdd;font:inherit;text-align:left;cursor:pointer;padding:0}
 .pm-thumb:hover,.pm-thumb.aktif{border-color:#c9a45c}
-.pm-thumb img,.pm-thumb video{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#201b13}
+.pm-thumb img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#201b13}
+.pm-thumb video{width:100%;aspect-ratio:4/5;object-fit:contain;display:block;background:#000}
 .pm-thumb .pm-thumb-audio{aspect-ratio:4/3;display:grid;place-items:center;font-size:1.7rem;color:#e6c887;background:#201b13}
 .pm-thumb span{display:block;padding:7px 9px;font-size:.72rem;line-height:1.45}
 .pm-thumb small{color:#a89e8a}
@@ -1340,6 +1380,41 @@ label>.pm-dd{margin-top:6px}
 @media(forced-colors:active){
  .pm-wrap :where(button,a,input,textarea,select,summary):focus-visible{
   outline:2px solid Highlight}
+}
+
+/* ===== Form mobile: stack 100%, tanpa overflow kanan =====
+   Posting Karya dan semua form lain di HP satu kolom penuh.
+   Grid kartu/galeri/filter tidak diubah; yang distack hanya form. */
+.pm-wrap label{min-width:0;max-width:100%}
+.pm-wrap :where(.pm-input,.pm-textarea,.pm-select,.pm-dd){max-width:100%;min-width:0}
+.pm-wrap :where(input,textarea,select){min-width:0}
+.pm-card,.pm-tool .pm-card,.pm-simple-panel{min-width:0;max-width:100%}
+.pm-card :where(p,small,label){overflow-wrap:anywhere}
+@media(max-width:640px){
+ .pm-main{overflow-x:clip;width:100%!important;max-width:100%;margin-inline:0!important;align-self:stretch;flex:1 1 auto;min-width:0}
+ .pm-layout{width:100%;max-width:100%;min-width:0}
+ [data-panel],[data-admin-panel]{width:100%;max-width:100%;min-width:0}
+ .pm-card,.pm-tool .pm-card,.pm-simple-panel{width:100%;padding-inline:13px}
+ .pm-tool-grid,.pm-opsi-grid,.pm-mg-grid,.pm-buyer-grid,
+ .pm-simple-opsi,.pm-kar-form .pm-opsi-grid{
+  grid-template-columns:minmax(0,1fr)!important;width:100%;max-width:100%}
+ .pm-tool-grid>*,.pm-opsi-grid>*,.pm-mg-grid>*,.pm-buyer-grid>*,
+ .pm-simple-opsi>*{grid-column:1/-1!important;min-width:0;max-width:100%}
+ .pm-wrap label{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0}
+ .pm-wrap label.pm-rm-hak,.pm-wrap label.pm-galeri-ikuti{flex-direction:row;width:auto}
+ .pm-wrap label.pm-switch{display:inline-flex;flex-direction:row;width:auto;flex:none}
+ .pm-wrap :where(.pm-input,.pm-textarea,.pm-select,.pm-dd,.pm-dd-btn){
+  width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box}
+ .pm-wrap :where(input[type="datetime-local"],input[type="date"],
+  input[type="time"],input[type="number"],select[multiple]){
+  width:100%;max-width:100%;min-width:0}
+ .pm-row>.pm-input,.pm-row>.pm-dd,.pm-row>label{flex:1 1 100%;width:100%}
+ .pm-ref-link input,.pm-ref-link .pm-btn{flex:1 1 100%;width:100%}
+ [data-panel="posting"] .pm-row>.pm-btn,
+ [data-panel="posting"] .pm-row>.pm-btn2,
+ [data-panel="autopost"] .pm-btn{flex:1 1 100%;width:100%}
+ #pmKode{width:100%!important}
+ .pm-dd-list{max-width:calc(100vw - 32px)}
 }
 </style>
 <div class="pm-top">
@@ -1604,7 +1679,7 @@ label>.pm-dd{margin-top:6px}
 <button type="button" data-studio-tier="standar" role="tab">Ekonomis<small id="pmJumlahEkonomis">… model</small></button>
 <button type="button" data-studio-tier="premium" role="tab">Premium<small id="pmJumlahPremium">… model</small></button>
 </div>
-<input id="pmModelCari" class="pm-input" type="search" placeholder="Cari Kling, Veo, Nano Banana, Seedance…" aria-label="Cari model" style="margin-bottom:12px">
+<input id="pmModelCari" class="pm-input" type="search" placeholder="Cari model…" aria-label="Cari model" style="margin-bottom:12px">
 <div id="pmModels" class="pm-model-list"></div>
 </div>
 </div>
@@ -1618,7 +1693,7 @@ label>.pm-dd{margin-top:6px}
 <button type="button" id="pmSumberUrlBtn">Dari URL</button></div>
 <div id="pmSumberAset" class="pm-sumber-list"></div>
 <div id="pmSumberUrlBox" style="display:none">
-<input id="pmSumberUrl" class="pm-input" type="url" maxlength="2048" placeholder="https://… (file media langsung, atau link TikTok/Reels publik untuk video; YouTube sementara tidak tersedia)">
+<input id="pmSumberUrl" class="pm-input" type="url" maxlength="2048" placeholder="https://… link media / TikTok / Reels" title="File media langsung atau link TikTok/Reels publik. YouTube sementara tidak tersedia.">
 <label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0;font-size:.84rem;line-height:1.5"><input type="checkbox" id="pmSumberHak" style="margin-top:3px"> <span>Ini konten milik saya atau saya punya izin/hak memakainya sebagai referensi. Konten privat, DRM, dan paywall tidak dilewati.</span></label>
 <button type="button" class="pm-btn" id="pmSumberUrlAmbil" style="width:100%">Ambil dari URL</button>
 </div>
@@ -1709,13 +1784,13 @@ label>.pm-dd{margin-top:6px}
 <div class="pm-kar-form" style="margin-top:14px">
 <label>Nama karakter<input id="pmKarNama" class="pm-input" maxlength="80" placeholder="Mis. Nara, barista muda"></label>
 <label>Peran / profesi<input id="pmKarPeran" class="pm-input" maxlength="160" placeholder="Mis. barista, presenter, model hijab"></label>
-<label>Ciri identitas (wajib konsisten)<textarea id="pmKarCiri" class="pm-input" rows="3" maxlength="600" placeholder="Wajah oval, kulit sawo matang, hijab krem, lesung pipi, mata cokelat…"></textarea></label>
+<label>Ciri identitas (wajib konsisten)<textarea id="pmKarCiri" class="pm-input" rows="3" maxlength="600" placeholder="Wajah, kulit, hijab, ciri khas…"></textarea></label>
 <div class="pm-opsi-grid">
 <label>Gaya visual<input id="pmKarGaya" class="pm-input" maxlength="240" placeholder="Fotorealistik, editorial, anime…"></label>
 <label>Outfit khas<input id="pmKarOutfitAwal" class="pm-input" maxlength="300" placeholder="Blazer krem, kemeja putih…"></label>
 </div>
 <label>Latar khas<input id="pmKarSuasana" class="pm-input" maxlength="300" placeholder="Kafe hangat, cahaya sore"></label>
-<label>Prompt identitas (opsional, kosong = disusun otomatis)<textarea id="pmKarPrompt" class="pm-input" rows="3" maxlength="2000" placeholder="Deskripsi identitas lengkap yang dipakai di setiap generate…"></textarea></label>
+<label>Prompt identitas (opsional, kosong = disusun otomatis)<textarea id="pmKarPrompt" class="pm-input" rows="3" maxlength="2000" placeholder="Identitas lengkap untuk generate…"></textarea></label>
 </div>
 <div class="pm-row" style="margin-top:14px">
 <button class="pm-btn" id="pmKarSimpan" type="button">Simpan Karakter</button>
@@ -1746,7 +1821,7 @@ label>.pm-dd{margin-top:6px}
 <option>Senyum tipis manis</option>
 </select></label>
 </div>
-<label>Outfit variasi<input id="pmKarOutfit" class="pm-input" maxlength="300" placeholder="Mis. dress midi sage, blazer navy, kebaya modern…"></label>
+<label>Outfit variasi<input id="pmKarOutfit" class="pm-input" maxlength="300" placeholder="Mis. dress sage / blazer navy…"></label>
 <label>Latar variasi<input id="pmKarLatar" class="pm-input" maxlength="300" placeholder="Mis. rooftop senja, studio putih, pantai…"></label>
 <label>Prompt tambahan<input id="pmKarTambahan" class="pm-input" maxlength="1000" placeholder="Detail tambahan hasil ini…"></label>
 </div>
@@ -1808,7 +1883,7 @@ label>.pm-dd{margin-top:6px}
 <textarea id="pmPostingFormula" class="pm-input" rows="4" maxlength="5000" placeholder="Prompt/formula (kosong = prompt karya ini)"></textarea>
 <label>Bahan media asli template (maks 5, Ctrl/⌘+klik untuk banyak)<select id="pmPostingBahan" class="pm-input" multiple size="5"></select></label>
 <p class="pm-sub">Bahan media (foto/video/audio asli template) hanya terbuka untuk formula gratis atau pembeli yang sudah unlock. Formula berbayar yang terkunci hanya menampilkan jumlah bahan.</p>
-<textarea id="pmPostingGuide" class="pm-input" rows="3" maxlength="2000" placeholder="Panduan kreator: bahan yang disiapkan, cara remix, tips (opsional)"></textarea>
+<textarea id="pmPostingGuide" class="pm-input" rows="3" maxlength="2000" placeholder="Bahan, cara remix, tips (opsional)"></textarea>
 <label>Jadwalkan (kosong = sekarang)<input id="pmPostingJadwal" class="pm-input" type="datetime-local"></label>
 <div class="pm-row"><button class="pm-btn" id="pmPostingBtn">Posting ke Galeri</button><button class="pm-btn2" data-goto="galeri">Lihat Galeri</button></div>
 <p id="pmPostingStatus"></p></div>
@@ -1908,7 +1983,7 @@ label>.pm-dd{margin-top:6px}
 <p class="pm-sub" id="pmFlMeta"></p>
 <ol id="pmFlScript"></ol>
 <div class="pm-row">
-<input id="pmFlRevisi" class="pm-input" maxlength="500" placeholder="Minta revisi: mis. lebih lucu, fokus ke manfaat, tambah contoh UMKM">
+<input id="pmFlRevisi" class="pm-input" maxlength="500" placeholder="Minta revisi naskah…">
 <button type="button" class="pm-btn2" id="pmFlRevisiBtn">Revisi Naskah</button>
 </div>
 <label class="pm-mg-news" style="margin-top:11px"><input type="checkbox" id="pmFlTelegram"><span><b>Kirim hasil ke Telegram</b><small id="pmFlTelegramInfo">Hasil render juga dikirim ke bot Telegram yang terhubung.</small></span></label>
@@ -1963,7 +2038,7 @@ label>.pm-dd{margin-top:6px}
 <p class="pm-sub" id="pmRmModelInfo" style="margin:11px 0 0">Memuat model yang menerima video acuan…</p></div>
 <div class="pm-card"><p class="pm-mg-label">3 · Prompt remake</p>
 <div class="pm-tool-grid">
-<label style="grid-column:1/-1">Deskripsi video acuan<textarea id="pmRmAcuan" class="pm-input" rows="3" maxlength="500" placeholder="mis. perempuan menari di jalan kota, kamera mengikuti dari depan"></textarea></label>
+<label style="grid-column:1/-1">Deskripsi video acuan<textarea id="pmRmAcuan" class="pm-input" rows="3" maxlength="500" placeholder="mis. perempuan menari di kota…"></textarea></label>
 <label>Target baru<input id="pmRmTarget" class="pm-input" maxlength="200" placeholder="mis. robot lucu / gaya anime / pantai Bali"></label>
 <label>Negative prompt<input id="pmRmNegative" class="pm-input" maxlength="200" placeholder="mis. wajah berubah, gerakan patah"></label>
 <label style="grid-column:1/-1">Prompt final yang dikirim<textarea id="pmRmHasil" class="pm-input pm-tool-out" rows="5" maxlength="5000"></textarea></label>
@@ -1982,7 +2057,7 @@ label>.pm-dd{margin-top:6px}
 <div class="pm-row"><button type="button" class="pm-btn2" data-goto="aset">Lihat di Aset Saya</button><button type="button" class="pm-btn2" data-goto="posting">Posting Karya</button></div></div>
 <div class="pm-card"><p class="pm-mg-label">Riwayat Remake</p>
 <p class="pm-sub">Order dari halaman ini saja. Status gagal berarti kredit order itu sudah dikembalikan otomatis.</p>
-<div class="pm-rm-riwayat" id="pmRmRiwayat"><p class="pm-sub">Masuk untuk melihat riwayat remake kamu.</p></div></div>
+<div class="pm-rm-riwayat" id="pmRmRiwayat"><p class="pm-sub">Memuat riwayat remake…</p></div></div>
 </div>
 </div>
 <div data-panel="motion" data-page="motion-grafis" role="region" aria-label="Halaman Motion Grafis" style="display:none">
@@ -2006,7 +2081,7 @@ label>.pm-dd{margin-top:6px}
 </div>
 <div class="pm-card">
 <p class="pm-mg-label">2 · Tema video</p>
-<textarea id="pmMgTema" class="pm-textarea" maxlength="500" rows="3" placeholder="Contoh: Perbandingan Gemini, ChatGPT, dan Claude untuk kerja harian"></textarea>
+<textarea id="pmMgTema" class="pm-textarea" maxlength="500" rows="3" placeholder="Contoh: bandingkan AI populer"></textarea>
 <div class="pm-mg-contoh">
 <button type="button" data-mg-contoh="Perbandingan Gemini, ChatGPT, dan Claude untuk kerja harian">Bandingkan AI populer</button>
 <button type="button" data-mg-contoh="Cara kerja QRIS untuk pembayaran UMKM">Cara kerja QRIS</button>
@@ -2045,7 +2120,7 @@ label>.pm-dd{margin-top:6px}
 <p class="pm-sub" id="pmMgMeta"></p>
 <ol id="pmMgScript"></ol>
 <div class="pm-row">
-<input id="pmMgRevisi" class="pm-input" maxlength="500" placeholder="Minta revisi: mis. lebih lucu, fokus ke harga, tambah contoh UMKM">
+<input id="pmMgRevisi" class="pm-input" maxlength="500" placeholder="Minta revisi naskah…">
 <button type="button" class="pm-btn2" id="pmMgRevisiBtn">Revisi Naskah</button>
 </div>
 <label class="pm-mg-news" style="margin-top:11px"><input type="checkbox" id="pmMgTelegram"><span><b>Kirim hasil ke Telegram</b><small id="pmMgTelegramInfo">Hasil render juga dikirim ke bot Telegram yang terhubung.</small></span></label>
@@ -2111,7 +2186,7 @@ label>.pm-dd{margin-top:6px}
 <label>Gaya visual<select id="pmPtGaya" class="pm-input"><option value="sinematik">Sinematik</option><option value="foto realistis">Foto realistis</option><option value="anime">Anime</option><option value="3D render">3D render</option><option value="foto produk premium">Foto produk premium</option><option value="ilustrasi flat">Ilustrasi flat</option><option value="dokumenter">Dokumenter</option><option value="kartun">Kartun</option></select></label>
 <label>Pencahayaan<select id="pmPtCahaya" class="pm-input"><option value="cahaya alami lembut">Cahaya alami lembut</option><option value="golden hour hangat">Golden hour hangat</option><option value="studio terang bersih">Studio terang bersih</option><option value="neon malam kontras">Neon malam kontras</option><option value="mendung difus">Mendung difus</option><option value="dramatis chiaroscuro">Dramatis chiaroscuro</option></select></label>
 <label>Kamera / lensa<select id="pmPtKamera" class="pm-input"><option value="eye-level, lensa 35mm">Eye-level 35mm</option><option value="close-up, lensa 85mm, bokeh lembut">Close-up 85mm bokeh</option><option value="wide shot, lensa 24mm">Wide 24mm</option><option value="drone aerial perlahan">Drone aerial</option><option value="dolly-in perlahan">Dolly-in perlahan</option><option value="handheld natural">Handheld natural</option><option value="statis tripod">Statis tripod</option></select></label>
-<label style="grid-column:1/-1">Subjek / ide utama<input id="pmPtSubjek" class="pm-input" maxlength="240" placeholder="mis. barista muda menyeduh kopi di kafe kayu Jakarta"></label>
+<label style="grid-column:1/-1">Subjek / ide utama<input id="pmPtSubjek" class="pm-input" maxlength="240" placeholder="mis. barista menyeduh kopi…"></label>
 <label>Aksi / gerakan<input id="pmPtAksi" class="pm-input" maxlength="200" placeholder="mis. menuang air perlahan, uap naik"></label>
 <label>Lokasi / latar<input id="pmPtLokasi" class="pm-input" maxlength="200" placeholder="mis. dekat jendela pagi hari"></label>
 <label>Mood / warna<input id="pmPtMood" class="pm-input" maxlength="160" placeholder="mis. hangat, palet cokelat-emas"></label>
@@ -2144,7 +2219,7 @@ label>.pm-dd{margin-top:6px}
 <div data-pt-panel="alur" style="display:none">
 <div class="pm-card"><p class="pm-mg-label">Satu ide jadi paket produksi: prompt gambar, prompt video, naskah</p>
 <div class="pm-tool-grid">
-<label style="grid-column:1/-1">Ide / topik video<input id="pmPtAlurIde" class="pm-input" maxlength="240" placeholder="mis. 3 kesalahan pemula saat menyeduh kopi di rumah"></label>
+<label style="grid-column:1/-1">Ide / topik video<input id="pmPtAlurIde" class="pm-input" maxlength="240" placeholder="mis. kesalahan pemula menyeduh kopi"></label>
 <label>Jenis konten<select id="pmPtAlurJenis" class="pm-input"><option value="edukasi">Edukasi / fakta</option><option value="tips">Tips &amp; cara</option><option value="motivasi">Motivasi</option><option value="cerita">Cerita singkat</option><option value="produk">Produk / jualan</option><option value="sejarah">Sejarah / tokoh</option><option value="horor">Horor &amp; misteri</option></select></label>
 <label>Durasi total<select id="pmPtAlurDurasi" class="pm-input"><option value="15">15 detik</option><option value="30" selected>30 detik</option><option value="45">45 detik</option><option value="60">60 detik</option></select></label>
 <label>Model gambar<select id="pmPtAlurModelGambar" class="pm-input"></select></label>
@@ -2168,7 +2243,7 @@ label>.pm-dd{margin-top:6px}
 <div class="pm-card"><p class="pm-sub" style="margin:0 0 10px">320 template siap pakai bahasa Indonesia &amp; Inggris dari koleksi PIN MEDIA. Salin, pakai di Studio, atau muat ke Builder untuk diubah.</p>
 <div class="pm-tool-grid">
 <label>Cari prompt<input id="pmGudangCari" class="pm-input" type="search" placeholder="Cari judul, kategori, isi prompt…"></label>
-<label>Kategori<select id="pmGudangKategori" class="pm-input"><option value="semua">Semua kategori</option><option value="Gambar">Gambar</option><option value="Video">Video</option><option value="Motion">Motion</option><option value="Karakter">Karakter</option><option value="Produk">Produk</option><option value="Iklan">Iklan</option><option value="Faceless">Faceless</option><option value="Musik">Musik</option></select></label>
+<label>Kategori<select id="pmGudangKategori" class="pm-input"><option value="semua">Kategori</option><option value="Gambar">Gambar</option><option value="Video">Video</option><option value="Motion">Motion</option><option value="Karakter">Karakter</option><option value="Produk">Produk</option><option value="Iklan">Iklan</option><option value="Faceless">Faceless</option><option value="Musik">Musik</option></select></label>
 <label>Jenis studio<select id="pmGudangJenis" class="pm-input"><option value="semua">Semua jenis</option><option value="gambar">Gambar</option><option value="video">Video</option><option value="motion">Motion</option><option value="musik">Musik</option></select></label>
 <label>Bahasa prompt<select id="pmGudangBahasa" class="pm-input"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select></label>
 </div><p class="pm-tool-status" id="pmGudangJumlah" role="status"></p></div>
@@ -2205,10 +2280,10 @@ label>.pm-dd{margin-top:6px}
 <div class="pm-card"><p class="pm-mg-label">Definisikan karakter sekali, pakai konsisten di gambar &amp; video</p>
 <div class="pm-tool-grid">
 <label>Nama karakter<input id="pmPtKarNama" class="pm-input" maxlength="80" placeholder="mis. Nara"></label>
-<label>Wajah<input id="pmPtKarWajah" class="pm-input" maxlength="200" placeholder="mis. perempuan 24 tahun, wajah oval, mata cokelat"></label>
+<label>Wajah<input id="pmPtKarWajah" class="pm-input" maxlength="200" placeholder="mis. perempuan, wajah oval…"></label>
 <label>Rambut / hijab<input id="pmPtKarRambut" class="pm-input" maxlength="160" placeholder="mis. hijab krem rapi"></label>
 <label>Outfit<input id="pmPtKarOutfit" class="pm-input" maxlength="200" placeholder="mis. blazer cokelat, kaos ivory"></label>
-<label>Ciri khas<input id="pmPtKarCiri" class="pm-input" maxlength="200" placeholder="mis. kacamata bulat emas, tahi lalat pipi kiri"></label>
+<label>Ciri khas<input id="pmPtKarCiri" class="pm-input" maxlength="200" placeholder="mis. kacamata bulat emas…"></label>
 <label>Gaya visual<select id="pmPtKarGaya" class="pm-input"><option value="foto realistis">Foto realistis</option><option value="sinematik">Sinematik</option><option value="anime">Anime</option><option value="3D render">3D render</option><option value="kartun">Kartun</option></select></label>
 <label>Model gambar<select id="pmPtKarModelGambar" class="pm-input"></select></label>
 <label>Model video<select id="pmPtKarModelVideo" class="pm-input"></select></label>
@@ -2255,12 +2330,12 @@ label>.pm-dd{margin-top:6px}
 
 <div data-panel="galeri" data-page="galeri-kreator" role="region" aria-label="Halaman Galeri Kreator" style="display:none">
 <h3>Galeri Kreator</h3><p class="pm-sub">Karya dan formula kreator PIN MEDIA. Formula gratis terbuka; formula berbayar terkunci sampai dibeli dengan kredit. Kreator menerima royalti 80% poin, PIN MEDIA 20%.</p>
-<div class="pm-toolbar"><input id="pmGaleriCari" class="pm-input" type="search" placeholder="Cari judul, caption, kreator…">
+<div class="pm-toolbar pm-galeri-toolbar" id="pmGaleriToolbar"><input id="pmGaleriCari" class="pm-input" type="search" placeholder="Cari judul / kreator…">
 <select id="pmGaleriJenis" class="pm-input"><option value="semua">Semua</option><option value="video">Video</option><option value="gambar">Gambar</option><option value="musik">Musik</option></select>
 <select id="pmGaleriUrut" class="pm-input"><option value="baru">Terbaru</option><option value="populer">Terpopuler</option><option value="terlaris">Terlaris</option><option value="murah">Harga termurah</option><option value="mahal">Harga termahal</option></select>
-<select id="pmGaleriAkses" class="pm-input"><option value="semua">Gratis &amp; berbayar</option><option value="gratis">Gratis</option><option value="berbayar">Berbayar</option></select>
+<select id="pmGaleriAkses" class="pm-input"><option value="semua">Semua akses</option><option value="gratis">Gratis</option><option value="berbayar">Berbayar</option></select>
 <select id="pmGaleriKategori" class="pm-input"><option value="semua">Semua kategori</option><option value="affiliate">Affiliate Produk</option><option value="reguler">Konten Reguler</option><option value="karakter">Karakter</option><option value="motion">Motion Control</option><option value="produk">Produk</option><option value="edukasi">Edukasi</option><option value="lainnya">Lainnya</option></select>
-<label class="pm-btn2"><input id="pmGaleriMengikuti" type="checkbox"> Diikuti</label></div>
+<label class="pm-btn2 pm-galeri-ikuti"><input id="pmGaleriMengikuti" type="checkbox"> Diikuti</label><button type="button" class="pm-btn2" id="pmGaleriReset">Reset</button></div>
 <div id="pmGaleriKreator"></div><div id="pmGaleri">Memuat…</div></div>
 <div data-panel="afiliasi" data-page="kreator-afiliasi" role="region" aria-label="Halaman Kreator Afiliasi" style="display:none">
 <h3>Kreator &amp; Afiliasi</h3>
@@ -2314,7 +2389,7 @@ Poin hanya dari referral 10% top up rujukan &amp; royalti marketplace formula 80
 <div data-panel="downloader" data-page="video-downloader" role="region" aria-label="Halaman Video Downloader" style="display:none">
 <h3>Video Downloader <span class="pm-badge">YouTube sementara tidak tersedia</span></h3><p class="pm-sub">Unduh video <b>TikTok, Instagram Reels, Facebook Reels</b> publik atau tautan file media langsung, lalu simpan ke <b>Riwayat &amp; Aset Saya</b>. Hanya konten milikmu atau yang kamu punya izin/hak mengunduhnya.</p>
 <p class="pm-sub"><b>YouTube/Shorts sementara tidak tersedia</b> karena YouTube menolak alamat server PIN MEDIA dan meminta verifikasi login khusus. Kami tidak memakai cookies atau akun login untuk melewatinya. Untuk video YouTube milikmu, unduh dari YouTube Studio lalu unggah file-nya.</p>
-<div class="pm-card"><input id="pmDownloadUrl" class="pm-input" type="url" placeholder="Tempel link TikTok / Reels / file media langsung…">
+<div class="pm-card"><input id="pmDownloadUrl" class="pm-input" type="url" placeholder="Tempel link TikTok / Reels…">
 <input id="pmDownloadJudul" class="pm-input" maxlength="160" placeholder="Judul aset (opsional)">
 <p class="pm-sub" style="margin:12px 0">Batas aman: 1 video, maks 20 menit, maks 1080p, maks 100 MB, maks 10 video platform/jam. Konten privat, login, DRM/paywall, live, playlist, dan penghapusan watermark <b>tidak didukung</b>.</p>
 <label style="display:block;line-height:1.6;margin:12px 0"><input id="pmDownloadHak" type="checkbox"> Saya menyatakan konten ini milik saya atau saya punya izin/hak untuk mengunduh dan menyimpannya.</label>
@@ -2328,7 +2403,7 @@ Poin hanya dari referral 10% top up rujukan &amp; royalti marketplace formula 80
 <div class="pm-row" style="margin-bottom:0"><button type="button" class="pm-btn" data-goto="gudang">Buka Prompt Tool Gratis</button><button type="button" class="pm-btn2" data-goto="prompt">Buat Prompt Produk</button></div></div></div>
 <div data-panel="devapi" data-page="developer-api" role="region" aria-label="Halaman Developer Api" style="display:none">
 <h3>Developer API</h3><p class="pm-sub">API key memakai saldo kredit yang sama. Kunci penuh hanya tampil sekali; server menyimpan hash saja.</p>
-<div class="pm-card"><h4>Buat API key</h4><div class="pm-row"><input id="pmApiNama" class="pm-input" maxlength="80" placeholder="Nama key, mis. Production" style="max-width:320px"><input id="pmApiAllowlist" class="pm-input" maxlength="500" placeholder="IP allowlist opsional, pisah koma (IP/CIDR)" style="max-width:380px"><button class="pm-btn" id="pmApiBuat">Buat Key</button></div>
+<div class="pm-card"><h4>Buat API key</h4><div class="pm-row"><input id="pmApiNama" class="pm-input" maxlength="80" placeholder="Nama key, mis. Production" style="max-width:320px"><input id="pmApiAllowlist" class="pm-input" maxlength="500" placeholder="IP/CIDR opsional, pisah koma" style="max-width:380px"><button class="pm-btn" id="pmApiBuat">Buat Key</button></div>
 <div id="pmApiBaru"></div><h4>API key saya</h4><div id="pmApiKeys">Memuat…</div></div>
 <div class="pm-card"><h4>Endpoint</h4><p class="pm-sub">Base URL <b>https://pinmedia.biz.id</b> · OpenAPI <a class="pm-link" href="/api/v1/openapi.json" target="_blank" rel="noopener">/api/v1/openapi.json</a></p>
 <pre class="pm-code">curl https://pinmedia.biz.id/api/v1/models \
@@ -2358,8 +2433,8 @@ curl https://pinmedia.biz.id/api/v1/status/ORDER_ID \
 <h3>Bantuan &amp; Tiket</h3><p class="pm-sub">Laporkan bug, kendala generate, pembayaran, akun, atau poin. Tiket tercatat di akunmu dan diperiksa admin dari antrean PIN MEDIA. Untuk hal mendesak, WhatsApp resmi <a class="pm-link" href="https://wa.me/6285640300109" target="_blank" rel="noopener">0856-4030-0109</a>.</p>
 <div class="pm-card" style="max-width:820px"><h4>Buat tiket support</h4>
 <div class="pm-row" style="align-items:flex-start"><label style="flex:1 1 220px">Kategori<select id="pmTiketKategori" class="pm-input"><option value="bug">Bug / error web</option><option value="generate">Generate / hasil AI</option><option value="pembayaran">Top up / pembayaran</option><option value="akun">Akun / login</option><option value="poin">Poin / pencairan</option><option value="lainnya">Lainnya</option></select></label>
-<label style="flex:2 1 320px">Judul singkat<input id="pmTiketJudul" class="pm-input" maxlength="120" placeholder="Mis. Generate gagal tapi kredit berkurang"></label></div>
-<label style="display:block">Ceritakan kendalanya<textarea id="pmTiketPesan" class="pm-input" rows="5" maxlength="4000" placeholder="Apa yang terjadi, kapan, dan langkah terakhir sebelum error?"></textarea></label>
+<label style="flex:2 1 320px">Judul singkat<input id="pmTiketJudul" class="pm-input" maxlength="120" placeholder="Mis. generate gagal…"></label></div>
+<label style="display:block">Ceritakan kendalanya<textarea id="pmTiketPesan" class="pm-input" rows="5" maxlength="4000" placeholder="Ceritakan kendalanya…"></textarea></label>
 <div class="pm-row" style="align-items:flex-start"><label style="flex:1 1 260px">ID order / invoice (opsional)<input id="pmTiketReferensi" class="pm-input" maxlength="80" placeholder="Kosongkan bila tidak yakin"></label>
 <label style="flex:1 1 220px">Halaman terkait<input id="pmTiketHalaman" class="pm-input" maxlength="120" placeholder="/studio-kreasi"></label></div>
 <input id="pmTiketWebsite" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
@@ -2385,7 +2460,7 @@ curl https://pinmedia.biz.id/api/v1/status/ORDER_ID \
 </div>
 <button type="button" class="pm-prof-row" data-goto="topup"><span class="ic"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3h10l4 6-9 12L3 9z"/><path d="M3 9h18M8.5 9 12 3l3.5 6L12 21"/></svg></span><span><b>Upgrade Kredit Bulanan</b><small>Paket · <svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 2.5 4.5 13.5H11L9.5 21.5 19 10h-6.5z"/></svg> Top Up</small></span><span class="kanan">›</span></button>
 <button type="button" class="pm-prof-row" data-goto="topup"><span class="ic"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></span><span><b>Status Langganan</b><small><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg> <span id="pmProfilPaket">Basic</span></small></span><span class="pm-upgrade">Upgrade</span></button>
-<div class="pm-prof-row" id="pmAdminStatusRow" role="status" aria-live="polite" style="cursor:default"><span class="ic"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span><b>Status Admin</b><small id="pmAdminStatus">Memeriksa status admin…</small></span><span class="pm-upgrade" id="pmAdminStatusBadge">…</span></div>
+<div class="pm-prof-row" id="pmAdminStatusRow" role="status" aria-live="polite" style="cursor:default;display:none"><span class="ic"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span><b>Status Admin</b><small id="pmAdminStatus">Memeriksa status admin…</small></span><span class="pm-upgrade" id="pmAdminStatusBadge">…</span></div>
 <button type="button" class="pm-prof-row" id="pmRiwayatKreditToggle" aria-expanded="false"><span class="ic"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20v-9M10 20V4M16 20v-7M3 21h18"/></svg></span><span><b>Riwayat Kredit</b><small>Pemakaian &amp; Top Up</small></span><span class="kanan">›</span></button>
 <div id="pmRiwayatKredit" class="pm-card" style="display:none">Memuat riwayat kredit…</div>
 <div class="pm-prof-tabs" role="tablist" aria-label="Karya profil">
@@ -2469,7 +2544,7 @@ else{pesanTerakhir=t;box.textContent=t}
 pesanTimer=setTimeout(function(){pesanTerakhir='';box.textContent=''},(detik||5)*1000)}
 var sudahMasuk=false;
 var uidWeb=null,refKlaimSelesai=false,refKlaimBerjalan=false;
-function refValid(v){return typeof v==='string'&&/^-?[0-9]{1,19}$/.test(v)&&v!=='0'&&v!=='-0'}
+function refValid(v){return typeof v==='string'&&(/^-?[0-9]{1,19}$/.test(v)||/^PMW?[0-9]{1,19}$/i.test(v))&&v!=='0'&&v!=='-0'&&!/^PMW?0+$/i.test(v)}
 (function tangkapRef(){try{var q=new URLSearchParams(location.search);if(!q.has('ref'))return;var v=q.get('ref')||'';
 if(refValid(v)){try{localStorage.setItem('pm_ref',v)}catch(e){}}
 q.delete('ref');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash)}catch(e){}})();
@@ -2483,8 +2558,8 @@ var d={};try{d=await r.json()}catch(e){}
 if(r.ok&&d&&(d.pesan||d.message))pesan(d.pesan||d.message,6);
 }catch(e){/* error jaringan: pm_ref disimpan, dicoba lagi saat sesi dimuat ulang */}
 refKlaimBerjalan=false}
-function salinTeks(teks,statusEl,okPesan){function gagal(){if(statusEl)statusEl.textContent='Gagal menyalin otomatis — salin manual dari kolom hasil ya.'}
-if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(teks).then(function(){if(statusEl)statusEl.textContent=okPesan||'Tersalin.'},gagal)}else gagal()}
+function salinTeks(teks,statusEl,okPesan){function gagal(){var t='Gagal menyalin otomatis — salin manual dari kolom hasil ya.';if(statusEl)statusEl.textContent=t;pesan(t,5)}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(teks).then(function(){var t=okPesan||'Tersalin.';if(statusEl)statusEl.textContent=t;pesan(t,3)},gagal)}else gagal()}
 var MENU_PRIBADI={riwayat:1,aset:1,posting:1,autopost:1,afiliasi:1,topup:1,devapi:1,support:1,profil:1,gudangpribadi:1};
 function authTerbuka(){return el('studio-web').classList.contains('pm-login-buka')}
 function wajibMasuk(aksi){if(sudahMasuk)return false;
@@ -2493,6 +2568,10 @@ pesan('Masuk dulu untuk '+(aksi||'melanjutkan')+'. Mode Guest hanya untuk meliha
 return true}
 function fmt(n){return Number(n).toLocaleString('id-ID')}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function labelStatusOrder(st){return {succeeded:'Berhasil',success:'Berhasil',failed:'Gagal',failure:'Gagal',pending:'Menunggu',menunggu:'Menunggu',processing:'Diproses',dibuat:'Dibuat',queued:'Antre',refunded:'Dana kembali',cancelled:'Dibatalkan',canceled:'Dibatalkan',expired:'Kedaluwarsa',published:'Terbit',scheduled:'Terjadwal',draft:'Draf',paid:'Lunas',unpaid:'Belum lunas',perlu_cek:'Perlu dicek',kedaluwarsa:'Kedaluwarsa',gagal:'Gagal',lunas:'Lunas'}[String(st||'').toLowerCase()]||String(st||'').replace(/_/g,' ')}
+function labelJenisKarya(j){return {video:'Video',gambar:'Gambar',image:'Gambar',musik:'Musik',audio:'Audio',motion:'Motion Control',karakter:'Karakter'}[String(j||'').toLowerCase()]||String(j||'').replace(/_/g,' ')}
+function labelKategoriFormula(k){return {reguler:'Konten Reguler',affiliate:'Affiliate Produk',karakter:'Karakter',motion:'Motion Control',produk:'Produk',edukasi:'Edukasi',lainnya:'Lainnya'}[String(k||'reguler').toLowerCase()]||String(k||'').replace(/_/g,' ')}
+window.pmSesuaikanMedia=function(v){if(!v||!v.videoWidth||!v.videoHeight)return;var r=v.videoWidth/v.videoHeight;[v,v.parentElement].forEach(function(x){if(!x||!x.classList)return;x.classList.toggle('pm-media-potret',r<0.82);x.classList.toggle('pm-media-persegi',r>=0.82&&r<=1.22);x.classList.toggle('pm-media-lanskap',r>1.22)})};
 function ikonModel(nama){var n=String(nama||'').toLowerCase(),d='pinmedia.biz.id';
 if(n.indexOf('kling')>=0||n.indexOf('motion')>=0)d='klingai.com';
 else if(n.indexOf('wan')>=0||n.indexOf('happy')>=0)d='aliyun.com';
@@ -2513,7 +2592,7 @@ cocok.sort(function(a,b){return (b.tersedia-a.tersedia)||((b.durasi===dur)-(a.du
 return cocok[0]||(m.varian||[])[0]||{harga:0,tersedia:false}}
 function perbaruiEstimasi(){var v=varianAktif(),m=modelAktif();if(!v||!m)return;hargaPilih=v.harga;var jumlah=+el('pmJumlah').value||1,total=hargaPilih*jumlah;
 el('pmBiaya').textContent=v.tersedia?fmt(total):'—';
-el('pmBiayaRinci').textContent=v.tersedia?(m.nama+' · '+fmt(hargaPilih)+' kredit/hasil × '+jumlah+' hasil'+(v.perkiraan?' · harga perkiraan, selisih akhir mengikuti pemakaian nyata':'')):(m.nama+' · varian sedang tidak tersedia, pilih mode/durasi/resolusi lain atau model lain');
+el('pmBiayaRinci').textContent=v.tersedia?((jumlah>1?fmt(hargaPilih)+' kredit/hasil × '+jumlah+' hasil':'')+(v.perkiraan?(jumlah>1?' · ':'')+'Harga perkiraan, selisih akhir mengikuti pemakaian nyata':'')):'Varian sedang tidak tersedia, pilih mode/durasi/resolusi lain atau model lain.';
 el('pmStudioSaldo').textContent=sudahMasuk?fmt(saldoWeb):'Guest';
 el('pmGen').disabled=!v.tersedia||(sudahMasuk&&total>saldoWeb);
 el('pmGen').textContent=!v.tersedia?'Model tidak tersedia':(!sudahMasuk?'Masuk untuk Generate · '+fmt(total)+' kredit':(total>saldoWeb?'Saldo tidak cukup':'Generate Sekarang · '+fmt(total)+' kredit'));}
@@ -2567,7 +2646,7 @@ function perbaruiPicker(){var m=modelAktif();if(!m)return;
 el('pmPickerIkon').innerHTML=ikonModel(m.nama);
 el('pmPickerNama').textContent=m.nama;
 el('pmPickerTier').textContent=labelTier(m.tier);
-el('pmPickerMeta').textContent=(m.deskripsi||'Model '+labelTier(m.tier).toLowerCase()+' PIN MEDIA')+(m.durasi?' · '+m.durasi+' detik':'');
+el('pmPickerMeta').textContent=labelJenisKarya(jenisModel(m))+' · '+labelTier(m.tier)+(m.durasi?' · '+m.durasi+' detik':'');
 el('pmPickerHarga').textContent=hargaMulai(m)==null?'Sedang tidak tersedia':'mulai '+fmt(hargaMulai(m))+' kredit';}
 function pilihModel(key,bukaStudio){var m=modelsWeb.filter(function(x){return x.key===key})[0];if(!m)return;
 modelPilih=key;studioJenis=jenisModel(m);
@@ -2595,7 +2674,7 @@ var daftar=modelsWeb.filter(function(m){return jenisModel(m)===studioJenis&&(stu
 daftar.sort(function(a,b){return hargaUrut(a)-hargaUrut(b)});
 el('pmModels').innerHTML=daftar.length?daftar.map(function(m){
 var badge=m.tier==='premium'?'Premium':((hargaMulai(m)!=null&&hargaMulai(m)<=300)?'Low Price':'Ekonomis');
-return '<button type="button" data-k="'+esc(m.key)+'" class="pmModel pm-model-row pm-model-card'+(m.key===modelPilih?' pilih':'')+'"><span class="pm-kartu-atas">'+ikonModel(m.nama)+'<b>'+esc(m.nama)+'</b><span class="pm-badge-model">'+badge+'</span></span><small>'+esc(m.deskripsi||labelTier(m.tier))+'</small><span class="pm-kebutuhan">'+esc({gambar:'Gambar',video:'Video',motion:'Motion Control',musik:'Audio'}[jenisModel(m)]||jenisModel(m))+' · '+esc(kebutuhanModel(m))+'</span><span class="pm-row-harga" style="margin-left:0;text-align:left">'+esc(rentangHarga(m))+'</span><span class="pm-pilih-btn">'+(m.key===modelPilih?'✓ Terpilih':'Pilih')+'</span></button>'}).join(''):'<p class="pm-sub" style="padding:8px 2px">Tidak ada model yang cocok. Coba kelas lain atau kata pencarian lain.</p>';
+return '<button type="button" data-k="'+esc(m.key)+'" class="pmModel pm-model-row pm-model-card'+(m.key===modelPilih?' pilih':'')+'"><span class="pm-kartu-atas">'+ikonModel(m.nama)+'<b>'+esc(m.nama)+'</b><span class="pm-badge-model">'+badge+'</span></span><small>'+esc(m.deskripsi||'Model katalog PIN MEDIA.')+'</small><span class="pm-kebutuhan">'+esc({gambar:'Gambar',video:'Video',motion:'Motion Control',musik:'Audio'}[jenisModel(m)]||jenisModel(m))+' · '+esc(kebutuhanModel(m))+'</span><span class="pm-row-harga" style="margin-left:0;text-align:left">'+esc(rentangHarga(m))+'</span><span class="pm-pilih-btn">'+(m.key===modelPilih?'✓ Terpilih':'Pilih')+'</span></button>'}).join(''):'<p class="pm-sub" style="padding:8px 2px">Tidak ada model yang cocok. Coba kelas lain atau kata pencarian lain.</p>';
 document.querySelectorAll('.pmModel').forEach(function(b){b.onclick=function(){pilihModel(b.dataset.k,false);tutupPopupModel()}});}
 function bukaPopupModel(){renderModels();var pop=el('pmModelPopup');pop.classList.add('buka');pop.setAttribute('aria-hidden','false');setTimeout(function(){el('pmModelCari').focus({preventScroll:true})},60)}
 function tutupPopupModel(){var pop=el('pmModelPopup');pop.classList.remove('buka');pop.setAttribute('aria-hidden','true')}
@@ -2790,12 +2869,12 @@ try{var orders=await ambilOrders();
 var list=orders.filter(function(o){return renderFilter==='semua'||jenisKarya(o)===renderFilter});
 el('pmRiwayatRenderJumlah').textContent='· '+fmt(list.length)+' hasil';
 box.innerHTML=list.length?'<div class="pm-thumb-grid">'+list.slice(0,24).map(function(o){var j=jenisKarya(o);
-var media=!o.url?'<div class="pm-thumb-audio">'+esc(o.status)+'</div>'
-:j==='video'?'<video src="'+esc(o.url)+'" muted playsinline preload="metadata"></video>'
+var media=!o.url?'<div class="pm-thumb-audio">'+esc(labelStatusOrder(o.status))+'</div>'
+:j==='video'?'<video class="pm-video-lazy" data-src="'+esc(o.url)+'" muted playsinline preload="none" onloadedmetadata="pmSesuaikanMedia(this)"></video>'
 :j==='musik'?'<div class="pm-thumb-audio">♪</div>'
 :'<img src="'+esc(o.url)+'" alt="" loading="lazy">';
 return '<button type="button" class="pm-thumb" data-render-oid="'+esc(o.order_id)+'">'+media
-+'<span><b>'+esc(o.model)+'</b><br><small>'+esc(o.status)+' · '+fmt(o.harga)+' kredit · '+esc(waktuRelatif(o.dibuat))+'</small></span></button>'}).join('')+'</div>'
++'<span><b>'+esc(o.model)+'</b><br><small>'+esc(labelStatusOrder(o.status))+' · '+fmt(o.harga)+' kredit · '+esc(waktuRelatif(o.dibuat))+'</small></span></button>'}).join('')+'</div>'
 :'<div class="pm-dash-empty">Belum ada hasil render. Generate pertamamu tampil di sini.</div>';
 box.querySelectorAll('[data-render-oid]').forEach(function(b){b.onclick=function(){
 var o=orderDariCache(b.dataset.renderOid);if(o&&o.url)tampilHasilOrder(o);
@@ -2846,7 +2925,7 @@ var jenis=sumberTarget.jenis,cari=jenis==='image'?'gambar':jenis==='video'?'vide
 el('pmSumberAset').innerHTML='<p class="pm-sub">Memuat Aset Saya…</p>';
 try{var orders=(await ambilOrders()).filter(function(o){return o.status==='succeeded'&&o.url&&jenisKarya(o)===cari});
 el('pmSumberAset').innerHTML=orders.length?orders.slice(0,30).map(function(o){
-var media=cari==='video'?'<video src="'+esc(o.url)+'" muted playsinline preload="metadata"></video>'
+var media=cari==='video'?'<video class="pm-video-lazy" data-src="'+esc(o.url)+'" muted playsinline preload="none" onloadedmetadata="pmSesuaikanMedia(this)"></video>'
 :cari==='musik'?'<span style="width:58px;height:44px;display:grid;place-items:center;font-size:1.4rem;color:#e6c887;background:#201b13;border-radius:9px;flex:none">♪</span>'
 :'<img src="'+esc(o.url)+'" alt="" loading="lazy">';
 return '<button type="button" class="pm-sumber-aset" data-aset-ref="'+esc(o.order_id)+'">'+media
@@ -3377,13 +3456,11 @@ var navE=document.getElementById('navProfilEmail');if(navE)navE.textContent=d.em
 var navA=document.getElementById('navAvatar');if(navA)navA.textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();
 var navS=document.getElementById('navSaldo');if(navS)navS.textContent=fmt(d.saldo)+' kredit · '+fmt(d.poin||0)+' poin';
 el('pmModeSwitch').style.display=d.is_admin?'flex':'none';
-var stAdmin=d.admin_status||{},pesanAdmin='',badgeAdmin='Nonaktif';
-if(d.is_admin){pesanAdmin='Admin aktif untuk email login terverifikasi ini. Pakai tombol Pengguna / Admin di bagian atas.';badgeAdmin='Aktif'}
-else if(stAdmin.reason==='not_configured'){pesanAdmin='Admin belum dikonfigurasi di server. Pemilik: isi ADMIN_EMAILS='+(d.email||'email-admin@domain.com')+' di .env Altare, simpan, lalu restart.'}
-else if(stAdmin.reason==='email_unverified'){pesanAdmin='Email ini terdaftar sebagai admin, tetapi belum terbukti milikmu. Keluar lalu masuk lagi via Google atau OTP email.';badgeAdmin='Verifikasi'}
-else if(stAdmin.reason==='no_email'){pesanAdmin='Akun ini belum punya email web terverifikasi. Sambungkan/masuk via Google atau OTP email admin.'}
-else{pesanAdmin='Email login ini belum terdaftar sebagai admin di server. Pemilik: tambahkan email ini ke ADMIN_EMAILS di .env Altare, simpan, lalu restart.'}
-el('pmAdminStatus').textContent=pesanAdmin;el('pmAdminStatusBadge').textContent=badgeAdmin;
+var stAdmin=d.admin_status||{};
+/* Status admin hanya untuk admin aktif. User biasa tidak melihat
+   baris ini maupun instruksi konfigurasi server apa pun. */
+el('pmAdminStatusRow').style.display=d.is_admin?'flex':'none';
+if(d.is_admin){el('pmAdminStatus').textContent='Admin aktif untuk email login terverifikasi ini. Pakai tombol Pengguna / Admin di bagian atas.';el('pmAdminStatusBadge').textContent='Aktif'}
 try{var pp=sessionStorage.getItem('pm_prompt');if(pp){el('pmPrompt').value=pp;sessionStorage.removeItem('pm_prompt');}}catch(e){}
 el('pmSaldo').textContent=fmt(d.saldo);el('pmPoin').textContent=fmt(d.poin||0);el('pmTopKredit').textContent=fmt(d.saldo);el('pmTopAvatar').textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();el('pmSideKredit').textContent=fmt(d.saldo);el('pmSidePoin').textContent=fmt(d.poin||0);el('pmSideAvatar').textContent=(d.nama||d.email||'P').trim().charAt(0).toUpperCase();
 el('pmDashKredit').textContent=fmt(d.saldo);el('pmDashPoin').textContent=fmt(d.poin||0);
@@ -3408,7 +3485,7 @@ var list=profOrders.filter(function(o){return o.status==='succeeded'&&o.url&&(pr
 if(!list.length){box.innerHTML='<div class="pm-prof-empty"><div class="ic"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V4"/><path d="m6.5 9.5 5.5-5.5 5.5 5.5"/><path d="M4 20h16"/></svg></div><h4 style="margin:0 0 8px">'+(profTab==='disimpan'?'Belum ada karya disimpan':'Belum ada karya')+'</h4><p class="pm-sub">'+(profTab==='disimpan'?'Tandai Simpan pada aset favoritmu agar muncul di sini.':'Karya berhasilmu akan muncul di halaman profil ini.')+'</p><button type="button" class="pm-btn" data-prof-aset>Buka Aset Saya</button></div>';
 var b=box.querySelector('[data-prof-aset]');if(b)b.onclick=function(){buka('aset')};return}
 box.innerHTML='<div class="pm-karya-grid">'+list.map(function(o){var j=jenisKarya(o);
-var media=j==='video'?'<video src="'+esc(o.url)+'" muted playsinline preload="metadata"></video>':j==='musik'?'<div class="pm-social-audio"><audio src="'+esc(o.url)+'" controls preload="metadata"></audio></div>':'<img src="'+esc(o.url)+'" alt="'+esc(o.model)+'" loading="lazy">';
+var media=j==='video'?'<video class="pm-video-lazy" data-src="'+esc(o.url)+'" muted playsinline preload="none" onloadedmetadata="pmSesuaikanMedia(this)"></video>':j==='musik'?'<div class="pm-social-audio"><audio src="'+esc(o.url)+'" controls preload="metadata"></audio></div>':'<img src="'+esc(o.url)+'" alt="'+esc(o.model)+'" loading="lazy">';
 return '<a class="pm-karya" href="'+esc(o.url)+'" target="_blank" rel="noopener">'+media+'<div><b>'+esc(o.model)+'</b><br><small>'+(j==='video'?'Video':j==='musik'?'Musik':'Gambar')+' · '+fmt(o.harga)+' kredit'+(o.disimpan?' · Disimpan':'')+'</small></div></a>'}).join('')+'</div>'}
 document.querySelectorAll('[data-prof-tab]').forEach(function(b){b.onclick=function(){profTab=b.dataset.profTab;
 document.querySelectorAll('[data-prof-tab]').forEach(function(x){var a=x===b;x.classList.toggle('aktif',a);x.setAttribute('aria-selected',a?'true':'false')});renderKaryaProfil()}});
@@ -3443,11 +3520,11 @@ el('pmSideProfil').onclick=function(){buka('profil')};
 el('pmSideProfil').onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();buka('profil')}};
 async function ambilOrders(){var d=await (await fetch('/api/web/orders')).json();ordersCache=d.orders||[];return ordersCache}
 function tanggalOrder(o){if(!o.dibuat)return '';try{return new Date(o.dibuat*1000).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}catch(e){return ''}}
-function mediaOrder(o){var j=jenisKarya(o);if(!o.url)return '<div style="aspect-ratio:4/3;display:grid;place-items:center;background:#201b13;color:#a89e8a">'+esc(o.status)+'</div>';
-return j==='video'?'<video src="'+esc(o.url)+'" muted playsinline preload="metadata" controls></video>':j==='musik'?'<div class="pm-social-audio"><audio src="'+esc(o.url)+'" controls preload="metadata"></audio></div>':'<img src="'+esc(o.url)+'" alt="'+esc(o.model)+'" loading="lazy">'}
+function mediaOrder(o){var j=jenisKarya(o);if(!o.url)return '<div style="aspect-ratio:4/5;display:grid;place-items:center;background:#201b13;color:#a89e8a">'+esc(labelStatusOrder(o.status))+'</div>';
+return j==='video'?videoLazyHtml(o.url,true,o.rasio||''):j==='musik'?'<div class="pm-social-audio"><audio src="'+esc(o.url)+'" controls preload="metadata"></audio></div>':'<img src="'+esc(o.url)+'" alt="'+esc(o.model)+'" loading="lazy">'}
 function kartuOrder(o,aset){var j=jenisKarya(o);
-return '<article class="pm-order-card">'+mediaOrder(o)+'<div class="pm-order-body"><span class="pm-status">'+esc(o.status)+'</span> <span class="pm-status">'+esc(j)+'</span>'+(o.tersimpan_storage?' <span class="pm-status">storage PIN MEDIA</span>':'')+(o.status_posting?' <span class="pm-status">'+esc(o.status_posting)+'</span>':'')+'<h4 style="margin:10px 0 4px">'+esc(o.model)+'</h4><p style="margin:0">'+fmt(o.harga)+' kredit'+(tanggalOrder(o)?' · '+esc(tanggalOrder(o)):'')+'</p>'+(o.prompt?'<p style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">'+esc(o.prompt)+'</p>':'')+'<div class="pm-row" style="margin-bottom:0">'+(o.url?'<a class="pm-btn2" href="'+esc(o.url)+'" target="_blank" rel="noopener" style="text-decoration:none">Buka</a><a class="pm-btn2" href="'+esc(o.url)+'" download target="_blank" rel="noopener" style="text-decoration:none">Unduh</a>':'')+(aset&&o.status==='succeeded'?'<button type="button" class="pm-btn2" data-simpan-aset="'+esc(o.order_id)+'" data-disimpan="'+(o.disimpan?'1':'0')+'">'+(o.disimpan?'Tersimpan':'Simpan')+'</button>':'')+(aset&&o.status==='succeeded'?'<button type="button" class="pm-btn2" data-posting-aset="'+esc(o.order_id)+'">'+(o.status_posting==='published'?'Sudah diposting':'Posting')+'</button>':'')+'<button type="button" class="pm-btn2" data-ulang-order="'+esc(o.order_id)+'">Buat lagi</button></div></div></article>'}
-function barisOrder(o){return '<p class="pm-baris"><b>'+esc(o.model)+'</b> · '+fmt(o.harga)+' kredit · '+esc(o.status)+(o.url?' · <a class="pm-link" href="'+esc(o.url)+'" target="_blank" rel="noopener">hasil</a>':'')+'</p>'}
+return '<article class="pm-order-card">'+mediaOrder(o)+'<div class="pm-order-body"><span class="pm-status">'+esc(labelStatusOrder(o.status))+'</span> <span class="pm-status">'+esc(labelJenisKarya(j))+'</span>'+(o.tersimpan_storage?' <span class="pm-status">Tersimpan di PIN MEDIA</span>':'')+(o.status_posting?' <span class="pm-status">'+esc(labelStatusOrder(o.status_posting))+'</span>':'')+'<h4 style="margin:10px 0 4px">'+esc(o.model)+'</h4><p style="margin:0">'+fmt(o.harga)+' kredit'+(tanggalOrder(o)?' · '+esc(tanggalOrder(o)):'')+'</p>'+(o.prompt?'<p style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">'+esc(o.prompt)+'</p>':'')+'<div class="pm-row" style="margin-bottom:0">'+(o.url?'<a class="pm-btn2" href="'+esc(o.url)+'" target="_blank" rel="noopener" style="text-decoration:none">Buka</a><a class="pm-btn2" href="'+esc(o.url)+'" download target="_blank" rel="noopener" style="text-decoration:none">Unduh</a>':'')+(aset&&o.status==='succeeded'?'<button type="button" class="pm-btn2" data-simpan-aset="'+esc(o.order_id)+'" data-disimpan="'+(o.disimpan?'1':'0')+'">'+(o.disimpan?'Tersimpan':'Simpan')+'</button>':'')+(aset&&o.status==='succeeded'?'<button type="button" class="pm-btn2" data-posting-aset="'+esc(o.order_id)+'">'+(o.status_posting==='published'?'Sudah diposting':'Posting')+'</button>':'')+'<button type="button" class="pm-btn2" data-ulang-order="'+esc(o.order_id)+'">Buat lagi</button></div></div></article>'}
+function barisOrder(o){return '<p class="pm-baris"><b>'+esc(o.model)+'</b> · '+fmt(o.harga)+' kredit · '+esc(labelStatusOrder(o.status))+(o.url?' · <a class="pm-link" href="'+esc(o.url)+'" target="_blank" rel="noopener">hasil</a>':'')+'</p>'}
 function ikatAksiOrder(box){box.querySelectorAll('[data-simpan-aset]').forEach(function(b){b.onclick=async function(){var simpan=b.dataset.disimpan!=='1';
 var r=await fetch('/api/web/assets/save',{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify({order_id:b.dataset.simpanAset,simpan:simpan})});
 if(r.ok){await muatAset();profOrders=ordersCache;renderKaryaProfil();}}});
@@ -3462,7 +3539,7 @@ async function muatDashboard(){if(!sudahMasuk)return;try{var orders=await ambilO
 el('pmDashKarya').textContent=fmt(orders.filter(function(o){return o.status==='succeeded'}).length);
 el('pmDashAktivitas').innerHTML=orders.length?orders.slice(0,6).map(barisOrder).join(''):'<p class="pm-sub" style="padding:14px 0;margin:0">Belum ada aktivitas. Generate pertamamu akan tampil di sini.</p>';
 var sukses=orders.filter(function(o){return o.status==='succeeded'&&o.url});
-el('pmDashKaryaList').innerHTML=sukses.length?'<div class="pm-dash-karya-grid">'+sukses.slice(0,4).map(function(o){var j=jenisKarya(o);var media=j==='video'?'<video src="'+esc(o.url)+'" muted playsinline preload="metadata"></video>':j==='musik'?'<div class="pm-social-audio"><audio src="'+esc(o.url)+'" controls preload="metadata"></audio></div>':'<img src="'+esc(o.url)+'" alt="'+esc(o.model)+'" loading="lazy">';return '<a class="pm-dash-karya" href="'+esc(o.url)+'" target="_blank" rel="noopener">'+media+'<div><b>'+esc(o.model)+'</b><small>'+(j==='video'?'Video':j==='musik'?'Musik':'Gambar')+' · '+fmt(o.harga)+' kredit</small></div></a>'}).join('')+'</div>':'<div class="pm-dash-empty"><b style="color:#f3ecdd">Belum ada karya terbaru.</b><br>Generate pertamamu di Studio Kreasi, hasilnya otomatis tampil di dashboard dan Aset Saya.</div>';
+el('pmDashKaryaList').innerHTML=sukses.length?'<div class="pm-dash-karya-grid">'+sukses.slice(0,4).map(function(o){var j=jenisKarya(o);var media=j==='video'?'<video class="pm-video-lazy" data-src="'+esc(o.url)+'" muted playsinline preload="none" onloadedmetadata="pmSesuaikanMedia(this)"></video>':j==='musik'?'<div class="pm-social-audio"><audio src="'+esc(o.url)+'" controls preload="metadata"></audio></div>':'<img src="'+esc(o.url)+'" alt="'+esc(o.model)+'" loading="lazy">';return '<a class="pm-dash-karya" href="'+esc(o.url)+'" target="_blank" rel="noopener">'+media+'<div><b>'+esc(o.model)+'</b><small>'+(j==='video'?'Video':j==='musik'?'Musik':'Gambar')+' · '+fmt(o.harga)+' kredit</small></div></a>'}).join('')+'</div>':'<div class="pm-dash-empty"><b style="color:#f3ecdd">Belum ada karya terbaru.</b><br>Generate pertamamu di Studio Kreasi, hasilnya otomatis tampil di dashboard dan Aset Saya.</div>';
 }catch(e){}}
 async function riwayat(){var orders=await ambilOrders();
 var list=saringOrders(orders,el('pmRiwayatCari').value,el('pmRiwayatJenis').value,el('pmRiwayatStatus').value,el('pmRiwayatUrut').value);
@@ -3481,7 +3558,7 @@ list.sort(function(a,b){if(urut==='mahal')return b.harga-a.harga;if(urut==='nama
 el('pmHarga').innerHTML=list.length?'<div class="pm-katalog-grid">'+list.map(function(x){var dur=[...new Set((x.varian||[]).map(function(v){return v.durasi}).filter(Boolean))];
 var res=[...new Set((x.varian||[]).map(function(v){return v.resolusi}).filter(Boolean))];
 var modes=(x.modes||[]).map(function(m){return m.label||m.mode}).join(' · ');
-return '<article class="pm-katalog-card">'+ikonModel(x.nama)+'<b>'+esc(x.nama)+'</b><div class="pm-model-meta"><span class="pm-model-jenis">'+esc(x.motion?'motion control':x.jenis)+' · '+esc(x.tier)+'</span><span class="pm-model-harga">mulai '+fmt(x.harga)+' <small>kredit</small></span></div>'+(x.deskripsi?'<p>'+esc(x.deskripsi)+'</p>':'')+'<p>'+(dur.length?'Durasi '+dur.join('/')+' detik. ':'')+(res.length?'Resolusi '+res.join('/').toUpperCase()+'. ':'')+esc(modes)+'</p><button type="button" class="pm-btn2" data-harga-pakai="'+esc(x.key)+'" style="width:100%">Pakai di Studio</button></article>'}).join('')+'</div>':'<div class="pm-dash-empty">Model tidak ditemukan.</div>';
+return '<article class="pm-katalog-card">'+ikonModel(x.nama)+'<b>'+esc(x.nama)+'</b><div class="pm-model-meta"><span class="pm-model-jenis">'+esc(x.motion?'Motion Control':labelJenisKarya(x.jenis))+' · '+esc(labelTier(x.tier))+'</span><span class="pm-model-harga">mulai '+fmt(x.harga)+' <small>kredit</small></span></div>'+(x.deskripsi?'<p>'+esc(x.deskripsi)+'</p>':'')+'<p>'+(dur.length?'Durasi '+dur.join('/')+' detik. ':'')+(res.length?'Resolusi '+res.join('/').toUpperCase()+'. ':'')+esc(modes)+'</p><button type="button" class="pm-btn2" data-harga-pakai="'+esc(x.key)+'" style="width:100%">Pakai di Studio</button></article>'}).join('')+'</div>':'<div class="pm-dash-empty">Model tidak ditemukan.</div>';
 el('pmHarga').querySelectorAll('[data-harga-pakai]').forEach(function(b){b.onclick=function(){pilihModel(b.dataset.hargaPakai,true)}});
 if(karakterTools&&karakterTools.aksi){var karHtml='<h4 style="margin:4px 0 12px">Studio Karakter</h4><p class="pm-sub">Character sheet, variasi pose/ekspresi/outfit, ganti latar, face/background/outfit/pose swap. Estimasi per hasil mengikuti model gambar yang dipilih.</p><div class="pm-katalog-grid" style="margin-bottom:24px">'+karakterTools.aksi.map(function(a){return '<article class="pm-katalog-card"><b>'+esc(a.label)+'</b><div class="pm-model-meta"><span class="pm-model-jenis">karakter</span><span class="pm-model-harga">mulai '+fmt(a.harga_mulai)+' <small>kredit/hasil</small></span></div><p>'+esc(a.deskripsi)+'</p><button type="button" class="pm-btn2" data-harga-karakter="'+esc(a.key)+'" style="width:100%">Buka Studio Karakter</button></article>'}).join('')+'</div><h4 style="margin:4px 0 12px">Model AI</h4>';
 el('pmHarga').innerHTML=karHtml+el('pmHarga').innerHTML;
@@ -3494,7 +3571,7 @@ el('pmPoinSaldo').textContent=fmt(d.poin);el('pmPoinKredit').textContent=fmt(d.s
 el('pmSaldo').textContent=fmt(d.saldo);el('pmPoin').textContent=fmt(d.poin);
 el('pmDashKredit').textContent=fmt(d.saldo);el('pmDashPoin').textContent=fmt(d.poin);
 el('pmRiwayatPoin').innerHTML=d.riwayat_poin.length?d.riwayat_poin.map(function(r){return '<p class="pm-baris">'+(r.jumlah>0?'<svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v10"/><path d="m7 8.5 5 5 5-5"/><path d="M4 19h16"/></svg> +':'<svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V4"/><path d="m6.5 9.5 5.5-5.5 5.5 5.5"/><path d="M4 20h16"/></svg> ')+fmt(r.jumlah)+' poin • '+esc(r.ket)+'</p>'}).join(''):'Belum ada mutasi poin.';
-el('pmPencairan').innerHTML=d.pencairan.length?d.pencairan.map(function(x){return '<p style="margin:6px 0">#'+x.id+' Rp'+fmt(x.jumlah)+' — '+esc(x.status)+'</p>'}).join(''):'Belum ada pencairan.';
+el('pmPencairan').innerHTML=d.pencairan.length?d.pencairan.map(function(x){return '<p style="margin:6px 0">#'+x.id+' Rp'+fmt(x.jumlah)+' — '+esc(labelStatusOrder(x.status))+'</p>'}).join(''):'Belum ada pencairan.';
 muatTopup();}
 async function aksiPoin(url,jumlah){if(wajibMasuk('mengelola poin'))return;var r=await fetch(url,{method:'POST',headers:H,body:JSON.stringify({jumlah:jumlah,idempotency_key:Date.now()+'-'+Math.random().toString(36).slice(2)})});
 var d=await r.json();el('pmPoinStatus').textContent=r.ok?(d.pesan||'Berhasil.'):(d.error||'Gagal.');muatPoin();}
@@ -3570,7 +3647,6 @@ await muatTiketSupport();}catch(e){el('pmTiketStatus').textContent=e.message||'T
 finally{tombol.disabled=false;tombol.textContent='Kirim Tiket'}};
 
 function badgeAdmin(kunci,teks){document.querySelectorAll('[data-admin-badge="'+kunci+'"]').forEach(function(x){x.textContent=teks||''})}
-function labelStatusOrder(st){return {succeeded:'Berhasil',failed:'Gagal',pending:'Menunggu',processing:'Diproses',refunded:'Refund',cancelled:'Dibatalkan',expired:'Kedaluwarsa'}[st]||st}
 function ikatGotoAdmin(){document.querySelectorAll('[data-admin-goto]').forEach(function(b){b.onclick=function(){bukaAdmin(b.dataset.adminGoto)}})}
 function pasangCariAdmin(inputId,infoId,selektor,label){
 var inp=el(inputId);if(!inp)return;
@@ -3648,12 +3724,12 @@ return '<span class="pm-admin-chip-stat">'+esc(labelStatusOrder(k))+' <b>'+fmt(d
 return '<p class="pm-baris">User '+x.user+' — <b>'+fmt(x.kredit)+' kredit</b> · '+fmt(x.poin)+' poin</p>'}).join('')
 :'<div class="pm-admin-empty">Belum ada saldo user.</div>');
 el('pmAdminOrder').innerHTML='<div class="pm-admin-chips">'+'<span class="pm-admin-chip-stat">Invoice menunggu <b>'+fmt(invoiceMenunggu)+'</b></span>'+'<span class="pm-admin-chip-stat">QRIS perlu cek <b>'+fmt(invoicePerluCek)+'</b></span>'+'<span class="pm-admin-chip-stat">Laporan moderasi <b>'+fmt(laporanMenunggu)+'</b></span></div>'+'<h4>Order generate terbaru</h4>'
-+(d.order_terbaru.length?d.order_terbaru.map(function(x){return '<p class="pm-baris">'+esc(x.model)+' • '+fmt(x.harga)+' kredit • '+esc(x.status)+' • user '+x.user+' ('+esc(x.source)+')</p>'}).join(''):'<div class="pm-admin-empty">Belum ada order generate.</div>')
++(d.order_terbaru.length?d.order_terbaru.map(function(x){return '<p class="pm-baris">'+esc(x.model)+' • '+fmt(x.harga)+' kredit • '+esc(labelStatusOrder(x.status))+' • user '+x.user+' ('+esc(x.source)+')</p>'}).join(''):'<div class="pm-admin-empty">Belum ada order generate.</div>')
 +'<h4>Invoice top up terbaru</h4>'
 +'<p class="pm-sub">Gateway: '+esc((d.qris||{}).provider||'-')+' · '+esc((d.qris||{}).mode||'')+' · callback '+esc((d.qris||{}).callback_url||'')+' · kredensial lengkap: '+((d.qris||{}).provider_kredensial_lengkap?'ya':'belum')+' · QRIS lunas '+fmt(((d.qris||{}).lunas_qris||{}).jumlah||0)+' (Rp'+fmt(((d.qris||{}).lunas_qris||{}).total_rp||0)+', fee Rp'+fmt(((d.qris||{}).lunas_qris||{}).fee_rp||0)+')</p>'
-+((d.invoice_terbaru||[]).length?d.invoice_terbaru.map(function(x){var qris=x.metode==='qris';return '<div class="pm-invoice"><b>'+esc(x.ref)+'</b> • user '+x.user+' • '+esc(x.metode||'manual')+(x.gateway?'/'+esc(x.gateway):'')+' • Rp'+fmt(x.jumlah_rp)+' • '+fmt(x.kredit||x.jumlah_rp)+' kredit'+(x.paket?' • paket '+esc(x.paket):'')+' • <b>'+esc(x.status)+'</b>'+(x.gateway_ref?' • ref gateway '+esc(x.gateway_ref):'')+(x.fee_rp!=null?' • fee Rp'+fmt(x.fee_rp):'')+(x.kedaluwarsa?' • expiry '+new Date(x.kedaluwarsa*1000).toLocaleString('id-ID'):'')+(x.paid_at?' • lunas '+new Date(x.paid_at*1000).toLocaleString('id-ID'):'')+(x.last_error?' • <span>'+esc(x.last_error)+'</span>':'')+(!qris&&x.status==='menunggu'?' <button class="pmInvoicePutus pm-btn" data-ref="'+esc(x.ref)+'" data-setuju="1">Verifikasi & Aktifkan</button> <button class="pmInvoicePutus pm-btn2" data-ref="'+esc(x.ref)+'" data-setuju="0">Tolak</button>':'')+(qris&&['menunggu','perlu_cek','kedaluwarsa','gagal'].indexOf(x.status)>=0?' <button class="pmInvoiceReconcile pm-btn" data-ref="'+esc(x.ref)+'">Cek Status Gateway</button>':'')+'</div>'}).join(''):'<div class="pm-admin-empty">Belum ada invoice top up.</div>')
++((d.invoice_terbaru||[]).length?d.invoice_terbaru.map(function(x){var qris=x.metode==='qris';return '<div class="pm-invoice"><b>'+esc(x.ref)+'</b> • user '+x.user+' • '+esc(x.metode||'manual')+(x.gateway?'/'+esc(x.gateway):'')+' • Rp'+fmt(x.jumlah_rp)+' • '+fmt(x.kredit||x.jumlah_rp)+' kredit'+(x.paket?' • paket '+esc(x.paket):'')+' • <b>'+esc(labelStatusOrder(x.status))+'</b>'+(x.gateway_ref?' • ref gateway '+esc(x.gateway_ref):'')+(x.fee_rp!=null?' • fee Rp'+fmt(x.fee_rp):'')+(x.kedaluwarsa?' • expiry '+new Date(x.kedaluwarsa*1000).toLocaleString('id-ID'):'')+(x.paid_at?' • lunas '+new Date(x.paid_at*1000).toLocaleString('id-ID'):'')+(x.last_error?' • <span>'+esc(x.last_error)+'</span>':'')+(!qris&&x.status==='menunggu'?' <button class="pmInvoicePutus pm-btn" data-ref="'+esc(x.ref)+'" data-setuju="1">Verifikasi & Aktifkan</button> <button class="pmInvoicePutus pm-btn2" data-ref="'+esc(x.ref)+'" data-setuju="0">Tolak</button>':'')+(qris&&['menunggu','perlu_cek','kedaluwarsa','gagal'].indexOf(x.status)>=0?' <button class="pmInvoiceReconcile pm-btn" data-ref="'+esc(x.ref)+'">Cek Status Gateway</button>':'')+'</div>'}).join(''):'<div class="pm-admin-empty">Belum ada invoice top up.</div>')
 +'<h4>Laporan moderasi</h4>'+((d.laporan_menunggu||[]).length?d.laporan_menunggu.map(function(x){return '<p class="pm-baris">#'+x.id+' user '+x.user+' • '+esc(x.alasan)+' '+(x.oid?'<button class="pmModerasi pm-btn2" data-aksi="hide_post_refund" data-oid="'+esc(x.oid)+'" data-report="'+x.id+'">Sembunyikan + refund pembeli</button>':'')+(x.comment_id?'<button class="pmModerasi pm-btn2" data-aksi="hide_comment" data-comment="'+x.comment_id+'" data-report="'+x.id+'">Sembunyikan komentar</button>':'')+' <button class="pmModerasi pm-btn2" data-aksi="resolve_report" data-report="'+x.id+'">Selesai</button></p>'}).join(''):'<div class="pm-admin-empty">Tidak ada laporan moderasi menunggu.</div>')
-+'<h4>Pembelian formula marketplace</h4>'+((d.pembelian_formula||[]).length?d.pembelian_formula.map(function(x){return '<p class="pm-baris">#'+x.id+' '+esc(x.judul||x.oid)+' • pembeli '+x.buyer+' • kreator '+x.seller+' • '+fmt(x.harga)+' kredit • royalti '+fmt(x.royalti)+' poin • platform '+fmt(x.biaya_platform)+' • <b>'+esc(x.status)+'</b>'+(x.status==='paid'?' <button class="pmRefundFormula pm-btn2" data-pembelian="'+x.id+'">Refund pembeli</button>':'')+'</p>'}).join(''):'<div class="pm-admin-empty">Belum ada pembelian formula.</div>')
++'<h4>Pembelian formula marketplace</h4>'+((d.pembelian_formula||[]).length?d.pembelian_formula.map(function(x){return '<p class="pm-baris">#'+x.id+' '+esc(x.judul||x.oid)+' • pembeli '+x.buyer+' • kreator '+x.seller+' • '+fmt(x.harga)+' kredit • royalti '+fmt(x.royalti)+' poin • platform '+fmt(x.biaya_platform)+' • <b>'+esc(labelStatusOrder(x.status))+'</b>'+(x.status==='paid'?' <button class="pmRefundFormula pm-btn2" data-pembelian="'+x.id+'">Refund pembeli</button>':'')+'</p>'}).join(''):'<div class="pm-admin-empty">Belum ada pembelian formula.</div>')
 +'<h4>Storage & sosial</h4><p class="pm-baris">'+fmt((d.storage||{}).file||0)+' file • '+fmt(Math.round(((d.storage||{}).bytes||0)/1048576))+' MB • '+fmt((d.storage||{}).posting||0)+' posting publik • '+fmt((d.storage||{}).api_key_aktif||0)+' API key aktif</p>';
 el('pmAdminPencairan').innerHTML='<div class="pm-admin-chips">'
 +'<span class="pm-admin-chip-stat">Menunggu <b>'+fmt(d.cair_menunggu)+'</b></span>'
@@ -3866,7 +3942,7 @@ durasi.sort(function(a,b){return a-b});
 el('pmPtDurasiBox').style.display=(ptMode==='video'&&durasi.length)?'':'none';
 el('pmPtDurasi').innerHTML=durasi.map(function(d){return '<option value="'+d+'">'+d+' detik</option>'}).join('');
 if(m&&m.durasi)ptSetSelect('pmPtDurasi',m.durasi);
-el('pmPtModelInfo').textContent=m?(m.nama+' · '+labelTier(m.tier)+' · generate di Studio mulai '+fmt(hargaMulai(m))+' kredit. Menyusun prompt di sini gratis. '+(m.deskripsi||'')):'Katalog model belum termuat, prompt tetap bisa disusun.'}
+el('pmPtModelInfo').textContent=m?('Menyusun prompt di sini gratis. '+(m.deskripsi||'')):'Katalog model belum termuat, prompt tetap bisa disusun.'}
 function ptIsiSemuaModel(){ptIsiModel('pmPtModel',ptMode);ptIsiFramework();ptPerbaruiModel();
 ptIsiModel('pmPtAlurModelGambar','gambar');ptIsiModel('pmPtAlurModelVideo','video');
 ptIsiModel('pmPtImpModel',el('pmPtImpMode').value);
@@ -4019,7 +4095,7 @@ renderPtSimpanan()}
 function renderPtSimpanan(){var daftar=ptSimpanan();var box=el('pmPtSimpanList');if(!box)return;
 el('pmPtSimpanStatus').textContent=daftar.length?daftar.length+' prompt tersimpan di perangkat ini.':'Belum ada simpanan. Buat prompt lalu tekan Simpan.';
 box.innerHTML=daftar.map(function(x,i){
-return '<div class="pm-pt-simpan-kartu"><b>'+esc(x.judul)+'</b> <span class="pm-gudang-meta">'+esc(x.jenis)+' · '+new Date(x.ts).toLocaleString('id-ID')+'</span><p>'+esc(x.isi)+'</p><div class="pm-row" style="margin:0"><button type="button" class="pm-btn" data-pt-simpan-pakai="'+i+'">Pakai di Studio</button><button type="button" class="pm-btn2" data-pt-simpan-salin="'+i+'">Salin</button><button type="button" class="pm-btn2" data-pt-simpan-hapus="'+i+'">Hapus</button></div></div>'}).join('');
+return '<div class="pm-pt-simpan-kartu"><b>'+esc(x.judul)+'</b> <span class="pm-gudang-meta">'+esc(labelJenisKarya(x.jenis))+' · '+new Date(x.ts).toLocaleString('id-ID')+'</span><p>'+esc(x.isi)+'</p><div class="pm-row" style="margin:0"><button type="button" class="pm-btn" data-pt-simpan-pakai="'+i+'">Pakai di Studio</button><button type="button" class="pm-btn2" data-pt-simpan-salin="'+i+'">Salin</button><button type="button" class="pm-btn2" data-pt-simpan-hapus="'+i+'">Hapus</button></div></div>'}).join('');
 box.querySelectorAll('[data-pt-simpan-pakai]').forEach(function(b){b.onclick=function(){
 var x=ptSimpanan()[+b.dataset.ptSimpanPakai];if(!x)return;
 ptSetMode(x.jenis==='gambar'?'gambar':'video');ptKeStudio(x.isi,'','')}});
@@ -4058,7 +4134,7 @@ if(urut==='baru')daftar.sort(function(a,b){return (b.updated||0)-(a.updated||0)}
 else if(urut==='judul')daftar.sort(function(a,b){return String(a.judul).localeCompare(String(b.judul))});
 el('pmGpJumlah').textContent=daftar.length?('Menampilkan '+daftar.length+' dari '+gpTotal+' prompt pribadi kamu.'):(gpTotal?'Tidak ada prompt yang cocok dengan pencarian/filter.':'Gudang masih kosong. Simpan prompt pertamamu dari form di atas atau tombol Simpan di Prompt Tool.');
 box.innerHTML=daftar.map(function(x){var m=x.model_key?ptModel(x.model_key):null;
-return '<div class="pm-pt-simpan-kartu"><b>'+(x.favorit?'<span style="color:#c9a45c">★</span> ':'')+esc(x.judul)+'</b> <span class="pm-gudang-meta">'+esc(x.jenis)+(m?' · '+esc(m.nama):'')+(x.rasio?' · '+esc(x.rasio):'')+' · '+new Date((x.updated||0)*1000).toLocaleString('id-ID')+'</span><p>'+esc(x.isi)+'</p><div class="pm-row" style="margin:0"><button type="button" class="pm-btn" data-gp-pakai="'+esc(x.id)+'">Pakai di Studio</button><button type="button" class="pm-btn2" data-gp-favorit="'+esc(x.id)+'">'+(x.favorit?'★ Favorit':'☆ Favorit')+'</button><button type="button" class="pm-btn2" data-gp-salin="'+esc(x.id)+'">Salin</button><button type="button" class="pm-btn2" data-gp-edit="'+esc(x.id)+'">Edit</button><button type="button" class="pm-btn2" data-gp-hapus="'+esc(x.id)+'">Hapus</button></div></div>'}).join('');
+return '<div class="pm-pt-simpan-kartu"><b>'+(x.favorit?'<span style="color:#c9a45c">★</span> ':'')+esc(x.judul)+'</b> <span class="pm-gudang-meta">'+esc(labelJenisKarya(x.jenis))+(m?' · '+esc(m.nama):'')+(x.rasio?' · '+esc(x.rasio):'')+' · '+new Date((x.updated||0)*1000).toLocaleString('id-ID')+'</span><p>'+esc(x.isi)+'</p><div class="pm-row" style="margin:0"><button type="button" class="pm-btn" data-gp-pakai="'+esc(x.id)+'">Pakai di Studio</button><button type="button" class="pm-btn2" data-gp-favorit="'+esc(x.id)+'">'+(x.favorit?'★ Favorit':'☆ Favorit')+'</button><button type="button" class="pm-btn2" data-gp-salin="'+esc(x.id)+'">Salin</button><button type="button" class="pm-btn2" data-gp-edit="'+esc(x.id)+'">Edit</button><button type="button" class="pm-btn2" data-gp-hapus="'+esc(x.id)+'">Hapus</button></div></div>'}).join('');
 function cari(id){return gpDaftar.filter(function(x){return x.id===id})[0]||null}
 box.querySelectorAll('[data-gp-pakai]').forEach(function(b){b.onclick=function(){var x=cari(b.dataset.gpPakai);if(!x)return;
 if(x.jenis==='gambar'||x.jenis==='video')ptSetMode(x.jenis);
@@ -4116,7 +4192,7 @@ return !q||(m.nama+' '+(m.deskripsi||'')).toLowerCase().indexOf(q)>=0});
 el('pmPtKatJumlah').textContent=modelsWeb.length?
 daftar.length+' dari '+modelsWeb.length+' model katalog PIN MEDIA.':'Katalog model belum termuat.';
 box.innerHTML=daftar.map(function(m){
-return '<div class="pm-pt-kat"><b>'+esc(m.nama)+'</b><span class="pm-gudang-meta">'+esc(jenisModel(m))+' · '+labelTier(m.tier)+(m.durasi?' · '+m.durasi+' dtk':'')+' · generate mulai '+fmt(hargaMulai(m))+' kredit</span><small>'+esc(m.deskripsi||'Model katalog PIN MEDIA.')+'</small><div class="pm-row"><button type="button" class="pm-btn" data-pt-kat-builder="'+esc(m.key)+'">Pakai di Builder</button><button type="button" class="pm-btn2" data-pt-kat-studio="'+esc(m.key)+'">Studio</button></div></div>'}).join('');
+return '<div class="pm-pt-kat"><b>'+esc(m.nama)+'</b><span class="pm-gudang-meta">'+esc(labelJenisKarya(jenisModel(m)))+' · '+labelTier(m.tier)+(m.durasi?' · '+m.durasi+' dtk':'')+' · generate mulai '+fmt(hargaMulai(m))+' kredit</span><small>'+esc(m.deskripsi||'Model katalog PIN MEDIA.')+'</small><div class="pm-row"><button type="button" class="pm-btn" data-pt-kat-builder="'+esc(m.key)+'">Pakai di Builder</button><button type="button" class="pm-btn2" data-pt-kat-studio="'+esc(m.key)+'">Studio</button></div></div>'}).join('');
 box.querySelectorAll('[data-pt-kat-builder]').forEach(function(b){b.onclick=function(){
 var m=ptModel(b.dataset.ptKatBuilder);if(!m)return;
 ptSetMode(jenisModel(m)==='gambar'?'gambar':'video');
@@ -4398,7 +4474,7 @@ function renderKarakterTools(){var aksi=(karakterTools&&karakterTools.aksi)||[];
 el('pmKarAksi').innerHTML=aksi.map(function(a){return '<button type="button" data-kar-aksi="'+esc(a.key)+'" class="'+(a.key===karakterAksi?'aktif':'')+'"><b>'+esc(a.label)+'</b><small>'+esc(a.deskripsi)+'<br>mulai '+fmt(a.harga_mulai)+' kredit/hasil</small></button>'}).join('');
 el('pmKarAksi').querySelectorAll('[data-kar-aksi]').forEach(function(b){b.onclick=function(){karakterAksi=b.dataset.karAksi;var a=aksiKarakterAktif();if(a.rasio)el('pmKarRasio').value=a.rasio;renderKarakterTools()}});
 var list=modelKarakterList();if(list.length&&!list.some(function(m){return m.key===karakterModelKey}))karakterModelKey=list[0].key;
-el('pmKarModel').innerHTML=list.map(function(m){return '<button type="button" data-kar-model="'+esc(m.key)+'" class="'+(m.key===karakterModelKey?'aktif':'')+'">'+ikonModel(m.nama)+'<b>'+esc(m.nama)+'</b><br><small>'+esc(m.tier||'standar')+' · mulai '+fmt(m.harga)+' kredit</small></button>'}).join('');
+el('pmKarModel').innerHTML=list.map(function(m){return '<button type="button" data-kar-model="'+esc(m.key)+'" class="'+(m.key===karakterModelKey?'aktif':'')+'">'+ikonModel(m.nama)+'<b>'+esc(m.nama)+'</b><br><small>'+esc(labelTier(m.tier))+' · mulai '+fmt(m.harga)+' kredit</small></button>'}).join('');
 el('pmKarModel').querySelectorAll('[data-kar-model]').forEach(function(b){b.onclick=function(){karakterModelKey=b.dataset.karModel;renderKarakterTools()}});
 var m=modelKarakterAktif(),res=m?[...new Set((m.varian||[]).map(function(v){return v.resolusi}).filter(Boolean))]:[];
 var resKini=el('pmKarResolusi').value;
@@ -4423,8 +4499,8 @@ var r=await apiPost('/api/web/characters/delete',{character_id:k.id});if(!r.ok){
 karakterAktifId=null;el('pmKarStatus').textContent='Karakter dihapus. Hasil lama tetap ada di Aset Saya.';muatKarakter()};
 var aset=k.aset||[];
 el('pmKarHasil').innerHTML=aset.length?aset.map(function(x){
-var visual=x.url?'<img src="'+esc(x.url)+'" alt="'+esc(x.label)+'" loading="lazy">':'<span class="pm-kar-awal" style="aspect-ratio:4/5">'+esc(x.status)+'</span>';
-return '<article>'+visual+'<div class="isi"><b>'+esc(x.label)+'</b><br><small>'+esc(x.status)+' · '+fmt(x.harga||0)+' kredit</small><div class="pm-row">'
+var visual=x.url?'<img src="'+esc(x.url)+'" alt="'+esc(x.label)+'" loading="lazy">':'<span class="pm-kar-awal" style="aspect-ratio:4/5">'+esc(labelStatusOrder(x.status))+'</span>';
+return '<article>'+visual+'<div class="isi"><b>'+esc(x.label)+'</b><br><small>'+esc(labelStatusOrder(x.status))+' · '+fmt(x.harga||0)+' kredit</small><div class="pm-row">'
 +(x.url?'<a class="pm-btn2" href="'+esc(x.url)+'" target="_blank" rel="noopener" style="text-decoration:none">Buka</a><a class="pm-btn2" href="'+esc(x.url)+'" download target="_blank" rel="noopener" style="text-decoration:none">Unduh</a><button type="button" class="pm-btn2" data-kar-cover="'+esc(x.order_id)+'">Jadikan cover</button><button type="button" class="pm-btn2" data-kar-posting="'+esc(x.order_id)+'">Posting</button>':'')
 +'</div></div></article>'}).join(''):'<p class="pm-sub">Belum ada hasil. Buat Character Sheet dulu agar identitas makin konsisten.</p>';
 el('pmKarHasil').querySelectorAll('[data-kar-cover]').forEach(function(b){b.onclick=async function(){
@@ -4642,7 +4718,7 @@ var tg=el('pmRmTelegram');tg.disabled=!telegramTerhubung;if(!telegramTerhubung)t
 el('pmRmTelegramInfo').textContent=telegramTerhubung?'Hasil remake juga dikirim ke bot Telegram yang terhubung.':'Sambungkan akun bot di Profil Saya untuk mengaktifkan.';
 if(!m||!mode||!v){el('pmRmHarga').textContent='Model belum tersedia';el('pmRmSaldo').textContent='Katalog model belum termuat atau varian tidak tersedia.';el('pmRmGenerate').disabled=true;return}
 var total=v.harga*jumlah,img=mode.images||{min:0,max:0};
-el('pmRmModelInfo').textContent=m.nama+' · '+(mode.label||mode.mode)+' · video acuan wajib · foto target '+img.min+'-'+Math.min(3,img.max||0)+(m.deskripsi?' · '+m.deskripsi:'');
+el('pmRmModelInfo').textContent=(mode.label||mode.mode)+' · video acuan wajib · foto target '+img.min+'-'+Math.min(3,img.max||0);
 el('pmRmHarga').textContent=v.tersedia?('Generate '+fmt(total)+' kredit'):'Model tidak tersedia';
 el('pmRmSaldo').textContent=v.tersedia?((sudahMasuk?('Saldo kamu '+fmt(saldoWeb)+' kredit · '):'Guest bisa lihat model & harga · ')+fmt(v.harga)+' kredit/hasil × '+jumlah+' hasil'+(v.perkiraan?' · harga perkiraan':'')+' · gagal = kredit kembali'):'Varian sedang tidak tersedia, pilih mode/durasi/resolusi lain atau model lain. Kredit tidak dipotong.';
 var btn=el('pmRmGenerate');
@@ -4677,7 +4753,7 @@ var status=labelStatusOrder(o.status),catatan='';
 if(o.status==='succeeded')catatan='Berhasil · juga ada di Riwayat dan Aset Saya.';
 else if(o.status==='failed')catatan='Gagal · kredit order ini sudah dikembalikan otomatis.';
 else catatan='Status lanjut di riwayat ini.';
-return '<article class="pm-rm-order" id="pmRmOrder-'+esc(o.order_id)+'">'+(o.status==='succeeded'&&o.url?'<video src="'+esc(o.url)+'" controls playsinline preload="metadata"></video>':'')+'<b>'+esc(o.model||'Remake Video')+'</b> <span class="pm-status">'+esc(status)+'</span><p>'+fmt(o.harga)+' kredit'+(tanggalOrder(o)?' · '+esc(tanggalOrder(o)):'')+' · '+esc(catatan)+'</p>'+((o.status==='dibuat'||o.status==='processing')?renderProsesHtml(o,'Remake Video'):'')+(o.prompt?'<p>'+esc(o.prompt)+'</p>':'')+'<div class="pm-row" style="margin-bottom:0">'+(o.url?'<a class="pm-btn2" href="'+esc(o.url)+'" target="_blank" rel="noopener" style="text-decoration:none">Buka hasil</a><a class="pm-btn2" href="'+esc(o.url)+'" download target="_blank" rel="noopener" style="text-decoration:none">Unduh</a>':'')+'<button type="button" class="pm-btn2" data-rm-ulang="'+esc(o.order_id)+'">Buat lagi di sini</button></div></article>'}
+return '<article class="pm-rm-order" id="pmRmOrder-'+esc(o.order_id)+'">'+(o.status==='succeeded'&&o.url?'<video src="'+esc(o.url)+'" controls playsinline preload="none" onloadedmetadata="pmSesuaikanMedia(this)" style="object-fit:contain"></video>':'')+'<b>'+esc(o.model||'Remake Video')+'</b> <span class="pm-status">'+esc(status)+'</span><p>'+fmt(o.harga)+' kredit'+(tanggalOrder(o)?' · '+esc(tanggalOrder(o)):'')+' · '+esc(catatan)+'</p>'+((o.status==='dibuat'||o.status==='processing')?renderProsesHtml(o,'Remake Video'):'')+(o.prompt?'<p>'+esc(o.prompt)+'</p>':'')+'<div class="pm-row" style="margin-bottom:0">'+(o.url?'<a class="pm-btn2" href="'+esc(o.url)+'" target="_blank" rel="noopener" style="text-decoration:none">Buka hasil</a><a class="pm-btn2" href="'+esc(o.url)+'" download target="_blank" rel="noopener" style="text-decoration:none">Unduh</a>':'')+'<button type="button" class="pm-btn2" data-rm-ulang="'+esc(o.order_id)+'">Buat lagi di sini</button></div></article>'}
 function rmIkatUlang(box){
 box.querySelectorAll('[data-rm-ulang]').forEach(function(b){b.onclick=function(){
 var o=ordersCache.filter(function(x){return x.order_id===b.dataset.rmUlang})[0]||rmHasilOrders[b.dataset.rmUlang];if(!o)return;
@@ -4691,8 +4767,12 @@ el('pmRmHasilBox').style.display=daftar.length?'block':'none';
 el('pmRmHasilList').innerHTML=daftar.map(rmKartuOrder).join('');
 rmIkatUlang(el('pmRmHasilList'))}
 async function rmMuatRiwayat(){
-if(!sudahMasuk){el('pmRmRiwayat').innerHTML='<p class="pm-sub">Masuk untuk melihat riwayat remake kamu.</p>';return}
-try{var orders=(await ambilOrders()).filter(function(o){return o.source==='web-remake'});
+el('pmRmRiwayat').innerHTML='<p class="pm-sub">Memuat riwayat remake…</p>';
+try{var r=await fetch('/api/web/orders',{cache:'no-store',credentials:'same-origin'});
+if(r.status===401){sudahMasuk=false;el('pmRmRiwayat').innerHTML='<p class="pm-sub">Masuk untuk melihat riwayat remake kamu.</p>';return}
+if(!r.ok)throw new Error('orders');
+var d=await r.json();sudahMasuk=true;ordersCache=d.orders||[];
+var orders=ordersCache.filter(function(o){return o.source==='web-remake'});
 el('pmRmRiwayat').innerHTML=orders.length?orders.slice(0,12).map(rmKartuOrder).join(''):'<p class="pm-sub">Belum ada remake dari halaman ini.</p>';
 rmIkatUlang(el('pmRmRiwayat'));
 var jalan=orders.filter(function(o){return o.status==='dibuat'||o.status==='processing'}).map(function(o){return o.order_id});
@@ -4774,7 +4854,8 @@ finally{rmSedangGenerate=false;rmPerbarui()}};
 function renderReferral(d){d=d||{};var info=d.referral||{};
 var link=d.link_referral_web||info.link_referral_web||info.link_web||'';
 var uid=d.uid||info.uid||uidWeb;
-if(!link&&uid)link=location.origin+location.pathname+'?ref='+uid;
+if(!link&&uid)link=location.origin+location.pathname+'?ref='+(uid<0?'PMW'+Math.abs(uid):'PM'+uid);
+link=String(link||'').replace(/([?&]ref=)-([0-9]+)/,'$1PMW$2').replace(/([?&]ref=)([0-9]+)/,'$1PM$2');
 el('pmRefLink').value=link||'';
 el('pmRefLink').placeholder=link?'':'Link referral belum tersedia, muat ulang halaman ini.';
 var total=[d.total_bawaan,d.referral_total,d.jumlah_bawaan,d.bawaan,info.total_bawaan,info.total,info.jumlah_bawaan].filter(function(x){return x!=null&&x!==''})[0];
@@ -4929,39 +5010,138 @@ el('pmStatus').textContent='Selesai. Hasil juga ada di Riwayat dan Aset Saya.';
 muatDashboard();muatRiwayatRender();}},10000);};
 
 async function apiPost(url,data){if(wajibMasuk('melakukan aksi ini'))return {ok:false,status:401,data:{error:'Masuk dulu untuk melanjutkan.'}};var r=await fetch(url,{method:'POST',headers:H,credentials:'same-origin',body:JSON.stringify(data||{})});var d={};try{d=await r.json()}catch(e){}return {ok:r.ok,status:r.status,data:d}}
-function mediaSosial(x){var j=x.jenis;if(j==='video')return '<video src="'+esc(x.url)+'" controls playsinline preload="metadata"></video>';if(j==='musik')return '<div class="pm-social-audio"><div style="text-align:center"><div style="font-size:2.4rem;color:#e6c887">♪</div><audio src="'+esc(x.url)+'" controls preload="metadata"></audio></div></div>';return '<img src="'+esc(x.url)+'" alt="'+esc(x.judul)+'" loading="lazy">'}
-var galeriCache={};
+function videoLazyHtml(url,controls,rasio){
+var kelas=rasio==='9:16'?' pm-media-potret':rasio==='16:9'?' pm-media-lanskap':rasio==='1:1'?' pm-media-persegi':'';
+if(!controls)return '<video class="pm-video-lazy'+kelas+'" data-src="'+esc(url)+'" muted playsinline preload="none" onloadedmetadata="pmSesuaikanMedia(this)"></video>';
+return '<div class="pm-video-wrap'+kelas+'"><video class="pm-video-lazy" data-src="'+esc(url)+'" controls playsinline preload="none" onloadedmetadata="pmSesuaikanMedia(this)"></video>'
++'<button type="button" class="pm-video-play" data-video-play aria-label="Putar video"><span>▶ Putar video'+(rasio?' · '+esc(rasio):'')+'</span></button></div>'}
+var pmVideoObserver=null;
+function pasangVideoLazy(root){
+var daftar=(root||document).querySelectorAll('.pm-video-lazy:not([data-lazy-ikat])');
+daftar.forEach(function(v){v.dataset.lazyIkat='1';
+v.addEventListener('play',function(){var b=v.parentElement&&v.parentElement.querySelector('[data-video-play]');if(b)b.hidden=true});
+v.addEventListener('loadedmetadata',function(){pmSesuaikanMedia(v);
+if(v.paused&&v.readyState>=1){try{v.currentTime=Math.min(1,Math.max(.1,(v.duration||1)/4))}catch(e){}}});
+if(pmVideoObserver)pmVideoObserver.observe(v);else muatPosterVideo(v)});
+(root||document).querySelectorAll('[data-video-play]:not([data-ikat])').forEach(function(b){b.dataset.ikat='1';
+b.onclick=function(){var v=b.parentElement.querySelector('video');if(!v)return;
+if(!v.src){v.src=v.dataset.src;v.preload='auto';v.load()}
+b.hidden=true;var p=v.play();if(p&&p.catch)p.catch(function(){b.hidden=false})}})}
+function muatPosterVideo(v){if(!v||v.src||!v.dataset.src)return;
+v.preload='metadata';v.src=v.dataset.src+(v.dataset.src.indexOf('#')>=0?'':'#t=1');v.load()}
+if(window.IntersectionObserver){pmVideoObserver=new IntersectionObserver(function(es){
+es.forEach(function(e){if(e.isIntersecting){muatPosterVideo(e.target);pmVideoObserver.unobserve(e.target)}})},{rootMargin:'240px 0px'})}
+if(window.MutationObserver){var pmVideoJadwal=false;
+new MutationObserver(function(){if(pmVideoJadwal)return;pmVideoJadwal=true;
+setTimeout(function(){pmVideoJadwal=false;pasangVideoLazy(document)},0)})
+.observe(document.documentElement,{childList:true,subtree:true})}
+function mediaSosial(x){var j=x.jenis;if(j==='video')return videoLazyHtml(x.url,true,x.rasio||'');if(j==='musik')return '<div class="pm-social-audio"><div style="text-align:center"><div style="font-size:2.4rem;color:#e6c887">♪</div><audio src="'+esc(x.url)+'" controls preload="none"></audio></div></div>';return '<img src="'+esc(x.url)+'" alt="'+esc(x.judul)+'" loading="lazy">'}
+var galeriCache={},galeriUrutan=0,galeriCariTimer=null,kreatorProfilUid=null;
 function badgeVerified(terverifikasi){return terverifikasi?' <span class="pm-verified" title="Kreator terverifikasi PIN MEDIA">✓ Terverifikasi</span>':''}
-function bahanFormulaHtml(x){var daftar=x.formula_media||[];if(!daftar.length)return '';if(x.terkunci)return '<p class="pm-sub">Bahan media asli: '+fmt(x.formula_media_count||daftar.length)+' bahan — terbuka setelah unlock.</p>';return '<div><b>Bahan Media Asli Template</b><div class="pm-bahan-grid">'+daftar.map(function(b){var media=b.jenis==='video'?'<video src="'+esc(b.url||'')+'" controls playsinline preload="metadata"></video>':b.jenis==='musik'||b.jenis==='audio'?'<audio src="'+esc(b.url||'')+'" controls preload="metadata" style="width:100%"></audio>':'<img src="'+esc(b.url||'')+'" alt="'+esc(b.label)+'" loading="lazy">';return '<figure>'+media+'<figcaption>'+esc(b.label)+'</figcaption></figure>'}).join('')+'</div></div>'}
-function kartuSosial(x){galeriCache[x.order_id]=x;var harga=x.formula_harga||0;
+function bahanFormulaHtml(x){var daftar=x.formula_media||[];if(!daftar.length)return '';if(x.terkunci)return '<p class="pm-sub">Bahan media asli: '+fmt(x.formula_media_count||daftar.length)+' bahan — terbuka setelah unlock.</p>';return '<div><b>Bahan Media Asli Template</b><div class="pm-bahan-grid">'+daftar.map(function(b){var media=b.jenis==='video'?videoLazyHtml(b.url||'',true,''):b.jenis==='musik'||b.jenis==='audio'?'<audio src="'+esc(b.url||'')+'" controls preload="none" style="width:100%"></audio>':'<img src="'+esc(b.url||'')+'" alt="'+esc(b.label)+'" loading="lazy">';return '<figure>'+media+'<figcaption>'+esc(b.label)+'</figcaption></figure>'}).join('')+'</div></div>'}
+function metaFormulaHtml(x){var m=modelsWeb.filter(function(v){return v.key===x.model_key})[0];
+var item=['Model: '+(x.model||(m&&m.nama)||x.model_key||'PIN MEDIA'),
+'Rasio: '+(x.rasio||'tidak tercatat'),
+'Durasi: '+(x.durasi?fmt(x.durasi)+' detik':'tidak tercatat')];
+if(x.resolusi)item.push('Resolusi: '+String(x.resolusi).toUpperCase());
+if(x.mode_generate&&x.mode_generate!=='default')item.push('Mode: '+x.mode_generate);
+if(x.harga)item.push('Generate asli: '+fmt(x.harga)+' kredit');
+return '<div class="pm-formula-meta">'+item.map(function(v){return '<span>'+esc(v)+'</span>'}).join('')+'</div>'}
+function kartuSosial(x,opsi){opsi=opsi||{};galeriCache[x.order_id]=x;var harga=x.formula_harga||0;
 var badge=harga?('<span class="pm-status">'+fmt(harga)+' kredit · '+(x.terkunci?'Terkunci':'Terbuka')+'</span>'):'<span class="pm-status">Gratis</span>';
-var formula=x.terkunci?'<div class="pm-card" style="margin:10px 0"><b>Formula terkunci</b><p class="pm-sub">Beli untuk membuka prompt, panduan kreator, salin prompt, dan 1-Click Remix ke Studio. Kreator menerima 80% royalti poin.</p>'+bahanFormulaHtml(x)+'<button class="pm-btn" data-beli-formula="'+esc(x.order_id)+'">Buka Formula &amp; Remix ('+fmt(harga)+' kredit)</button></div>'
-:'<div class="pm-card" style="margin:10px 0"><b>Detail Formula '+(harga?'· Sudah dibuka':'· Gratis')+'</b>'+(x.prompt?'<p style="white-space:pre-wrap">'+esc(x.prompt)+'</p>':'<p class="pm-sub">Prompt tidak tersedia.</p>')+(x.formula_guide?'<p><b>Panduan Kreator</b><br><span style="white-space:pre-wrap">'+esc(x.formula_guide)+'</span></p>':'')+bahanFormulaHtml(x)+'<div class="pm-row"><button class="pm-btn" data-remix-formula="'+esc(x.order_id)+'">1-Click Remix ke Studio</button><button class="pm-btn2" data-salin-formula="'+esc(x.order_id)+'">Salin Prompt</button></div></div>';
-return '<article class="pm-social-card">'+mediaSosial(x)+'<div class="pm-social-body"><b>'+esc(x.judul)+'</b> '+badge+' <span class="pm-status">'+esc(x.formula_kategori||'reguler')+'</span><p class="pm-sub" style="margin:6px 0">'+esc(x.caption||'')+'</p><button class="pm-link" data-kreator="'+x.uid+'" style="background:none;border:0;cursor:pointer;font:inherit;padding:0">'+esc(x.kreator)+'</button>'+badgeVerified(x.kreator_verified)+' <small style="color:#a89e8a">· '+esc(x.jenis)+' · '+fmt(x.likes)+' suka · '+fmt(x.komentar)+' komentar · '+fmt(x.penjualan||0)+' terjual</small>'+formula+'<div class="pm-social-actions"><button class="pm-btn2" data-like="'+esc(x.order_id)+'">'+(x.disukai?'Disukai':'Suka')+'</button><button class="pm-btn2" data-simpan-galeri="'+esc(x.order_id)+'" data-disimpan="'+(x.disimpan?'1':'0')+'">'+(x.disimpan?'Tersimpan':'Simpan')+'</button><button class="pm-btn2" data-komentar="'+esc(x.order_id)+'">Komentar</button>'+(x.milik_sendiri?'':'<button class="pm-btn2" data-follow="'+x.uid+'">'+(x.mengikuti_kreator?'Diikuti':'Ikuti')+'</button><button class="pm-btn2" data-lapor="'+esc(x.order_id)+'">Lapor</button>')+'<a class="pm-btn2" href="'+esc(x.url)+'" target="_blank" rel="noopener" style="text-decoration:none">Buka</a></div><div id="komentar-'+esc(x.order_id)+'"></div></div></article>'}
-function ikatGaleri(box){box.querySelectorAll('[data-beli-formula]').forEach(function(b){b.onclick=async function(){var x=galeriCache[b.dataset.beliFormula];if(!confirm('Beli formula ini '+fmt(x.formula_harga)+' kredit? Kreator menerima 80% royalti poin, PIN MEDIA 20%.'))return;b.disabled=true;var r=await apiPost('/api/web/formula/buy',{order_id:b.dataset.beliFormula,idem:'web-'+b.dataset.beliFormula+'-'+Date.now()});if(!r.ok){alert(r.data.error||'Pembelian gagal.');b.disabled=false;return}alert('Formula terbuka. Saldo '+fmt(r.data.saldo)+' kredit.');muat();muatGaleri()}});
-box.querySelectorAll('[data-salin-formula]').forEach(function(b){b.onclick=function(){var x=galeriCache[b.dataset.salinFormula];salinTeks(x.prompt||'',null,'Prompt tersalin.');alert('Prompt tersalin.')}});
-box.querySelectorAll('[data-remix-formula]').forEach(function(b){b.onclick=function(){var x=galeriCache[b.dataset.remixFormula];el('pmPrompt').value=x.prompt||'';el('pmPrompt').oninput();if(x.model_key&&modelsWeb.some(function(m){return m.key===x.model_key}))pilihModel(x.model_key,true);else bukaStudioJenis(x.jenis||'video')}});
-box.querySelectorAll('[data-like]').forEach(function(b){b.onclick=async function(){await apiPost('/api/web/like',{order_id:b.dataset.like});muatGaleri()}});
-box.querySelectorAll('[data-simpan-galeri]').forEach(function(b){b.onclick=async function(){await apiPost('/api/web/assets/save',{order_id:b.dataset.simpanGaleri,simpan:b.dataset.disimpan!=='1'});muatGaleri()}});
-box.querySelectorAll('[data-follow]').forEach(function(b){b.onclick=async function(){await apiPost('/api/web/follow',{uid:+b.dataset.follow});muatGaleri()}});
-box.querySelectorAll('[data-lapor]').forEach(function(b){b.onclick=async function(){var alasan=prompt('Alasan laporan:');if(!alasan)return;var r=await apiPost('/api/web/report',{order_id:b.dataset.lapor,alasan:alasan});alert(r.data.pesan||r.data.error||'Laporan terkirim.')}});
+var formula=x.terkunci?'<details class="pm-formula-detail"><summary>Detail Formula · Terkunci</summary><div class="pm-formula-isi">'+metaFormulaHtml(x)+'<p class="pm-sub">Beli untuk membuka prompt, panduan kreator, bahan referensi, salin prompt, dan 1-Click Remix ke Studio. Kreator menerima 80% royalti poin.</p>'+bahanFormulaHtml(x)+'<button class="pm-btn" data-beli-formula="'+esc(x.order_id)+'">Buka Formula &amp; Remix ('+fmt(harga)+' kredit)</button></div></details>'
+:'<details class="pm-formula-detail"><summary>Detail Formula · '+(harga?'Sudah dibuka':'Gratis')+'</summary><div class="pm-formula-isi">'+metaFormulaHtml(x)+(x.prompt?'<p style="white-space:pre-wrap">'+esc(x.prompt)+'</p>':'<p class="pm-sub">Prompt tidak tersedia.</p>')+(x.formula_guide?'<p><b>Panduan Kreator</b><br><span style="white-space:pre-wrap">'+esc(x.formula_guide)+'</span></p>':'')+bahanFormulaHtml(x)+'<div class="pm-row"><button class="pm-btn" data-remix-formula="'+esc(x.order_id)+'">1-Click Remix ke Studio</button><button class="pm-btn2" data-salin-formula="'+esc(x.order_id)+'">Salin Prompt</button></div></div></details>';
+var kreator=opsi.profil?'<b>'+esc(x.kreator)+'</b>':'<button class="pm-link" data-kreator="'+x.uid+'" style="background:none;border:0;cursor:pointer;font:inherit;padding:0">'+esc(x.kreator)+'</button>';
+var follow=(!x.milik_sendiri&&!opsi.profil)?'<button class="pm-btn2" data-follow="'+x.uid+'">'+(x.mengikuti_kreator?'Diikuti':'Ikuti')+'</button>':'';
+return '<article class="pm-social-card">'+mediaSosial(x)+'<div class="pm-social-body"><b>'+esc(x.judul)+'</b> '+badge+' <span class="pm-status">'+esc(labelKategoriFormula(x.formula_kategori||'reguler'))+'</span><p class="pm-sub" style="margin:6px 0">'+esc(x.caption||'')+'</p>'+kreator+badgeVerified(x.kreator_verified)+' <small style="color:#a89e8a">· '+esc(labelJenisKarya(x.jenis))+' · '+fmt(x.likes)+' suka · '+fmt(x.komentar)+' komentar · '+fmt(x.penjualan||0)+' terjual</small>'+formula+'<div class="pm-social-actions"><button class="pm-btn2" data-like="'+esc(x.order_id)+'">'+(x.disukai?'Disukai':'Suka')+'</button><button class="pm-btn2" data-simpan-galeri="'+esc(x.order_id)+'" data-disimpan="'+(x.disimpan?'1':'0')+'">'+(x.disimpan?'Tersimpan':'Simpan')+'</button><button class="pm-btn2" data-komentar="'+esc(x.order_id)+'" data-komentar-target="komentar-'+esc(x.order_id)+(opsi.profil?'-profil':'')+'">Komentar</button>'+follow+(x.milik_sendiri?'':'<button class="pm-btn2" data-lapor="'+esc(x.order_id)+'">Lapor</button>')+'<a class="pm-btn2" href="'+esc(x.url)+'" target="_blank" rel="noopener" style="text-decoration:none">Buka</a></div><div id="komentar-'+esc(x.order_id)+(opsi.profil?'-profil':'')+'"></div></div></article>'}
+async function remixFormula(x){if(wajibMasuk('remix formula'))return;
+el('pmPrompt').value=x.prompt||'';el('pmPrompt').oninput();
+var m=modelsWeb.filter(function(v){return v.key===x.model_key})[0];
+if(m)pilihModel(x.model_key,true);else bukaStudioJenis(x.jenis||'video');
+if(m&&x.mode_generate&&(m.modes||[]).some(function(v){return v.mode===x.mode_generate})){modePilih=x.mode_generate;renderMode();perbaruiOpsi()}
+if(x.rasio&&[].some.call(el('pmRasio').options,function(o){return o.value===x.rasio})){el('pmRasio').value=x.rasio;el('pmRasio').onchange()}
+if(x.durasi&&[].some.call(el('pmDurasi').options,function(o){return +o.value===+x.durasi})){el('pmDurasi').value=String(x.durasi);el('pmDurasi').onchange()}
+if(x.resolusi&&[].some.call(el('pmResolusi').options,function(o){return o.value===x.resolusi})){el('pmResolusi').value=x.resolusi;el('pmResolusi').onchange()}
+mediaFoto=[];mediaVideo=null;mediaAudio=null;renderMedia();
+var bahan=(x.formula_media||[]).filter(function(b){return b.order_id&&b.url});
+if(!bahan.length&&x.url)bahan=[{order_id:x.order_id,url:x.url,jenis:x.jenis,label:'Karya utama'}];
+var a=aturanAktif(),maksFoto=Math.min(3,((a&&a.images&&a.images.max)||0)),foto=0,gagal=0;
+el('pmStatus').textContent=bahan.length?'Remix dimuat. Mengimpor foto/bahan referensi formula…':'Remix dimuat. Formula ini tidak punya bahan referensi.';
+for(var i=0;i<bahan.length;i++){var b=bahan[i];
+var kind=b.jenis==='gambar'?'image':b.jenis==='musik'?'audio':b.jenis;
+if(kind==='image'&&foto>=maksFoto)continue;
+if(kind==='video'&&!(a&&a.video))continue;
+if(kind==='audio'&&!(a&&a.audio))continue;
+var r=await apiPost('/api/web/reference/import',{kind:kind,order_id:b.order_id,formula_order_id:x.order_id});
+if(!r.ok){gagal++;continue}
+var item={id:r.data.id,kind:r.data.kind||kind,nama:b.label||r.data.nama||'Referensi formula',preview:b.url||r.data.preview||''};
+if(kind==='image')mediaFoto[foto++]=item;else if(kind==='video')mediaVideo=item;else mediaAudio=item}
+renderMedia();perbaruiEstimasi();
+var siap=foto+(mediaVideo?1:0)+(mediaAudio?1:0);
+var teks=siap?('Remix siap: prompt, model, pengaturan, dan '+siap+' referensi formula sudah dimuat. Ganti referensi bila mau, lalu Generate Sekarang.'):'Remix siap: prompt dan model dimuat, tetapi tidak ada referensi yang cocok untuk mode ini.';
+if(gagal)teks+=' '+gagal+' bahan gagal diimpor.';
+el('pmStatus').textContent=teks;pesan(teks,5)}
+function ikatGaleri(box){pasangVideoLazy(box);
+box.querySelectorAll('[data-beli-formula]').forEach(function(b){b.onclick=async function(){var x=galeriCache[b.dataset.beliFormula];if(!confirm('Beli formula ini '+fmt(x.formula_harga)+' kredit? Kreator menerima 80% royalti poin, PIN MEDIA 20%.'))return;b.disabled=true;var r=await apiPost('/api/web/formula/buy',{order_id:b.dataset.beliFormula,idem:'web-'+b.dataset.beliFormula+'-'+Date.now()});if(!r.ok){pesan(r.data.error||'Pembelian gagal.',6);b.disabled=false;return}pesan('Formula terbuka. Saldo '+fmt(r.data.saldo)+' kredit.',5);muat();if(kreatorProfilUid)lihatKreator(kreatorProfilUid);else muatGaleri()}});
+box.querySelectorAll('[data-salin-formula]').forEach(function(b){b.onclick=function(){var x=galeriCache[b.dataset.salinFormula];salinTeks((x&&x.prompt)||'',null,'Prompt tersalin.')}});
+box.querySelectorAll('[data-remix-formula]').forEach(function(b){b.onclick=async function(){b.disabled=true;try{await remixFormula(galeriCache[b.dataset.remixFormula])}finally{b.disabled=false}}});
+box.querySelectorAll('[data-like]').forEach(function(b){b.onclick=async function(){var r=await apiPost('/api/web/like',{order_id:b.dataset.like});if(r.ok){b.textContent=r.data.disukai?'Disukai':'Suka';var x=galeriCache[b.dataset.like];if(x)x.disukai=r.data.disukai}}});
+box.querySelectorAll('[data-simpan-galeri]').forEach(function(b){b.onclick=async function(){var simpan=b.dataset.disimpan!=='1';var r=await apiPost('/api/web/assets/save',{order_id:b.dataset.simpanGaleri,simpan:simpan});if(r.ok){b.dataset.disimpan=simpan?'1':'0';b.textContent=simpan?'Tersimpan':'Simpan';pesan(simpan?'Karya disimpan ke Aset Saya.':'Simpanan dilepas.',3)}}});
+box.querySelectorAll('[data-follow]').forEach(function(b){b.onclick=async function(){var r=await apiPost('/api/web/follow',{uid:+b.dataset.follow});if(!r.ok)return;
+document.querySelectorAll('[data-follow="'+b.dataset.follow+'"]').forEach(function(x){x.textContent=r.data.mengikuti?'Diikuti':'Ikuti'});
+Object.values(galeriCache).forEach(function(x){if(String(x.uid)===b.dataset.follow)x.mengikuti_kreator=r.data.mengikuti});
+pesan(r.data.mengikuti?'Kreator diikuti. Filter Diikuti sekarang menampilkan karyanya.':'Kreator tidak lagi diikuti.',4);
+if(el('pmGaleriMengikuti').checked&&!kreatorProfilUid)muatGaleri()}});
+box.querySelectorAll('[data-lapor]').forEach(function(b){b.onclick=async function(){var alasan=prompt('Alasan laporan:');if(!alasan)return;var r=await apiPost('/api/web/report',{order_id:b.dataset.lapor,alasan:alasan});pesan(r.data.pesan||r.data.error||'Laporan terkirim.',5)}});
 box.querySelectorAll('[data-kreator]').forEach(function(b){b.onclick=function(){lihatKreator(+b.dataset.kreator)}});
-box.querySelectorAll('[data-komentar]').forEach(function(b){b.onclick=async function(){var oid=b.dataset.komentar,box2=el('komentar-'+oid);var d=await (await fetch('/api/web/comments?oid='+encodeURIComponent(oid))).json();
+box.querySelectorAll('[data-komentar]').forEach(function(b){b.onclick=async function(){var oid=b.dataset.komentar,box2=el(b.dataset.komentarTarget);var d=await (await fetch('/api/web/comments?oid='+encodeURIComponent(oid),{credentials:'same-origin'})).json();
 box2.innerHTML='<div style="margin-top:12px">'+((d.komentar||[]).length?d.komentar.map(function(k){return '<p class="pm-baris"><b>'+esc(k.kreator)+'</b>'+badgeVerified(k.kreator_verified)+' '+esc(k.body)+'</p>'}).join(''):'<p class="pm-sub">Belum ada komentar.</p>')+'<div class="pm-row"><input class="pm-input" maxlength="500" placeholder="Tulis komentar…" style="flex:1"><button class="pm-btn">Kirim</button></div></div>';
-var input=box2.querySelector('input'),btn=box2.querySelector('button');btn.onclick=async function(){var r=await apiPost('/api/web/comments',{order_id:oid,body:input.value});if(!r.ok){alert(r.data.error||'Komentar gagal.');return}b.onclick()};input.focus()}})}
-async function muatGaleri(){if(!sudahMasuk&&el('pmGaleriMengikuti').checked){el('pmGaleriMengikuti').checked=false;wajibMasuk('melihat kreator yang diikuti');return}var q=encodeURIComponent(el('pmGaleriCari').value||''),jenis=el('pmGaleriJenis').value,urut=el('pmGaleriUrut').value,ikut=el('pmGaleriMengikuti').checked?'1':'0',akses=el('pmGaleriAkses').value,kategori=el('pmGaleriKategori').value;
-var d=await (await fetch('/api/web/gallery?q='+q+'&jenis='+jenis+'&urut='+urut+'&mengikuti='+ikut+'&akses='+akses+'&kategori='+kategori)).json();
-el('pmGaleri').innerHTML=(d.karya||[]).length?'<div class="pm-social-grid">'+d.karya.map(kartuSosial).join('')+'</div>':'<div class="pm-dash-empty">Belum ada karya publik yang cocok. Posting karyamu dari menu Posting Karya.</div>';
-ikatGaleri(el('pmGaleri'))}
-['pmGaleriCari','pmGaleriJenis','pmGaleriUrut','pmGaleriMengikuti','pmGaleriAkses','pmGaleriKategori'].forEach(function(id){el(id).oninput=muatGaleri;el(id).onchange=muatGaleri});
-async function lihatKreator(uid){var d=await (await fetch('/api/web/creator?uid='+uid)).json();
-el('pmGaleriKreator').innerHTML='<div class="pm-card"><h3 style="margin:0">'+esc(d.nama)+badgeVerified(d.verified)+'</h3><p class="pm-sub">'+esc(d.bio||'')+' · Paket '+esc(d.paket)+' · '+fmt(d.pengikut)+' pengikut · '+fmt(d.mengikuti)+' mengikuti · '+fmt(d.likes)+' likes · '+fmt(d.diposting)+' posting · '+fmt(d.penjualan||0)+' formula terjual · '+fmt(d.royalti_poin||0)+' poin royalti</p><div class="pm-row"><button class="pm-btn2" id="pmKreatorFollow">'+(d.mengikuti?'Diikuti':'Ikuti kreator')+'</button><button class="pm-btn2" id="pmKreatorTutup">Tutup profil kreator</button></div><div class="pm-social-grid">'+(d.karya||[]).map(kartuSosial).join('')+'</div></div>';
-ikatGaleri(el('pmGaleriKreator'));el('pmKreatorTutup').onclick=function(){el('pmGaleriKreator').innerHTML=''};
-el('pmKreatorFollow').onclick=async function(){await apiPost('/api/web/follow',{uid:uid});lihatKreator(uid);muatGaleri()}}
+var input=box2.querySelector('input'),btn=box2.querySelector('button');btn.onclick=async function(){var r=await apiPost('/api/web/comments',{order_id:oid,body:input.value});if(!r.ok){pesan(r.data.error||'Komentar gagal.',5);return}b.onclick()};input.focus()}})}
+function filterGaleriAktif(){return !!(el('pmGaleriCari').value.trim()||el('pmGaleriJenis').value!=='semua'||el('pmGaleriAkses').value!=='semua'||el('pmGaleriKategori').value!=='semua'||el('pmGaleriMengikuti').checked)}
+function resetGaleri(){el('pmGaleriCari').value='';el('pmGaleriJenis').value='semua';el('pmGaleriUrut').value='baru';el('pmGaleriAkses').value='semua';el('pmGaleriKategori').value='semua';el('pmGaleriMengikuti').checked=false;muatGaleri()}
+async function muatGaleri(){var urutan=++galeriUrutan;
+var q=encodeURIComponent(el('pmGaleriCari').value||''),jenis=el('pmGaleriJenis').value,urut=el('pmGaleriUrut').value,ikut=el('pmGaleriMengikuti').checked,akses=el('pmGaleriAkses').value,kategori=el('pmGaleriKategori').value;
+try{var d=await (await fetch('/api/web/gallery?q='+q+'&jenis='+jenis+'&urut='+urut+'&mengikuti='+(ikut?'1':'0')+'&akses='+akses+'&kategori='+kategori,{credentials:'same-origin',cache:'no-store'})).json();
+if(urutan!==galeriUrutan)return;
+if(d.perlu_login){el('pmGaleriMengikuti').checked=false;wajibMasuk('melihat kreator yang diikuti');
+el('pmGaleri').innerHTML='<div class="pm-dash-empty"><b>Masuk dulu untuk filter Diikuti.</b><p class="pm-sub">Setelah masuk, hanya karya kreator yang kamu ikuti yang tampil.</p></div>';return}
+sudahMasuk=sudahMasuk||ikut;
+if((d.karya||[]).length){el('pmGaleri').innerHTML='<div class="pm-social-grid">'+d.karya.map(function(x){return kartuSosial(x)}).join('')+'</div>'}
+else if(ikut){el('pmGaleri').innerHTML='<div class="pm-dash-empty"><b>Belum ada karya dari kreator yang kamu ikuti.</b><p class="pm-sub">Ikuti kreator dari kartu karya, atau reset filter untuk melihat semua galeri.</p><button type="button" class="pm-btn" data-reset-galeri>Reset filter</button></div>'}
+else if(filterGaleriAktif()){el('pmGaleri').innerHTML='<div class="pm-dash-empty"><b>Tidak ada karya yang cocok dengan pencarian/filter ini.</b><p class="pm-sub">Coba kata lain, atau reset semua filter.</p><button type="button" class="pm-btn" data-reset-galeri>Reset filter</button></div>'}
+else{el('pmGaleri').innerHTML='<div class="pm-dash-empty"><b>Belum ada karya publik.</b><p class="pm-sub">Posting karyamu dari menu Posting Karya.</p></div>'}
+ikatGaleri(el('pmGaleri'));
+el('pmGaleri').querySelectorAll('[data-reset-galeri]').forEach(function(b){b.onclick=resetGaleri});
+}catch(e){if(urutan===galeriUrutan)el('pmGaleri').innerHTML='<div class="pm-dash-empty"><b>Galeri gagal dimuat.</b><p class="pm-sub">Periksa koneksi lalu coba lagi.</p><button type="button" class="pm-btn" data-coba-galeri>Coba lagi</button></div>';
+var c=el('pmGaleri').querySelector('[data-coba-galeri]');if(c)c.onclick=muatGaleri}}
+el('pmGaleriCari').oninput=function(){clearTimeout(galeriCariTimer);galeriCariTimer=setTimeout(muatGaleri,250)};
+['pmGaleriJenis','pmGaleriUrut','pmGaleriMengikuti','pmGaleriAkses','pmGaleriKategori'].forEach(function(id){el(id).onchange=muatGaleri});
+el('pmGaleriReset').onclick=resetGaleri;
+async function lihatKreator(uid){kreatorProfilUid=uid;
+el('pmGaleriToolbar').style.display='none';el('pmGaleri').style.display='none';
+el('pmGaleriKreator').innerHTML='<div class="pm-dash-empty">Memuat profil kreator…</div>';
+try{var d=await (await fetch('/api/web/creator?uid='+uid,{credentials:'same-origin',cache:'no-store'})).json();
+var awal=String(d.nama||'P').trim().charAt(0).toUpperCase()||'P';
+var avatar=d.avatar_url?'<img src="'+esc(d.avatar_url)+'" alt="">':esc(awal);
+var cover=d.cover_url?'<img src="'+esc(d.cover_url)+'" alt="">':'';
+var milikSendiri=!!(d.karya||[]).length&&(d.karya||[]).every(function(x){return x.milik_sendiri});
+el('pmGaleriKreator').innerHTML='<section class="pm-kreator-profil"><div class="pm-kreator-cover">'+cover+'</div><div class="pm-kreator-head">'
++'<div class="pm-kreator-avatar">'+avatar+'</div><h3 style="margin:10px 0 4px">'+esc(d.nama)+badgeVerified(d.verified)+'</h3>'
++'<p class="pm-sub" style="margin:0">'+esc(d.bio||'Kreator PIN MEDIA AI.')+' · Paket '+esc(d.paket)+'</p>'
++'<div class="pm-kreator-stats"><div><b>'+fmt(d.pengikut)+'</b><small>Pengikut</small></div><div><b>'+fmt(d.mengikuti_count!=null?d.mengikuti_count:d.mengikuti)+'</b><small>Mengikuti</small></div><div><b>'+fmt(d.diposting)+'</b><small>Karya</small></div><div><b>'+fmt(d.likes)+'</b><small>Suka</small></div></div>'
++'<p class="pm-sub">'+fmt(d.penjualan||0)+' formula terjual · '+fmt(d.royalti_poin||0)+' poin royalti kreator</p>'
++'<div class="pm-row">'+(milikSendiri?'<span class="pm-status">Profil kamu</span>':'<button class="pm-btn" id="pmKreatorFollow">'+(d.mengikuti?'Diikuti ✓':'Ikuti kreator')+'</button>')
++'<button class="pm-btn2" id="pmKreatorTutup">← Kembali ke Galeri</button></div></div></section>'
++((d.karya||[]).length?'<div class="pm-social-grid">'+d.karya.map(function(x){return kartuSosial(x,{profil:true})}).join('')+'</div>':'<div class="pm-dash-empty">Kreator ini belum memposting karya publik.</div>');
+ikatGaleri(el('pmGaleriKreator'));
+el('pmKreatorTutup').onclick=function(){kreatorProfilUid=null;el('pmGaleriKreator').innerHTML='';el('pmGaleriToolbar').style.display='';el('pmGaleri').style.display='';muatGaleri()};
+var fb=el('pmKreatorFollow');if(fb)fb.onclick=async function(){var r=await apiPost('/api/web/follow',{uid:uid});if(r.ok){pesan(r.data.mengikuti?'Kreator diikuti.':'Kreator tidak lagi diikuti.',4);lihatKreator(uid)}};
+}catch(e){el('pmGaleriKreator').innerHTML='<div class="pm-dash-empty"><b>Profil kreator gagal dimuat.</b><br><button type="button" class="pm-btn" id="pmKreatorTutup">← Kembali ke Galeri</button></div>';
+el('pmKreatorTutup').onclick=function(){kreatorProfilUid=null;el('pmGaleriKreator').innerHTML='';el('pmGaleriToolbar').style.display='';el('pmGaleri').style.display='';muatGaleri()}}}
 async function isiPilihanKarya(id){var orders=(await ambilOrders()).filter(function(o){return o.status==='succeeded'&&o.url});
-el(id).innerHTML=orders.length?orders.map(function(o){return '<option value="'+esc(o.order_id)+'">'+esc(o.model)+' · '+esc(jenisKarya(o))+' · '+esc(o.status_posting||'belum diposting')+' · '+esc((o.prompt||'').slice(0,60))+'</option>'}).join(''):'<option value="">Belum ada karya berhasil</option>';return orders}
+el(id).innerHTML=orders.length?orders.map(function(o){return '<option value="'+esc(o.order_id)+'">'+esc(o.model)+' · '+esc(labelJenisKarya(jenisKarya(o)))+' · '+esc(o.status_posting?labelStatusOrder(o.status_posting):'belum diposting')+' · '+esc((o.prompt||'').slice(0,60))+'</option>'}).join(''):'<option value="">Belum ada karya berhasil</option>';return orders}
 function renderPostingSaya(box,daftar,terjadwalSaja){var list=terjadwalSaja?daftar.filter(function(x){return x.status==='scheduled'}):daftar;
-box.innerHTML=list.length?'<div class="pm-social-grid">'+list.map(function(x){return '<article class="pm-social-card">'+mediaSosial(x)+'<div class="pm-social-body"><b>'+esc(x.judul)+'</b><p class="pm-sub">'+esc(x.status)+(x.publish_at?' · '+new Date(x.publish_at*1000).toLocaleString('id-ID'):'')+' · '+fmt(x.likes)+' suka</p><button class="pm-btn2" data-batal-posting="'+esc(x.order_id)+'">Batalkan posting</button></div></article>'}).join('')+'</div>':'<div class="pm-dash-empty">Belum ada '+(terjadwalSaja?'jadwal auto post':'posting')+'.</div>';
+box.innerHTML=list.length?'<div class="pm-social-grid">'+list.map(function(x){return '<article class="pm-social-card">'+mediaSosial(x)+'<div class="pm-social-body"><b>'+esc(x.judul)+'</b><p class="pm-sub">'+esc(labelStatusOrder(x.status))+(x.publish_at?' · '+new Date(x.publish_at*1000).toLocaleString('id-ID'):'')+' · '+fmt(x.likes)+' suka</p><button class="pm-btn2" data-batal-posting="'+esc(x.order_id)+'">Batalkan posting</button></div></article>'}).join('')+'</div>':'<div class="pm-dash-empty">Belum ada '+(terjadwalSaja?'jadwal auto post':'posting')+'.</div>';
 box.querySelectorAll('[data-batal-posting]').forEach(function(b){b.onclick=async function(){if(!confirm('Batalkan posting karya ini dari galeri?'))return;await apiPost('/api/web/posts/delete',{order_id:b.dataset.batalPosting});muatPosting();muatAuto()}})}
 async function muatPosting(){await isiPilihanKarya('pmPostingPilih');await isiPilihanKarya('pmPostingBahan');var d=await (await fetch('/api/web/my-posts')).json();renderPostingSaya(el('pmPostingSaya'),d.posting||[],false)}
 async function muatAuto(){await isiPilihanKarya('pmAutoPilih');var d=await (await fetch('/api/web/my-posts')).json();renderPostingSaya(el('pmAutoSaya'),d.posting||[],true)}
@@ -5121,16 +5301,19 @@ function ddBuka(sel){var w=sel._pmDd;if(!w)return;ddSinkron(sel);
 var btn=w.querySelector('.pm-dd-btn');if(btn.disabled)return;
 if(ddTerbuka&&ddTerbuka!==w)ddTutup();
 ddTerbuka=w;ddBukaPada=Date.now();w.classList.add('buka');btn.setAttribute('aria-expanded','true');
-var rect=btn.getBoundingClientRect();
-var ruangBawah=window.innerHeight-rect.bottom,ruangAtas=rect.top;
-w.classList.toggle('ke-atas',ruangBawah<250&&ruangAtas>ruangBawah);
+var rect=btn.getBoundingClientRect(),list=w.querySelector('.pm-dd-list');
+var ruangBawah=Math.max(0,window.innerHeight-rect.bottom-12),ruangAtas=Math.max(0,rect.top-12);
+var tinggiIdeal=Math.min(288,Math.max(120,list.scrollHeight||288));
+var keAtas=ruangBawah<tinggiIdeal&&ruangAtas>ruangBawah;
+w.classList.toggle('ke-atas',keAtas);
+list.style.maxHeight=Math.max(120,Math.min(tinggiIdeal,keAtas?ruangAtas:ruangBawah))+'px';
 var i=sel.selectedIndex;
 if(i<0||!sel.options[i]||sel.options[i].disabled){i=-1;
 for(var j=0;j<sel.options.length;j++){if(!sel.options[j].disabled){i=j;break}}}
 if(i>=0)ddFokusOpsi(sel,i)}
 function ddGeser(sel,dari,arah){var n=sel.options.length;if(!n)return;
 var i=dari;for(var k=0;k<n;k++){i=(i+arah+n)%n;if(!sel.options[i].disabled){ddFokusOpsi(sel,i);return}}}
-function ddPasang(sel){if(!sel||sel._pmDd||sel.dataset.pmDd)return;sel.dataset.pmDd='1';
+function ddPasang(sel){if(!sel||sel.multiple||sel._pmDd||sel.dataset.pmDd)return;sel.dataset.pmDd='1';
 var w=document.createElement('span');w.className='pm-dd';
 if(sel.style.width)w.style.width=sel.style.width;
 if(sel.style.minWidth)w.style.minWidth=sel.style.minWidth;
@@ -5202,9 +5385,18 @@ if(ddTerbuka&&!ddTerbuka.contains(ev.target))ddTutup()},true);
 document.addEventListener('touchstart',function(ev){
 if(ddTerbuka&&!ddTerbuka.contains(ev.target))ddTutup()},{capture:true,passive:true});
 document.addEventListener('scroll',function(ev){
-/* Abaikan scroll sesaat setelah membuka (fokus/animasi), tutup
-   hanya bila halaman benar-benar digeser pengguna. */
-if(ddTerbuka&&Date.now()-ddBukaPada>400&&!(ev.target&&ddTerbuka.contains(ev.target)))ddTutup()},true);
+/* Scroll halaman (termasuk auto-scroll fokus/browser) tidak menutup
+   dropdown selama tombolnya masih terlihat; panel mengikuti tombol
+   dan arah buka dihitung ulang. Tutup hanya bila tombol keluar layar. */
+if(!ddTerbuka||(ev.target&&ddTerbuka.contains(ev.target)))return;
+var btn=ddTerbuka.querySelector('.pm-dd-btn'),rect=btn.getBoundingClientRect();
+if(rect.bottom<0||rect.top>window.innerHeight){ddTutup();return}
+var list=ddTerbuka.querySelector('.pm-dd-list');
+var ruangBawah=Math.max(0,window.innerHeight-rect.bottom-12),ruangAtas=Math.max(0,rect.top-12);
+var tinggiIdeal=Math.min(288,Math.max(120,list.scrollHeight||288));
+var keAtas=ruangBawah<tinggiIdeal&&ruangAtas>ruangBawah;
+ddTerbuka.classList.toggle('ke-atas',keAtas);
+list.style.maxHeight=Math.max(120,Math.min(tinggiIdeal,keAtas?ruangAtas:ruangBawah))+'px'},true);
 window.addEventListener('resize',function(){
 /* URL bar HP yang muncul/hilang hanya mengubah tinggi: jangan tutup. */
 if(window.innerWidth!==ddLebarJendela){ddLebarJendela=window.innerWidth;ddTutup()}});

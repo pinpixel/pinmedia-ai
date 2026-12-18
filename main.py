@@ -592,7 +592,8 @@ def generate(chat, uid, cbkey, prompt):
         return
     # Order dibuat + kredit dipotong atomik SEBELUM Muller dimulai.
     oid, status = dompet.buat_order(db(), uid, chat, cbkey, jenis, harga,
-                                    prompt, "bot", _idem_bot(uid, cbkey, prompt))
+                                    prompt, "bot", _idem_bot(uid, cbkey, prompt),
+                                    rasio="9:16", durasi=durasi)
     if status == "sudah_ada":
         kirim(chat, "⏳ Generate yang sama sedang berjalan, hasil kukirim ke sini. Kredit tidak dipotong dua kali."); return
     if status != "baru":
@@ -863,7 +864,8 @@ def unggah_muller(data, nama):
 def generate_mc(chat, uid, cbkey, foto_id, video_id):
     model, jenis, harga, durasi = MODELS[cbkey]
     oid, status = dompet.buat_order(db(), uid, chat, cbkey, "video", harga,
-                                    "", "bot-rest", _idem_bot(uid, cbkey, f"{foto_id}|{video_id}"))
+                                    "", "bot-rest", _idem_bot(uid, cbkey, f"{foto_id}|{video_id}"),
+                                    rasio="9:16", durasi=durasi)
     if status == "sudah_ada":
         kirim(chat, "⏳ Motion Control yang sama sedang berjalan. Kredit tidak dipotong dua kali."); return
     if status != "baru":
@@ -899,7 +901,8 @@ def generate_ref(chat, uid, cbkey, prompt, file_ids):
     model, jenis, harga, durasi = MODELS[cbkey]
     bahan = prompt + "|" + "|".join(f for f, _ in file_ids)
     oid, status = dompet.buat_order(db(), uid, chat, cbkey, jenis, harga,
-                                    prompt, "bot-rest", _idem_bot(uid, cbkey, bahan))
+                                    prompt, "bot-rest", _idem_bot(uid, cbkey, bahan),
+                                    rasio="9:16", durasi=durasi)
     if status == "sudah_ada":
         kirim(chat, "⏳ Proses yang sama sedang berjalan. Kredit tidak dipotong dua kali."); return
     if status != "baru":
@@ -1797,12 +1800,23 @@ def _impor_referensi(uid, data):
         oid = str((data or {}).get("order_id") or "").strip()
         url = str((data or {}).get("url") or "").strip()
         if oid:
-            row = c.execute(
-                "SELECT url,status,prompt FROM orders WHERE oid=? AND uid=?",
-                (oid, uid)).fetchone()
+            formula_oid = str((data or {}).get("formula_order_id") or "").strip()
+            if formula_oid:
+                if not fitur.formula_media_boleh_remix(
+                        c, uid, formula_oid, oid):
+                    return 403, {"error": "Bahan formula ini belum terbuka "
+                                          "untuk akunmu."}
+                row = c.execute(
+                    "SELECT url,status,prompt FROM orders WHERE oid=?",
+                    (oid,)).fetchone()
+            else:
+                row = c.execute(
+                    "SELECT url,status,prompt FROM orders WHERE oid=? AND uid=?",
+                    (oid, uid)).fetchone()
             if not row or row[1] != "succeeded":
                 return 404, {"error": "Aset tidak ditemukan."}
-            info = fitur.info_media(c, oid, viewer_uid=uid)
+            info = fitur.info_media(c, oid, viewer_uid=uid,
+                                    admin=bool(formula_oid))
             if info and os.path.isfile(info["path"]):
                 if info["size_bytes"] > _BATAS_REF[kind]:
                     return 413, {"error": "Aset melewati batas ukuran referensi."}
@@ -2737,6 +2751,9 @@ def _cek_order_web(uid, oid):
             "progress": (100 if status == "succeeded" else
                          o.get("progress")),
             "supplier_status": o.get("supplier_status"),
+            "rasio": o.get("rasio") or "", "durasi": o.get("durasi"),
+            "resolusi": o.get("resolusi") or "",
+            "mode_generate": o.get("mode_generate") or "",
             "saldo": saldo(uid), "poin": saldo_poin(uid)}
     if o.get("cbkey") in ("motion_grafis", "faceless_video"):
         try:
@@ -2900,7 +2917,10 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
     for i in range(jumlah):
         oid, status = dompet.buat_order(
             db(), uid, uid, cbkey, jenis, harga, prompt, source,
-            f"{idem}:{i}", kirim_telegram=kirim_telegram)
+            f"{idem}:{i}", kirim_telegram=kirim_telegram,
+            rasio=aspect if aspek_boleh else None,
+            durasi=varian.get("durasi"), resolusi=varian.get("resolusi"),
+            mode_generate=mode)
         if status == "sudah_ada":
             order_ids.append(oid); continue
         if status != "baru":
@@ -3554,7 +3574,8 @@ def motion_setujui_render(uid, data):
     oid, status = dompet.buat_order(
         db(), uid, uid, "motion_grafis", "video", harga,
         draft["topic"], "web-motion", f"motion:{mid}",
-        kirim_telegram=kirim_telegram)
+        kirim_telegram=kirim_telegram, rasio="9:16",
+        durasi=draft.get("duration"), mode_generate=draft.get("style"))
     if status == "sudah_ada":
         c.execute("UPDATE motion_scripts SET order_oid=?, status='processing', "
                   "updated=? WHERE id=?", (oid, int(time.time()), mid))
@@ -3676,13 +3697,24 @@ def _faceless_jenis(data):
         kunci = str(kunci).strip()
         if not kunci or len(kunci) > 80:
             continue
-        label = katalog.teks_tampil(nilai.get("label") or nilai.get("name")
+        label = str(nilai.get("label") or nilai.get("name")
                     or nilai.get("title") or kunci).strip()[:80]
+        # Slug internal (mis. fakta_unik) tidak boleh tampil mentah.
+        alias = {"fakta_unik": "fakta", "kata_motivasi": "motivasi",
+                 "tips_cara": "tips", "cerita_singkat": "cerita",
+                 "sejarah_tokoh": "sejarah"}
+        cadangan = FACELESS_JENIS_CADANGAN.get(alias.get(kunci, kunci))
+        if cadangan and (label == kunci or "_" in label
+                         or label.lower() == kunci.lower()):
+            label = cadangan[0]
+        elif "_" in label:
+            label = label.replace("_", " ").strip().title()[:80]
         deskripsi = katalog.teks_tampil(nilai.get("description") or nilai.get("desc")
                         or nilai.get("deskripsi") or "").strip()[:240]
         if not deskripsi:
             deskripsi = FACELESS_JENIS_CADANGAN.get(
-                kunci, ("", "Video tanpa wajah dengan stok visual, narasi, musik, dan teks per kata."))[1]
+                alias.get(kunci, kunci),
+                ("", "Video tanpa wajah dengan stok visual, narasi, musik, dan teks per kata."))[1]
         jenis[kunci] = (label, deskripsi)
     return jenis or dict(FACELESS_JENIS_CADANGAN)
 
@@ -4056,7 +4088,8 @@ def faceless_setujui_render(uid, data):
     oid, status = dompet.buat_order(
         db(), uid, uid, "faceless_video", "video", harga,
         draft["topic"], "web-faceless", f"faceless:{fid}",
-        kirim_telegram=kirim_telegram)
+        kirim_telegram=kirim_telegram, rasio="9:16",
+        durasi=draft.get("duration"), mode_generate=draft.get("type"))
     if status == "sudah_ada":
         c.execute("UPDATE faceless_scripts SET order_oid=?, status='processing', "
                   "updated=? WHERE id=?", (oid, int(time.time()), fid))
@@ -4493,6 +4526,35 @@ def _status_admin_web(uid):
 
 def _is_admin_web(uid):
     return bool(_status_admin_web(uid)["is_admin"])
+def _kode_referral_web(uid):
+    """Kode referral publik tanpa uid negatif mentah.
+
+    Akun web uid negatif tampil PMW<abs(uid)>, akun bot positif
+    PM<uid>. Link lama ?ref=-2 / ?ref=123 tetap diterima klaim.
+    """
+    uid = int(uid)
+    return f"PMW{abs(uid)}" if uid < 0 else f"PM{uid}"
+
+
+def _link_referral_web(uid):
+    return f"https://pinmedia.biz.id/?ref={_kode_referral_web(uid)}"
+
+
+def _uid_dari_ref_web(ref):
+    if isinstance(ref, bool) or ref is None:
+        return None
+    if isinstance(ref, int):
+        return ref
+    teks = str(ref).strip()
+    cocok = _re.fullmatch(r"(?i)PM(W)?([0-9]{1,19})", teks)
+    if cocok:
+        nilai = int(cocok.group(2))
+        return -nilai if cocok.group(1) else nilai
+    if _re.fullmatch(r"-?[0-9]{1,19}", teks):
+        return int(teks)
+    return None
+
+
 def _data_poin_web(uid):
     c = db()
     saldo_kredit = saldo(uid)
@@ -4505,7 +4567,7 @@ def _data_poin_web(uid):
             "cair_minimal": dompet.CAIR_MINIMAL,
             "qris_aktif": pembayaran.aktif(),
             "qris": pembayaran.status_publik(),
-            "link_referral_web": f"https://pinmedia.biz.id/?ref={uid}",
+            "link_referral_web": _link_referral_web(uid),
             "total_bawaan": int(total_bawaan or 0),
             "pengajak_saya": bool(row and row[0]),
             "riwayat_poin": dompet.riwayat_poin(c, uid, 10),
@@ -4517,13 +4579,8 @@ def _klaim_referral_web(uid, ref, c=None, kini=None):
     tetap sukses (idempotent). Akun bot tanpa web_accounts tidak bisa
     klaim lewat web. Aturan poin referral tidak diubah di sini.
     Return (kode_http, dict)."""
-    if isinstance(ref, bool) or ref is None:
-        return 400, {"error": "Link referral tidak valid."}
-    if isinstance(ref, int):
-        ref_uid = ref
-    elif isinstance(ref, str) and _re.fullmatch(r"-?\d{1,19}", ref.strip()):
-        ref_uid = int(ref.strip())
-    else:
+    ref_uid = _uid_dari_ref_web(ref)
+    if ref_uid is None or ref_uid == 0:
         return 400, {"error": "Link referral tidak valid."}
     if not (-(2 ** 63) <= ref_uid <= 2 ** 63 - 1):
         return 400, {"error": "Link referral tidak valid."}
@@ -4548,7 +4605,7 @@ def _klaim_referral_web(uid, ref, c=None, kini=None):
             return 200, {"ok": True, "pengajak_saya": True,
                          "sudah_terhubung": True,
                          "link_referral_web":
-                             f"https://pinmedia.biz.id/?ref={uid}",
+                             _link_referral_web(uid),
                          "pesan": "Akunmu sudah terhubung ke pengajak."}
         ref_uid = _uid_kanonik(c, ref_uid)
         if ref_uid == uid:
@@ -4596,7 +4653,7 @@ def _klaim_referral_web(uid, ref, c=None, kini=None):
         return 200, {"ok": True, "pengajak_saya": True,
                      "sudah_terhubung": False,
                      "link_referral_web":
-                         f"https://pinmedia.biz.id/?ref={uid}",
+                         _link_referral_web(uid),
                      "pesan": "Referral terhubung. Pengajakmu mendapat "
                               "poin 10% dari nilai top up kamu."}
     except Exception:
@@ -5109,12 +5166,12 @@ a:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visibl
 
       <div class="hero-prompt">
         <div class="chips" role="group" aria-label="Jenis konten">
-          <button type="button" class="chip aktif" data-placeholder="Jelaskan video yang mau dibuat… misalnya: drone melintasi Jakarta saat golden hour"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-1.6 5H5.6z"/><path d="M8.5 5 10.4 10M13.5 5l1.9 5"/><rect x="3" y="10" width="18" height="10" rx="2"/></svg> Video</button>
-          <button type="button" class="chip" data-placeholder="Jelaskan gambar yang mau dibuat… misalnya: poster promosi es kopi susu di meja kayu"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 3 3 4-4 4 4"/></svg> Gambar</button>
-          <button type="button" class="chip" data-placeholder="Jelaskan gerakan yang mau dibuat… misalnya: karakter menari mengikuti video acuan"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg> Motion</button>
-          <button type="button" class="chip" data-placeholder="Jelaskan musik yang mau dibuat… misalnya: jingle pop ceria tentang kopi pagi">Musik</button>
+          <button type="button" class="chip aktif" data-placeholder="Contoh: drone Jakarta golden hour"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-1.6 5H5.6z"/><path d="M8.5 5 10.4 10M13.5 5l1.9 5"/><rect x="3" y="10" width="18" height="10" rx="2"/></svg> Video</button>
+          <button type="button" class="chip" data-placeholder="Contoh: poster es kopi susu"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 3 3 4-4 4 4"/></svg> Gambar</button>
+          <button type="button" class="chip" data-placeholder="Contoh: karakter menari"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg> Motion</button>
+          <button type="button" class="chip" data-placeholder="Contoh: jingle pop kopi pagi">Musik</button>
         </div>
-        <textarea id="contohPrompt" rows="2" aria-label="Tulis prompt untuk dicoba di studio" placeholder="Jelaskan video yang mau dibuat… misalnya: drone melintasi Jakarta saat golden hour"></textarea>
+        <textarea id="contohPrompt" rows="2" aria-label="Tulis prompt untuk dicoba di studio" placeholder="Contoh: drone Jakarta golden hour"></textarea>
         <a class="btn-mulai" id="mulaiBuat" href="#/studio-kreasi">Mulai Buat</a>
       </div>
 
@@ -6291,7 +6348,10 @@ class Handler(BaseHTTPRequestHandler):
             c = _web_db(db()); qs = parse_qs(u.query)
             if u.path == "/api/web/gallery":
                 creator = (qs.get("creator") or [None])[0]
-                self._json(200, {"karya": fitur.galeri(c, uid, q=(qs.get("q") or [""])[0], jenis=(qs.get("jenis") or ["semua"])[0], urut=(qs.get("urut") or ["baru"])[0], creator_uid=int(creator) if creator and str(creator).lstrip("-").isdigit() else None, mengikuti_saja=(qs.get("mengikuti") or [""])[0] == "1", akses=(qs.get("akses") or ["semua"])[0], kategori=(qs.get("kategori") or ["semua"])[0])})
+                mengikuti = (qs.get("mengikuti") or [""])[0] == "1"
+                if mengikuti and not uid:
+                    self._json(200, {"karya": [], "perlu_login": True}); return
+                self._json(200, {"karya": fitur.galeri(c, uid, q=(qs.get("q") or [""])[0], jenis=(qs.get("jenis") or ["semua"])[0], urut=(qs.get("urut") or ["baru"])[0], creator_uid=int(creator) if creator and str(creator).lstrip("-").isdigit() else None, mengikuti_saja=mengikuti, akses=(qs.get("akses") or ["semua"])[0], kategori=(qs.get("kategori") or ["semua"])[0])})
             elif u.path == "/api/web/creator":
                 try: creator_uid = int((qs.get("uid") or [""])[0])
                 except Exception: self._json(400, {"error": "uid kreator wajib angka."}); return
@@ -6415,7 +6475,7 @@ class Handler(BaseHTTPRequestHandler):
             # Semua sumber (web + bot): akun yang baru tersambung harus
             # langsung melihat karya/riwayat lamanya, bukan kosong.
             fitur.jadwalkan_backfill(lambda: _web_db(db()), uid)
-            rows = c.execute("SELECT o.oid,o.cbkey,o.harga,o.status,o.url,o.source,o.jenis,o.prompt,o.dibuat,o.diperbarui,EXISTS(SELECT 1 FROM web_saved_assets s WHERE s.uid=o.uid AND s.oid=o.oid),EXISTS(SELECT 1 FROM stored_assets st WHERE st.oid=o.oid),(SELECT p.status FROM web_posts p WHERE p.oid=o.oid),(SELECT p.publish_at FROM web_posts p WHERE p.oid=o.oid),(SELECT COUNT(*) FROM web_likes l WHERE l.oid=o.oid),o.deadline,o.queue_ahead,o.progress,o.supplier_status FROM orders o WHERE o.uid=? ORDER BY o.rowid DESC LIMIT 100", (uid,)).fetchall()
+            rows = c.execute("SELECT o.oid,o.cbkey,o.harga,o.status,o.url,o.source,o.jenis,o.prompt,o.dibuat,o.diperbarui,EXISTS(SELECT 1 FROM web_saved_assets s WHERE s.uid=o.uid AND s.oid=o.oid),EXISTS(SELECT 1 FROM stored_assets st WHERE st.oid=o.oid),(SELECT p.status FROM web_posts p WHERE p.oid=o.oid),(SELECT p.publish_at FROM web_posts p WHERE p.oid=o.oid),(SELECT COUNT(*) FROM web_likes l WHERE l.oid=o.oid),o.deadline,o.queue_ahead,o.progress,o.supplier_status,o.rasio,o.durasi,o.resolusi,o.mode_generate FROM orders o WHERE o.uid=? ORDER BY o.rowid DESC LIMIT 100", (uid,)).fetchall()
             self._json(200, {"orders": [{"order_id": r[0],
                 "model": WEB_MODELS.get(r[1], katalog.nama_tampil(r[1])),
                 "model_key": r[1],
@@ -6426,7 +6486,9 @@ class Handler(BaseHTTPRequestHandler):
                 "disimpan": bool(r[10]), "tersimpan_storage": bool(r[11]),
                 "status_posting": r[12], "publish_at": r[13], "likes": r[14],
                 "deadline": r[15], "queue_ahead": r[16],
-                "progress": r[17], "supplier_status": r[18]} for r in rows]})
+                "progress": r[17], "supplier_status": r[18],
+                "rasio": r[19] or "", "durasi": r[20],
+                "resolusi": r[21] or "", "mode_generate": r[22] or ""} for r in rows]})
         elif u.path == "/api/web/order":
             uid = _uid_dari_sesi(self._sesi_token())
             if not uid: self._json(401, {"error": "Belum login."}); return

@@ -79,6 +79,11 @@ def migrasi(c):
         oid TEXT PRIMARY KEY, uid INTEGER NOT NULL, judul TEXT,
         caption TEXT, status TEXT DEFAULT 'published',
         publish_at INTEGER, created INTEGER, updated INTEGER)""")
+    if "orders" in {r[0] for r in c.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}:
+        for kol, tipe in (("rasio", "TEXT"), ("durasi", "INTEGER"),
+                          ("resolusi", "TEXT"), ("mode_generate", "TEXT")):
+            _tambah_kolom(c, "orders", kol, tipe)
     c.execute("CREATE INDEX IF NOT EXISTS idx_web_posts_status "
               "ON web_posts(status,publish_at,created)")
     for kol, tipe in (("formula_prompt", "TEXT"), ("formula_guide", "TEXT"),
@@ -328,7 +333,8 @@ def _url_media(c, oid, url_asli):
 def _serial_post(c, row, viewer_uid):
     (oid, uid, judul, caption, status, publish_at, created, cbkey, jenis,
      prompt, url, harga, formula_prompt, formula_guide, formula_harga,
-     formula_kategori, formula_media) = row
+     formula_kategori, formula_media, rasio, durasi, resolusi,
+     mode_generate) = row
     formula_harga = int(formula_harga or 0)
     pembelian = None
     if viewer_uid:
@@ -363,7 +369,10 @@ def _serial_post(c, row, viewer_uid):
         "avatar_url": ("/media/avatar/" + str(uid)) if prof and prof[4] else None,
         "judul": judul or "Karya PIN MEDIA", "caption": caption or "",
         "status": status, "publish_at": publish_at, "dibuat": created,
-        "model_key": cbkey, "jenis": jenis or "video",
+        "model_key": cbkey, "model": katalog.nama_tampil(cbkey),
+        "jenis": jenis or "video",
+        "rasio": rasio or "", "durasi": durasi,
+        "resolusi": resolusi or "", "mode_generate": mode_generate or "",
         # Prompt/formula berbayar tidak pernah dikirim sebelum unlock.
         "prompt": (formula_prompt or prompt or "") if terbuka else "",
         "formula_guide": (formula_guide or "") if terbuka else "",
@@ -391,7 +400,8 @@ def _serial_post(c, row, viewer_uid):
 _POST_SELECT = (
     "SELECT p.oid,p.uid,p.judul,p.caption,p.status,p.publish_at,p.created,"
     "o.cbkey,o.jenis,o.prompt,o.url,o.harga,p.formula_prompt,"
-    "p.formula_guide,p.formula_harga,p.formula_kategori,p.formula_media "
+    "p.formula_guide,p.formula_harga,p.formula_kategori,p.formula_media,"
+    "o.rasio,o.durasi,o.resolusi,o.mode_generate "
     "FROM web_posts p "
     "JOIN orders o ON o.oid=p.oid ")
 
@@ -509,9 +519,17 @@ def galeri(c, viewer_uid, q="", jenis="semua", urut="baru",
     hasil = [_serial_post(c, r, viewer_uid) for r in rows]
     q = str(q or "").strip().lower()
     if q:
-        hasil = [x for x in hasil if q in (
-            x["judul"] + " " + x["caption"] + " " + x["kreator"] + " " +
-            x["formula_kategori"] + " " + x["prompt"]).lower()]
+        # Cocokkan awal kata, bukan substring di tengah kata:
+        # cari "ali" menemukan kreator Ali, bukan kata "kualitas".
+        istilah = [t for t in re.split(r"[^0-9a-zà-ÿ]+", q) if t]
+        def cocok(x):
+            teks = (x["judul"] + " " + x["caption"] + " " + x["kreator"]
+                    + " " + x["formula_kategori"] + " " + x["model"]
+                    + " " + x["prompt"]).lower()
+            kata = re.split(r"[^0-9a-zà-ÿ]+", teks)
+            return all(any(k.startswith(t) for k in kata if k)
+                       for t in istilah)
+        hasil = [x for x in hasil if cocok(x)]
     if jenis in ("video", "gambar", "musik"):
         hasil = [x for x in hasil if x["jenis"] == jenis]
     if creator_uid is not None:
@@ -536,6 +554,45 @@ def galeri(c, viewer_uid, q="", jenis="semua", urut="baru",
         hasil.sort(key=lambda x: (x["formula_harga"], x["dibuat"]),
                    reverse=True)
     return hasil[:max(1, min(int(batas or 60), 100))]
+
+
+def formula_media_boleh_remix(c, uid, formula_oid, media_oid):
+    """True bila media adalah bahan formula terbuka untuk viewer.
+
+    Formula harus published dan gratis / milik sendiri / sudah dibeli.
+    Media harus tercantum di formula_media atau karya utamanya sendiri.
+    Dipakai Remix agar foto referensi kreator bisa diimpor pembeli
+    tanpa membuka aset privat lain.
+    """
+    migrasi(c)
+    formula_oid = str(formula_oid or "")
+    media_oid = str(media_oid or "")
+    row = c.execute(
+        "SELECT uid,formula_harga,formula_media FROM web_posts "
+        "WHERE oid=? AND status='published'", (formula_oid,)).fetchone()
+    if not row or not uid:
+        return False
+    terbuka = (int(row[1] or 0) <= 0 or viewer_sama(uid, row[0])
+               or bool(c.execute(
+                   "SELECT 1 FROM web_formula_purchases WHERE oid=? "
+                   "AND buyer=? AND status='paid'",
+                   (formula_oid, uid)).fetchone()))
+    if not terbuka:
+        return False
+    if media_oid == formula_oid:
+        return True
+    try:
+        daftar = json.loads(row[2] or "[]")
+    except Exception:
+        daftar = []
+    return media_oid in {str(x) for x in daftar if isinstance(x, str)}
+
+
+def viewer_sama(a, b):
+    try:
+        return int(a) == int(b)
+    except Exception:
+        return False
 
 
 def beli_formula(c, uid, oid, idem=None):

@@ -71,7 +71,9 @@ def migrasi(c):
                       ("deadline", "INTEGER"),
                       ("queue_ahead", "INTEGER"),
                       ("progress", "INTEGER"),
-                      ("supplier_status", "TEXT")):
+                      ("supplier_status", "TEXT"), ("rasio", "TEXT"),
+                      ("durasi", "INTEGER"), ("resolusi", "TEXT"),
+                      ("mode_generate", "TEXT")):
         _tambah_kolom(c, "orders", kol, tipe)
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(uid, idem) WHERE idem IS NOT NULL")
     c.execute("""CREATE TABLE IF NOT EXISTS topup(
@@ -330,7 +332,7 @@ def tambah_poin(c, uid, jumlah, ket, ref):
 
 # ---------- Order generate ----------
 
-def buat_order(c, uid, chat, cbkey, jenis, harga, prompt="", source="bot", idem=None, kirim_telegram=False):
+def buat_order(c, uid, chat, cbkey, jenis, harga, prompt="", source="bot", idem=None, kirim_telegram=False, rasio=None, durasi=None, resolusi=None, mode_generate=None):
     """Buat order + potong kredit atomik dalam satu transaksi.
 
     Return (oid, status): status 'baru' (kredit terpotong, silakan
@@ -353,12 +355,19 @@ def buat_order(c, uid, chat, cbkey, jenis, harga, prompt="", source="bot", idem=
                         (harga, uid, harga))
         if cur.rowcount != 1:
             c.execute("ROLLBACK"); return None, "saldo_kurang"
+        try:
+            durasi = int(durasi) if durasi not in (None, "") else None
+        except Exception:
+            durasi = None
         c.execute("""INSERT INTO orders(oid,uid,chat,cbkey,harga,status,prompt,
                      source,idem,jenis,dibuat,diperbarui,kirim_telegram,
-                     deadline,progress)
-                     VALUES(?,?,?,?,?,'dibuat',?,?,?,?,?,?,?,?,0)""",
+                     deadline,progress,rasio,durasi,resolusi,mode_generate)
+                     VALUES(?,?,?,?,?,'dibuat',?,?,?,?,?,?,?,?,0,?,?,?,?)""",
                   (oid, uid, chat, cbkey, harga, prompt, source, idem, jenis, kini, kini,
-                   1 if kirim_telegram else 0, kini + ORDER_TIMEOUT_DETIK))
+                   1 if kirim_telegram else 0, kini + ORDER_TIMEOUT_DETIK,
+                   str(rasio or "")[:20] or None, durasi,
+                   str(resolusi or "")[:30] or None,
+                   str(mode_generate or "")[:60] or None))
         _ledger_kredit(c, uid, -harga, f"generate {cbkey} order {oid}", f"order:{oid}")
         c.execute("COMMIT"); return oid, "baru"
     except Exception:
@@ -376,7 +385,8 @@ def ambil_order(c, oid):
     row = c.execute("""SELECT oid,uid,chat,cbkey,harga,status,prompt,source,
                        url,muller_oid,jenis,dibuat,kirim_telegram,
                        telegram_terkirim,deadline,queue_ahead,progress,
-                       supplier_status,diperbarui
+                       supplier_status,diperbarui,rasio,durasi,resolusi,
+                       mode_generate
                        FROM orders WHERE oid=?""",
                     (oid,)).fetchone()
     if not row:
