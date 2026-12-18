@@ -327,8 +327,9 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
 - `fitur.py`: Posting Karya + jadwal Auto Post ke Galeri Kreator,
   profil sosial nyata (pengikut/mengikuti/like/komentar/simpan/
   laporan/moderasi), avatar/cover, AI Editing preset, downloader
-  TikTok/YouTube/Instagram Reels/Facebook Reels publik milik
-  pengguna/berizin + file media langsung legal (pernyataan hak wajib;
+  TikTok/Instagram Reels/Facebook Reels publik milik
+  pengguna/berizin + file media langsung legal (YouTube sementara
+  tidak tersedia, lihat bagian bawah; pernyataan hak wajib;
   tanpa cookies/login, konten privat, DRM/paywall, live, playlist, atau
   penghapusan watermark; maks 20 menit/1080p/100 MB web, 50 MB bot,
   10 video platform/jam; hasil masuk Riwayat & Aset Saya), Developer API PIN MEDIA
@@ -558,8 +559,9 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   (foto/video/audio acuan), durasi, rentang harga, tombol Pilih;
   model aktif berbingkai emas.
 - Referensi foto/video/audio dari **Upload lokal, Dari Aset Saya,
-  atau URL** (video juga link publik TikTok/YouTube/Instagram
+  atau URL** (video juga link publik TikTok/Instagram
   Reels/Facebook Reels milik user/berizin, pernyataan hak wajib;
+  link YouTube sementara tidak tersedia, unggah file-nya;
   privat/DRM/paywall tidak dilewati). Endpoint
   `POST /api/web/reference/import` memverifikasi kepemilikan aset,
   jenis/ukuran media, mengunggah ulang ke supplier, dan mencatat
@@ -770,3 +772,36 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   opsional), restart satu kali. Jangan timpa `.env`, `bot.db`,
   atau `storage/`. Setelah live cek HP semua tab Admin: tidak
   bisa digeser menyamping, chip menu tetap bisa digeser sendiri.
+
+## YouTube Downloader sementara tidak tersedia (belum deploy, 18 Des 2026)
+- YouTube tetap menolak alamat server Altare dan meminta verifikasi
+  login khusus, termasuk setelah `--force-ipv4`. Keputusan: YouTube
+  ditandai sementara tidak tersedia; cookies/akun login tidak dipakai
+  untuk melewatinya. TikTok, Instagram Reels, Facebook Reels, dan
+  tautan file media langsung tetap jalan.
+- `fitur.py`: flag terpusat `_PLATFORM_NONAKTIF_SEMENTARA`
+  (`youtube`) + `pesan_platform_nonaktif()`. Semua jalur yang memakai
+  `deteksi_platform_downloader` (Downloader web/bot, referensi Studio
+  dari URL) menolak link YouTube/Shorts/youtu.be/subdomain YouTube
+  sebelum yt-dlp dicoba, dengan pesan jujur + saran unduh dari
+  YouTube Studio lalu unggah file. `status_downloader_admin`
+  melaporkan `platform_aktif`/`platform_nonaktif`.
+- UI web (`dashboard.py`): badge "YouTube sementara tidak tersedia"
+  di halaman Video Downloader, penjelasan di panel, placeholder
+  tanpa YouTube, cek dini hostname YouTube di JS sebelum kirim ke
+  server, placeholder/bantuan referensi URL tanpa YouTube, dan
+  diagnostik Admin menampilkan platform aktif/nonaktif.
+- Bot (`main.py`): tombol menu tanpa YOUTUBE, layar Download
+  menandai YouTube/Shorts sementara tidak tersedia, teks Video ke
+  Prompt dan Klip YouTube jujur, dan Syarat layanan bagian Video
+  Downloader disesuaikan.
+- Mengaktifkan lagi nanti: hapus entri `youtube` dari
+  `_PLATFORM_NONAKTIF_SEMENTARA`, kembalikan teks UI/bot, lalu uji
+  satu link YouTube publik milik sendiri/berizin. Label order lama
+  `downloader_youtube` di katalog tetap ada untuk riwayat.
+- Deploy bila rendi setuju: upload `fitur.py`, `main.py`,
+  `dashboard.py` (+ README opsional), restart satu kali. Jangan
+  timpa `.env`/`bot.db`/`storage/`. Setelah live cek: link YouTube
+  ditolak dengan pesan sementara tidak tersedia (tanpa proses
+  unduh), link TikTok/Reels publik berizin tetap bisa diunduh,
+  dan Admin > Ringkasan menampilkan platform nonaktif youtube.

@@ -125,7 +125,7 @@ MENU = [[("🗂 GALERI KREATOR", "galeri")],
         [("🙂 PROFIL SAYA", "saldo"), ("🏷 DAFTAR HARGA", "harga")],
         [("🧳 AFILIASI", "afiliasi"), ("🪙 POIN SAYA", "poin")],
         [("❔ CARA TOP UP KREDIT DAN LANGGANAN", "bantuan")],
-        [("⬇️ DOWNLOAD VIDEO TIKTOK, YOUTUBE, FB & IG", "download")],
+        [("⬇️ DOWNLOAD VIDEO TIKTOK, FB & IG", "download")],
         [("🌱 Baru di sini? Mulai 30 detik", "panduan")], [("👥 GRUP DISKUSI", "grup"), ("🎧 CS 24 JAM", "cs")]]
 
 _MIGRASI_SELESAI = False
@@ -979,8 +979,8 @@ def minta_hak_download(chat, uid, url):
         return
     if not terdeteksi:
         kirim(chat, "❌ Link tidak didukung. Kirim link video publik "
-                    "TikTok, YouTube/Shorts, Instagram Reels, atau "
-                    "Facebook Reels.",
+                    "TikTok, Instagram Reels, atau Facebook Reels. "
+                    "YouTube/Shorts sementara tidak tersedia.",
               [[("⬇️ Download Lagi", "download")],
                [("⬅️ Menu Utama", "menu")]])
         return
@@ -1205,7 +1205,7 @@ def main():
             elif data == "prompt":
                 kirim(chat, "🗒 BUAT PROMPT AI\n\n🎬 Video ke Prompt\nKirim video (maks 1 menit), AI menulis prompt siap pakai per klip: gerakan, sudut kamera, narasi. Prompt keluar dalam Bahasa Indonesia & Inggris, tinggal salin.\n\n🖼 Gambar ke Prompt\nKirim foto, AI menulis prompt yang meniru gambar itu: pose, letak, framing, sudut kamera, cahaya, gaya.\n\n✍️ Ide ke Prompt (gratis)\nKirim ide kasarmu, kubantu ubah jadi prompt siap pakai.", [[("🎬 Video ke Prompt","prompt_video")],[("🖼 Gambar ke Prompt","prompt_gambar")],[("✍️ Ide ke Prompt (Gratis)","prompt_ide")],[("⬅️ Menu Utama", "menu")]])
             elif data == "prompt_video":
-                kirim(chat, "🎬 Kirim videonya sekarang\n\n• Kirim file video, atau tempel link TikTok / YouTube / FB / IG.\n• Maksimal 1 menit.", [[("❌ Batal","prompt")]])
+                kirim(chat, "🎬 Kirim videonya sekarang\n\n• Kirim file video, atau tempel link TikTok / FB / IG.\n• Link YouTube sementara tidak tersedia, kirim file-nya saja.\n• Maksimal 1 menit.", [[("❌ Batal","prompt")]])
             elif data == "prompt_gambar":
                 kirim(chat, "🖼 Kirim fotonya sekarang\n\nKirim sebagai foto atau file (JPG/PNG). AI akan meniru pose, letak, framing, sudut kamera, cahaya, dan gayanya.", [[("❌ Batal","prompt")]])
             elif data == "prompt_ide":
@@ -1240,7 +1240,7 @@ def main():
             elif data == "download":
                 c = db(); c.execute("CREATE TABLE IF NOT EXISTS gen_sesi(id INTEGER PRIMARY KEY, cbkey TEXT, tahap TEXT, foto TEXT)")
                 c.execute("INSERT OR REPLACE INTO gen_sesi(id,cbkey,tahap,foto) VALUES(?,?,?,NULL)", (uid, "download", "link")); c.commit()
-                kirim(chat, "⬇️ DOWNLOAD VIDEO\n————————————\nKirim link video publik milikmu/berizin dari:\n• TikTok\n• YouTube / Shorts\n• Instagram Reels\n• Facebook Reels\n\nℹ️ Maks 20 menit, 1080p, 50 MB di bot, 10 video/jam. Hasil masuk Riwayat & Aset Saya. Konten privat, login, DRM/paywall, live, playlist, dan penghapusan watermark tidak didukung.\n\n👉 Kirim link-nya, lalu tekan pernyataan hak.", [[("🚫 Beli Layanan Tanpa Iklan (6.250 Kredit/Bulan)","download_noads")],[("❌ Batal","menu")]])
+                kirim(chat, "⬇️ DOWNLOAD VIDEO\n————————————\nKirim link video publik milikmu/berizin dari:\n• TikTok\n• Instagram Reels\n• Facebook Reels\n• YouTube / Shorts — sementara tidak tersedia (YouTube menolak alamat server kami; kami tidak memakai cookies/login untuk melewatinya)\n\nℹ️ Maks 20 menit, 1080p, 50 MB di bot, 10 video/jam. Hasil masuk Riwayat & Aset Saya. Konten privat, login, DRM/paywall, live, playlist, dan penghapusan watermark tidak didukung.\n\n👉 Kirim link-nya, lalu tekan pernyataan hak.", [[("🚫 Beli Layanan Tanpa Iklan (6.250 Kredit/Bulan)","download_noads")],[("❌ Batal","menu")]])
             elif data == "download_hak_ya":
                 c = db(); c.execute("CREATE TABLE IF NOT EXISTS gen_sesi(id INTEGER PRIMARY KEY, cbkey TEXT, tahap TEXT, foto TEXT)")
                 row = c.execute("SELECT foto FROM gen_sesi WHERE id=? AND cbkey='download' AND tahap='hak'", (uid,)).fetchone()
@@ -1259,7 +1259,7 @@ def main():
                  "foto_model": ("📸 FOTO MODEL AI", "Foto produkmu dipakai model AI: baju, tas, aksesoris tampil seperti photoshoot.\n\n💰 Harga usul: 260–640 kredit/foto\n📩 Kirim foto produkmu sekarang."),
                  "suara": ("🎙 STUDIO SUARA", "Buat lagu AI, narasi suara, dan kloning suara untuk kontenmu.\n\n💰 Harga usul: lagu 1.560 kredit • kloning suara 810 kredit\n📩 Tulis lirik/tema lagunya sekarang."),
                  "perjelas": ("🔎 PERJELAS VIDEO", "Tingkatkan ketajaman & resolusi video buram jadi jernih untuk TikTok/Reels/Shorts.\n\n💰 Harga usul: 400 kredit/video\n📩 Kirim videonya sekarang (MP4/MOV, maks 3 menit/50 MB)."),
-                 "klip_yt": ("✂️ KLIP YOUTUBE", "Ubah video YouTube panjang jadi klip pendek 9:16 siap posting, lengkap subtitle.\n\n💰 Harga usul: 500 kredit/klip\n📩 Tempel link YouTube-nya sekarang."),
+                 "klip_yt": ("✂️ KLIP YOUTUBE", "Ubah video YouTube panjang jadi klip pendek 9:16 siap posting, lengkap subtitle.\n\n💰 Harga usul: 500 kredit/klip\n⚠️ Sementara belum bisa jalan: YouTube menolak alamat server kami dan kami tidak memakai cookies/login untuk melewatinya.\n📩 Tempel link YouTube-nya untuk daftar tunggu."),
                 }[data]
                 c = db(); c.execute("CREATE TABLE IF NOT EXISTS gen_sesi(id INTEGER PRIMARY KEY, cbkey TEXT, tahap TEXT, foto TEXT)")
                 peta = {"multi_foto":"f_multi","video_acuan":"f_ref","ubah_foto":"f_transform","foto_model":"f_model","suara":"f_voice","perjelas":"f_sharpen"}
@@ -1782,7 +1782,8 @@ def _impor_referensi(uid, data):
 
     Media diunggah ulang ke supplier dan dicatat sebagai milik user,
     sama seperti upload lokal. URL platform hanya video publik
-    TikTok/YouTube/Reels/Facebook; privat/DRM/paywall tidak dilewati.
+    TikTok/Reels/Facebook (YouTube sementara tidak tersedia);
+    privat/DRM/paywall tidak dilewati.
     """
     kind = str((data or {}).get("kind") or "").strip().lower()
     if kind not in _BATAS_REF:
@@ -5521,9 +5522,12 @@ layanan dan fitur yang kamu pilih, misalnya mempublikasikan karya ke
 galeri. Kamu bertanggung jawab memastikan bahan masukan dan pemakaian
 hasil tidak melanggar hak orang lain.</p>
 <h2>8. Video Downloader</h2>
-<p>Downloader TikTok, YouTube, dan Reels hanya untuk video publik yang
+<p>Downloader TikTok dan Reels hanya untuk video publik yang
 kamu miliki atau kamu punya izin/hak mengunduhnya, dan kamu wajib
-menyetujui pernyataan hak sebelum proses. PIN MEDIA tidak menyediakan
+menyetujui pernyataan hak sebelum proses. YouTube/Shorts sementara
+tidak tersedia karena platform itu menolak alamat server kami; kami
+tidak memakai cookies atau akun login untuk melewati pembatasan
+tersebut. PIN MEDIA tidak menyediakan
 cara melewati akun/konten privat, login, DRM, paywall, pembatasan
 platform, atau menghapus watermark. Batas durasi, ukuran, kualitas, dan
 jumlah unduhan yang tampil di fitur berlaku; hasil tersimpan di Riwayat

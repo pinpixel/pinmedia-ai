@@ -1212,9 +1212,13 @@ def _validasi_url_publik(url, blokir_platform=False):
     host = u.hostname.lower()
     if blokir_platform and any(host == d or host.endswith("." + d)
                                for d in _BLOKIR_HOST):
+        if any(host == d or host.endswith("." + d)
+               for d in ("youtube.com", "youtu.be")):
+            raise ValueError(_PESAN_YOUTUBE_NONAKTIF)
         raise ValueError(
-            "Tautan platform itu harus berupa video TikTok, YouTube, "
-            "atau Reels publik yang kamu miliki/berhak unduh.")
+            "Tautan platform itu harus berupa video TikTok atau Reels "
+            "publik yang kamu miliki/berhak unduh. YouTube/Shorts "
+            "sementara tidak tersedia.")
     if not _host_publik(host):
         raise ValueError("Host media tidak publik atau tidak terjangkau.")
     return url
@@ -1435,16 +1439,36 @@ def info_media(c, oid, viewer_uid=None, admin=False):
             "filename": os.path.basename(row[1]), "publik": publik}
 
 
-# --- Downloader platform (TikTok / YouTube / Reels) -------------------
+# --- Downloader platform (TikTok / Reels; YouTube nonaktif sementara) --
 # Hanya tautan video publik milik pengguna/berizin. Server tidak memakai
 # cookies, akun login, token, atau cara lain untuk melewati konten
 # privat, paywall/DRM, pembatasan umur/wilayah, maupun watermark.
+# YouTube menolak alamat server ini (termasuk setelah --force-ipv4) dan
+# meminta verifikasi login khusus, jadi platform itu ditandai sementara
+# tidak tersedia di UI/bot/API dan tidak dicoba sama sekali. Platform
+# lain tetap jalan. Hapus entri "youtube" di bawah untuk mengaktifkan
+# lagi bila alamat server sudah diterima YouTube.
 _PLATFORM_LABEL = {
     "tiktok": "TikTok",
     "youtube": "YouTube",
     "instagram": "Instagram Reels",
     "facebook": "Facebook Reels",
 }
+_PESAN_YOUTUBE_NONAKTIF = (
+    "YouTube/Shorts sementara tidak tersedia di PIN MEDIA karena "
+    "YouTube menolak alamat server kami dan meminta verifikasi login "
+    "khusus. Kami tidak memakai cookies atau akun login untuk "
+    "melewatinya. TikTok, Instagram Reels, Facebook Reels, dan tautan "
+    "file media langsung tetap bisa dicoba. Untuk video YouTube "
+    "milikmu, unduh dari YouTube Studio lalu unggah file-nya.")
+_PLATFORM_NONAKTIF_SEMENTARA = {
+    "youtube": _PESAN_YOUTUBE_NONAKTIF,
+}
+
+
+def pesan_platform_nonaktif(platform):
+    """Pesan jujur bila platform downloader sedang nonaktif, else None."""
+    return _PLATFORM_NONAKTIF_SEMENTARA.get(platform)
 _PLATFORM_SEMAFOR = threading.BoundedSemaphore(2)
 _BATAS_DURASI_PLATFORM = 20 * 60
 _BATAS_PLATFORM_PER_JAM = 10
@@ -1475,14 +1499,23 @@ def deteksi_platform_downloader(url):
     platform = next((k for k, hosts in platform_hosts.items()
                      if host in hosts), None)
     if not platform:
+        # Subdomain YouTube lain tetap dijawab status nonaktifnya.
+        if any(host == d or host.endswith("." + d)
+               for d in ("youtube.com", "youtu.be")):
+            raise ValueError(_PESAN_YOUTUBE_NONAKTIF)
         # Subdomain platform lain tidak dipercaya sebagai tautan video.
         if any(host == d or host.endswith("." + d)
-               for d in ("tiktok.com", "youtube.com", "youtu.be",
-                         "instagram.com", "facebook.com", "fb.watch")):
+               for d in ("tiktok.com", "instagram.com",
+                         "facebook.com", "fb.watch")):
             raise ValueError("Tautan platform tidak didukung.")
         return None
     if u.scheme != "https" or u.username or u.password or u.port not in (None, 443):
         raise ValueError("Tautan harus HTTPS publik tanpa kredensial.")
+    pesan_nonaktif = pesan_platform_nonaktif(platform)
+    if pesan_nonaktif:
+        # Ditolak sebelum bentuk tautan/yt-dlp: tidak ada percobaan
+        # unduh, cookies, atau login untuk platform nonaktif.
+        raise ValueError(pesan_nonaktif)
     path = urllib.parse.unquote(u.path or "/")
     q = urllib.parse.parse_qs(u.query)
     kanonis = None
@@ -1532,20 +1565,16 @@ def deteksi_platform_downloader(url):
                                f"{m.group(1)}/")
     if not kanonis:
         raise ValueError(
-            "Tautan harus video TikTok, YouTube/Shorts, Instagram Reels, "
-            "atau Facebook Reels publik. Playlist, profil, live, dan "
-            "halaman lain tidak didukung.")
+            "Tautan harus video TikTok, Instagram Reels, atau Facebook "
+            "Reels publik. YouTube/Shorts sementara tidak tersedia. "
+            "Playlist, profil, live, dan halaman lain tidak didukung.")
     return platform, _PLATFORM_LABEL[platform], kanonis
 
 
 def _pesan_gagal_platform(teks):
     rendah = str(teks or "").lower()
     if "not a bot" in rendah or "confirm you" in rendah:
-        return ("YouTube menolak alamat server PIN MEDIA dan meminta "
-                "verifikasi login khusus, jadi link YouTube belum bisa "
-                "diunduh dari server. Platform lain dan tautan file "
-                "langsung tetap bisa dicoba; untuk video YouTube milikmu, "
-                "unduh dari YouTube Studio lalu unggah file-nya.")
+        return _PESAN_YOUTUBE_NONAKTIF
     if any(x in rendah for x in (
             "private", "login required", "sign in", "cookies",
             "age-restricted", "age restricted", "confirm your age",
@@ -1838,6 +1867,9 @@ def status_downloader_admin(paksa=False):
                        if _argumen_runtime_js() else None),
         "kandidat_gagal": gagal,
         "peringatan": peringatan,
+        "platform_aktif": [p for p in _PLATFORM_LABEL
+                           if p not in _PLATFORM_NONAKTIF_SEMENTARA],
+        "platform_nonaktif": sorted(_PLATFORM_NONAKTIF_SEMENTARA),
     }
     with _DOWNLOADER_STATUS_LOCK:
         _DOWNLOADER_STATUS_CACHE.update({"waktu": kini, "data": dict(data)})
