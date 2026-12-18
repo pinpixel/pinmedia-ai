@@ -394,7 +394,8 @@ def ambil_order(c, oid):
     kunci = ("oid", "uid", "chat", "cbkey", "harga", "status", "prompt",
              "source", "url", "muller_oid", "jenis", "dibuat",
              "kirim_telegram", "telegram_terkirim", "deadline",
-             "queue_ahead", "progress", "supplier_status", "diperbarui")
+             "queue_ahead", "progress", "supplier_status", "diperbarui",
+             "rasio", "durasi", "resolusi", "mode_generate")
     return dict(zip(kunci, row))
 
 

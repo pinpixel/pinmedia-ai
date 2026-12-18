@@ -5374,40 +5374,46 @@ a:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visibl
       </div>
       <div class="grid c3">
         <article class="card pack">
+          <p class="nominal">Rp5.000</p>
+          <p class="dapat">5.000 kredit</p>
+          <ul><li>Kredit untuk semua model</li><li>Invoice manual terverifikasi</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
+        </article>
+        <article class="card pack">
           <p class="nominal">Rp10.000</p>
           <p class="dapat">10.000 kredit</p>
-          <ul><li>Kredit untuk semua model</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <ul><li>Kredit untuk semua model</li><li>Invoice manual terverifikasi</li><li>Pengajakmu dapat poin referral 10%</li></ul>
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
         <article class="card pack">
           <p class="nominal">Rp20.000</p>
           <p class="dapat">20.000 kredit</p>
-          <ul><li>Kredit untuk semua model</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <ul><li>Kredit untuk semua model</li><li>Invoice manual terverifikasi</li><li>Pengajakmu dapat poin referral 10%</li></ul>
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
         <article class="card pack pop">
           <span class="tag">POPULER</span>
           <p class="nominal">Rp50.000</p>
           <p class="dapat">50.000 kredit</p>
-          <ul><li>Kredit untuk semua model</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <ul><li>Kredit untuk semua model</li><li>Invoice manual terverifikasi</li><li>Pengajakmu dapat poin referral 10%</li></ul>
           <a class="btn btn-gold" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
         <article class="card pack">
           <p class="nominal">Rp100.000</p>
           <p class="dapat">100.000 kredit</p>
-          <ul><li>Kredit untuk semua model</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <ul><li>Kredit untuk semua model</li><li>Invoice manual terverifikasi</li><li>Pengajakmu dapat poin referral 10%</li></ul>
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
         <article class="card pack">
           <p class="nominal">Rp200.000</p>
           <p class="dapat">200.000 kredit</p>
-          <ul><li>Kredit untuk semua model</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <ul><li>Kredit untuk semua model</li><li>Invoice manual terverifikasi</li><li>Pengajakmu dapat poin referral 10%</li></ul>
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
         <article class="card pack">
           <p class="nominal">Rp500.000</p>
           <p class="dapat">500.000 kredit</p>
-          <ul><li>Kredit untuk semua model</li><li>Bisa untuk semua model</li><li>Pengajakmu dapat poin referral 10%</li></ul>
+          <ul><li>Kredit untuk semua model</li><li>Invoice manual terverifikasi</li><li>Pengajakmu dapat poin referral 10%</li></ul>
           <a class="btn btn-ghost" href="#studio-web" data-open-auth="daftar">Isi kredit</a>
         </article>
       </div>
@@ -7215,7 +7221,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/web/points/exchange":
             try: jumlah = int(data.get("jumlah") or 0)
             except Exception: jumlah = 0
-            ref = "web-tukar:" + str(data.get("idempotency_key") or "")[:80]
+            ref = f"web-tukar:{uid}:" + (str(data.get("idempotency_key") or "")[:80] or _uuid.uuid4().hex)
             if jumlah <= 0:
                 self._json(400, {"error": "Jumlah poin tidak valid."}); return
             if not _rate_ok(f"tukar:{uid}", 20, 3600):
@@ -7229,7 +7235,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/web/points/payout":
             try: jumlah = int(data.get("jumlah") or 0)
             except Exception: jumlah = 0
-            ref = "web-cair:" + str(data.get("idempotency_key") or "")[:80]
+            ref = f"web-cair:{uid}:" + (str(data.get("idempotency_key") or "")[:80] or _uuid.uuid4().hex)
             if not _rate_ok(f"cair:{uid}", 5, 86400):
                 self._json(429, {"error": "Batas pengajuan cair hari ini tercapai."}); return
             cair_id = dompet.ajukan_cair(db(), uid, jumlah, ref)

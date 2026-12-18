@@ -2784,7 +2784,7 @@ if(view==='gudangpribadi')muatGudangPribadi();
 if(view==='support')muatTiketSupport();
 }
 document.querySelectorAll('.pm-menu[data-view]').forEach(function(b){b.onclick=function(){buka(b.dataset.view)}});
-document.querySelectorAll('[data-goto]').forEach(function(b){b.onclick=function(){buka(b.dataset.goto)}});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-goto]');if(b)buka(b.dataset.goto)});
 document.querySelectorAll('[data-bottom]').forEach(function(b){b.onclick=function(){buka(b.dataset.bottom)}});
 document.querySelectorAll('[data-studio-jenis]').forEach(function(b){b.onclick=function(){bukaStudioJenis(b.dataset.studioJenis)}});
 document.querySelectorAll('[data-studio-tab]').forEach(function(b){b.onclick=function(){bukaStudioJenis(b.dataset.studioTab)}});
@@ -3666,7 +3666,7 @@ return '<article class="pm-katalog-card">'+ikonModel(x.nama)+'<b>'+esc(x.nama)+'
 el('pmHarga').querySelectorAll('[data-harga-pakai]').forEach(function(b){b.onclick=function(){pilihModel(b.dataset.hargaPakai,true)}});
 if(karakterTools&&karakterTools.aksi){var karHtml='<h4 style="margin:4px 0 12px">Studio Karakter</h4><p class="pm-sub">Character sheet, variasi pose/ekspresi/outfit, ganti latar, face/background/outfit/pose swap. Estimasi per hasil mengikuti model gambar yang dipilih.</p><div class="pm-katalog-grid" style="margin-bottom:24px">'+karakterTools.aksi.map(function(a){return '<article class="pm-katalog-card"><b>'+esc(a.label)+'</b><div class="pm-model-meta"><span class="pm-model-jenis">karakter</span><span class="pm-model-harga">mulai '+fmt(a.harga_mulai)+' <small>kredit/hasil</small></span></div><p>'+esc(a.deskripsi)+'</p><button type="button" class="pm-btn2" data-harga-karakter="'+esc(a.key)+'" style="width:100%">Buka Studio Karakter</button></article>'}).join('')+'</div><h4 style="margin:4px 0 12px">Model AI</h4>';
 el('pmHarga').innerHTML=karHtml+el('pmHarga').innerHTML;
-el('pmHarga').querySelectorAll('[data-harga-karakter]').forEach(function(b){b.onclick=function(){karakterAksi=b.dataset.hargaKarakter;buka('karakter')}});}}
+el('pmHarga').querySelectorAll('[data-harga-pakai]').forEach(function(b){b.onclick=function(){pilihModel(b.dataset.hargaPakai,true)}});el('pmHarga').querySelectorAll('[data-harga-karakter]').forEach(function(b){b.onclick=function(){karakterAksi=b.dataset.hargaKarakter;buka('karakter')}});}}
 async function muatHarga(){try{if(!hargaCache.length||!karakterTools){var d=await (await fetch('/api/web/catalog')).json();hargaCache=(d.models||[]).filter(function(x){return hargaMulai(x)!=null});modelsWeb=hargaCache;karakterTools=d.karakter||karakterTools;}
 renderHarga();}catch(e){el('pmHarga').textContent='Katalog gagal dimuat.'}}
 ['pmHargaCari','pmHargaJenis','pmHargaTier','pmHargaUrut'].forEach(function(id){el(id).oninput=renderHarga;el(id).onchange=renderHarga});
@@ -5031,9 +5031,8 @@ el('studio-web').classList.remove('pm-login-buka');pesan('');
 history.replaceState(null,'','#/dashboard');buka('dashboard',true)}
 el('pmAuthTutup').onclick=tutupAuth;
 document.querySelectorAll('[data-guest-masuk]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();window.pmOpenAuth('masuk')})});
-document.querySelectorAll('[data-open-auth]').forEach(function(a){
-a.addEventListener('click',function(e){e.preventDefault();
-history.replaceState(null,'','#studio-web');window.pmOpenAuth(a.dataset.openAuth);});});
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-open-auth]');if(!a)return;e.preventDefault();
+history.replaceState(null,'','#studio-web');window.pmOpenAuth(a.dataset.openAuth);});
 var otpJedaTimer=null;
 function jedaKirimUlang(detik){var b=el('pmOtpUlang'),k=el('pmOtpKirim');if(!b)return;clearInterval(otpJedaTimer);
 var sisa=Math.max(0,detik|0);

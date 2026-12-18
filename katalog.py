@@ -884,6 +884,11 @@ def setujui_tertahan():
         _tertahan.clear()
         MODELS.update(_bangun(_biaya))
         _simpan_cache()
+    if diterapkan:
+        # Harga web memakai _varian, bukan hanya MODELS bot. Sinkron
+        # paksa setujui-besar menerapkan biaya baru ke semua varian;
+        # tanpa ini persetujuan admin ditahan ulang selamanya.
+        sinkron(paksa=True, setujui_besar=True)
     return diterapkan
 
 
@@ -891,7 +896,9 @@ def harga_termurah(jenis):
     # Hanya varian yang benar-benar bisa dibeli; harga seed model
     # mati tidak boleh jadi klaim "mulai RpX" di landing/bot.
     harga = [harga_mulai(k) for k, v in MODELS.items()
-             if v[1] == jenis and harga_mulai(k) > 0]
+             if v[1] == jenis and harga_mulai(k) > 0
+             and not k.startswith("f_")
+             and k not in MODEL_PER_DETIK_VIDEO]
     return min(harga) if harga else 0
 
 
