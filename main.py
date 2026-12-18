@@ -1261,12 +1261,17 @@ def main():
                  "ubah_foto": ("✨ UBAH FOTO AI", "Ubah foto jadi gaya lain: anime, kartun, lukisan, vintage, dan lainnya.\n\n💰 Harga usul: 200–450 kredit/foto\n📩 Kirim fotonya sekarang."),
                  "foto_model": ("📸 FOTO MODEL AI", "Foto produkmu dipakai model AI: baju, tas, aksesoris tampil seperti photoshoot.\n\n💰 Harga usul: 260–640 kredit/foto\n📩 Kirim foto produkmu sekarang."),
                  "suara": ("🎙 STUDIO SUARA", "Buat lagu AI, narasi suara, dan kloning suara untuk kontenmu.\n\n💰 Harga usul: lagu 1.560 kredit • kloning suara 810 kredit\n📩 Tulis lirik/tema lagunya sekarang."),
-                 "perjelas": ("🔎 PERJELAS VIDEO", "Tingkatkan ketajaman & resolusi video buram jadi jernih untuk TikTok/Reels/Shorts.\n\n💰 Harga usul: 400 kredit/video\n📩 Kirim videonya sekarang (MP4/MOV, maks 3 menit/50 MB)."),
+                 "perjelas": ("🔎 UPSCALE VIDEO", "Jernihkan video buram jadi 1080p/2K/4K, isi & gerakan tetap sama. Maks 60 detik, tanpa prompt.\n\n💰 Mulai 240 kredit/detik (1080p)\n🌐 Upload & generate di web PIN MEDIA (saldo sama):\nhttps://pinmedia.biz.id/#/ai-editing\nPilih kartu Upscale video, upload video, pilih resolusi, estimasi total tampil sebelum generate."),
                  "klip_yt": ("✂️ KLIP YOUTUBE", "Ubah video YouTube panjang jadi klip pendek 9:16 siap posting, lengkap subtitle.\n\n💰 Harga usul: 500 kredit/klip\n⚠️ Sementara belum bisa jalan: YouTube menolak alamat server kami dan kami tidak memakai cookies/login untuk melewatinya.\n📩 Tempel link YouTube-nya untuk daftar tunggu."),
                 }[data]
                 c = db(); c.execute("CREATE TABLE IF NOT EXISTS gen_sesi(id INTEGER PRIMARY KEY, cbkey TEXT, tahap TEXT, foto TEXT)")
-                peta = {"multi_foto":"f_multi","video_acuan":"f_ref","ubah_foto":"f_transform","foto_model":"f_model","suara":"f_voice","perjelas":"f_sharpen"}
-                c.execute("INSERT OR REPLACE INTO gen_sesi(id,cbkey,tahap,foto) VALUES(?,?,?,NULL)", (uid, peta.get(data,"intake_"+data), "media")); c.commit()
+                peta = {"multi_foto":"f_multi","video_acuan":"f_ref","ubah_foto":"f_transform","foto_model":"f_model","suara":"f_voice"}
+                if data == "perjelas":
+                    # Upscale Video per-detik hanya di web: durasi &
+                    # resolusi menentukan harga, bot tidak menagih flat.
+                    c.execute("DELETE FROM gen_sesi WHERE id=?", (uid,)); c.commit()
+                else:
+                    c.execute("INSERT OR REPLACE INTO gen_sesi(id,cbkey,tahap,foto) VALUES(?,?,?,NULL)", (uid, peta.get(data,"intake_"+data), "media")); c.commit()
                 akhir = "\n\n🚧 Fitur ini SEGERA HADIR — kirimanmu daftar tunggu, kredit TIDAK dipotong." if data=="klip_yt" else "\n\nKredit dipotong saat proses dimulai; gagal = kembali otomatis."
                 kirim(chat, f"{info[0]}\n💰 {saldo(uid):,} Kredit\n\n{info[1]}{akhir}".replace(",","."), [[("⬅️ Menu Utama","menu")]])
             elif data == "storyboard":
@@ -3008,11 +3013,17 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
                      "orders": hasil, "status": hasil[0]["status"],
                      "harga": sum(x["harga"] for x in hasil),
                      "saldo": saldo(uid)}
-    # Lima model video acuan: harga varian hanya detik hasil; total
-    # = tarif/detik x (detik hasil + detik acuan terpakai). Durasi
-    # acuan dari catatan upload server, bukan kiriman browser.
+    # Model video acuan: harga varian hanya detik hasil; total
+    # = tarif/detik x (detik hasil + detik acuan terpakai). Model
+    # per-detik murni (Upscale Video): total = tarif resolusi x
+    # detik video. Durasi acuan dari catatan upload server, bukan
+    # kiriman browser; belum tercatat = tolak tanpa potong kredit.
     detik_acuan = None
-    if video and cbkey in katalog.MODEL_HARGA_VIDEO_ACUAN:
+    if cbkey in katalog.MODEL_PER_DETIK_VIDEO:
+        # Tanpa prompt: isi & gerakan video dipertahankan apa adanya.
+        prompt = ""
+    if video and cbkey in (katalog.MODEL_HARGA_VIDEO_ACUAN
+                           | katalog.MODEL_PER_DETIK_VIDEO):
         durasi_ref = _durasi_media_upload(c_media, uid, video)
         if not durasi_ref:
             return 400, {"error": "Durasi video acuan belum tercatat. "
@@ -3031,8 +3042,12 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
             return 400, {"error": "Video acuan terlalu panjang untuk mode "
                                   f"ini, maksimal {aturan_video['max_seconds']} detik. "
                                   "Potong dulu atau pilih model lain."}
-        harga, biaya_supplier = katalog.harga_total_video_acuan(
-            cbkey, varian, detik_acuan)
+        if cbkey in katalog.MODEL_PER_DETIK_VIDEO:
+            harga, biaya_supplier, detik_acuan = \
+                katalog.harga_total_per_detik(cbkey, varian, detik_acuan)
+        else:
+            harga, biaya_supplier = katalog.harga_total_video_acuan(
+                cbkey, varian, detik_acuan)
         if harga <= 0:
             return 503, {"error": "Harga model belum tersedia. Kredit tidak dipotong."}
         total = harga * jumlah
@@ -3059,7 +3074,9 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
             db(), uid, uid, cbkey, jenis, harga, prompt, source,
             f"{idem}:{i}", kirim_telegram=kirim_telegram,
             rasio=aspect if aspek_boleh else None,
-            durasi=varian.get("durasi"), resolusi=varian.get("resolusi"),
+            durasi=(detik_acuan if cbkey in katalog.MODEL_PER_DETIK_VIDEO
+                    else varian.get("durasi")),
+            resolusi=varian.get("resolusi"),
             mode_generate=mode)
         if status == "sudah_ada":
             order_ids.append(oid); continue
@@ -3076,7 +3093,8 @@ def web_generate(uid, cbkey, prompt, aspect, idem, opsi=None, source="web-rest")
             body["mode"] = "default"
         if prompt:
             body["prompt"] = prompt
-        if varian.get("durasi"):
+        if varian.get("durasi") \
+                and cbkey not in katalog.MODEL_PER_DETIK_VIDEO:
             body["duration"] = int(varian["durasi"])
         if varian.get("resolusi"):
             body["resolution"] = varian["resolusi"]
@@ -4916,6 +4934,7 @@ def _katalog_publik():
             "varian": varian,
             "motion": k.startswith("m_mc") or k == "m_wanmotion",
             "harga_video_acuan": k in katalog.MODEL_HARGA_VIDEO_ACUAN,
+            "per_detik": k in katalog.MODEL_PER_DETIK_VIDEO,
         })
     return hasil
 

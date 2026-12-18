@@ -134,6 +134,10 @@ PENAWARAN = {
  "f_model": ("nano-banana-3-v7", "gambar", 0, 200),
  "f_voice": ("lyria-clip-30s-r6", "musik", 30, 950),
  "f_sharpen": ("video-upscaler-v13", "video", 5, 846),
+ # Upscale Video web: model per-detik video acuan (maks 60 detik,
+ # tanpa prompt). Durasi penawaran 1 = tarif 1 detik; total harga
+ # dihitung server dari durasi video yang diupload user.
+ "m_vupscale": ("video-upscaler-v13", "video", 1, 170),
 }
 
 
@@ -213,6 +217,7 @@ NAMA_TAMPIL = {
  "f_multi": "Multi Foto ke Video", "f_ref": "Video Referensi",
  "f_transform": "Transformasi Foto", "f_model": "Foto Model AI",
  "f_voice": "Studio Suara", "f_sharpen": "Video Upscaler",
+ "m_vupscale": "Upscale Video",
  "downloader": "Video Downloader",
  "downloader_tiktok": "Downloader TikTok",
  "downloader_youtube": "Downloader YouTube",
@@ -297,6 +302,23 @@ def harga_total_video_acuan(kunci, varian, detik_acuan):
     total_harga = int(math.ceil(harga * faktor / 10) * 10)
     total_biaya = int(math.ceil(biaya * faktor)) if biaya else 0
     return total_harga, total_biaya
+
+
+# Model per-detik murni: harga varian katalog adalah tarif 1 detik
+# video acuan mengikuti resolusi hasil (Upscale Video). Total wajib
+# dihitung dari durasi video upload tercatat di server sebelum
+# kredit dipotong; detik dibulatkan ke atas, minimal 1 detik.
+MODEL_PER_DETIK_VIDEO = {"m_vupscale"}
+
+
+def harga_total_per_detik(kunci, varian, detik_acuan):
+    """(harga_jual, biaya_sistem, detik_ditagih) tarif x detik."""
+    harga = int((varian or {}).get("harga") or 0)
+    biaya = int((varian or {}).get("biaya_supplier") or 0)
+    if kunci not in MODEL_PER_DETIK_VIDEO or harga <= 0:
+        return 0, 0, 0
+    detik = max(1, math.ceil(float(detik_acuan or 0)))
+    return harga * detik, biaya * detik, detik
 
 
 def harga_jual(biaya, kunci=None):
@@ -414,14 +436,18 @@ def _varian_dari_pricing(baris):
     """Semua varian mode/durasi/resolusi per penawaran dari /pricing.
 
     Biaya supplier disimpan internal; yang keluar ke web hanya harga
-    jual PIN MEDIA. Baris per-detik tidak dipakai untuk penawaran
-    tetap karena totalnya bergantung media acuan.
+    jual PIN MEDIA. Baris per-detik hanya dipakai model
+    MODEL_PER_DETIK_VIDEO (tarif 1 detik, total dihitung dari durasi
+    upload); penawaran tetap lain tidak memakainya.
     """
     hasil = {}
     for kunci, (model, jenis, durasi_awal, awal) in PENAWARAN.items():
         daftar = []
         for r in baris:
-            if r.get("model") != model or r.get("unit") == "per_second":
+            if r.get("model") != model:
+                continue
+            if r.get("unit") == "per_second" \
+                    and kunci not in MODEL_PER_DETIK_VIDEO:
                 continue
             harga = r.get("price")
             if not isinstance(harga, (int, float)) or harga <= 0:
@@ -436,6 +462,7 @@ def _varian_dari_pricing(baris):
                 "biaya_supplier": int(round(harga)),
                 "tersedia": bool(r.get("available", True)),
                 "perkiraan": r.get("price_type") == "estimate",
+                "per_detik": r.get("unit") == "per_second",
             })
         # Dedupe varian identik, dahulukan yang tersedia dan termurah.
         unik = {}
@@ -495,6 +522,7 @@ def varian(kunci):
                         and not status_mati,
             "perkiraan": bool(v.get("perkiraan")),
             "harga_video_acuan": kunci in MODEL_HARGA_VIDEO_ACUAN,
+            "per_detik": kunci in MODEL_PER_DETIK_VIDEO,
         })
     return hasil
 
@@ -575,6 +603,7 @@ def pilih_varian(kunci, mode=None, durasi=None, resolusi=None):
     v = dict(kandidat[0][2])
     v["mode"] = mode
     v["harga_video_acuan"] = kunci in MODEL_HARGA_VIDEO_ACUAN
+    v["per_detik"] = kunci in MODEL_PER_DETIK_VIDEO
     return v
 
 
@@ -624,6 +653,23 @@ def metadata(kunci):
                            "label": "Foto acuan ke video",
                            "prompt": "optional",
                            "images": {"min": 1, "max": 3}}],
+                "status": "available"}
+    if kunci == "m_vupscale":
+        # Upscale Video: 1 video wajib maks 60 detik, tanpa prompt,
+        # hasil 1080p/2K/4K, tarif per detik mengikuti resolusi.
+        return {"deskripsi": "Jernihkan video buram jadi HD sampai 4K; "
+                             "isi dan gerakan tetap sama. Harga per "
+                             "detik video mengikuti resolusi hasil.",
+                "aspek": [], "resolusi": ["1080p", "2k", "4k"],
+                "resolusi_bawaan": "1080p",
+                "modes": [{"mode": "default",
+                           "label": "Video yang mau dijernihkan "
+                                    "(maks 60 detik)",
+                           "prompt": "not_used",
+                           "images": {"min": 0, "max": 0},
+                           "video": {"required": True,
+                                     "min_seconds": 1,
+                                     "max_seconds": 60}}],
                 "status": "available"}
     motion = kunci.startswith("m_mc") or kunci == "m_wanmotion"
     if motion:

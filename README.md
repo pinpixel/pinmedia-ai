@@ -876,3 +876,22 @@ dokumentasi internal tidak berubah.
 - Deploy bila rendi setuju: upload `dashboard.py`, `main.py`, dan
   `README.md`, restart satu kali. Jangan timpa `.env`, `bot.db`,
   atau `storage/`.
+
+## Upscale Video (19 Des 2026, belum deploy)
+
+- Model web `m_vupscale` (video-upscaler-v13): jernihkan 1 video
+  maks 60 detik jadi 1080p/2K/4K, tanpa prompt, isi & gerakan
+  tetap. Muncul di Studio Kreasi tab Video, katalog/Daftar Harga,
+  dan kartu AI Editing "Upscale video". Tidak masuk daftar Remake.
+- Harga per detik margin standar x1,40: 1080p 240 kredit/detik
+  (biaya 170), 2K 490/detik (350), 4K 980/detik (700). Total =
+  tarif x detik video dibulatkan ke atas (min 1 detik), dihitung
+  server dari durasi upload tercatat; durasi belum tercatat atau
+  video >60 detik ditolak tanpa potong kredit. Estimasi UI sama.
+- Hasil masuk Riwayat/Aset Saya seperti generate web lain; gagal
+  mulai/render/timeout refund tepat sekali lewat dompet. Bot menu
+  Perjelas Video mengarahkan ke web (tidak lagi menagih flat).
+- Deploy bila rendi setuju: upload `katalog.py`, `main.py`,
+  `dashboard.py`, `README.md`, restart satu kali. Jangan timpa
+  `.env`, `bot.db`, atau `storage/`. Model baru memaksa sinkron
+  katalog saat start agar varian resolusi termuat.
