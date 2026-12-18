@@ -969,6 +969,64 @@ button.pm-admin-kpi{text-align:left;cursor:pointer;font:inherit;color:#f3ecdd;wi
  .pm-admin-toolbar .pm-btn2{margin-left:0}
 }
 
+
+/* ===== Panel Admin mobile: tidak melebar / tidak terpotong kanan =====
+   .pm-main adalah flex item kolom dengan margin-inline:auto; tanpa
+   width eksplisit lebarnya mengikuti konten terpanjang (URL/email/
+   baris pengguna), sehingga halaman Admin bisa digeser menyamping
+   dan teks terpotong. Kunci lebar ke viewport, teks panjang wrap,
+   form/kartu stack, dan hanya chip menu yang scroll horizontal. */
+#pmAdminConsole,#pmAdminConsole .pm-layout,#pmAdminConsole .pm-main{
+ width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#pmAdminConsole .pm-main{margin-inline:0;overflow-x:clip;overscroll-behavior-x:contain}
+#pmAdminConsole .pm-admin-toolbar,#pmAdminConsole .pm-admin-panel{
+ width:100%;max-width:1040px;min-width:0;box-sizing:border-box}
+#pmAdminConsole .pm-admin-panel{margin-inline:auto;overflow-wrap:anywhere}
+#pmAdminConsole .pm-admin-panel :where(p,small,b,span,a,button,input,select,textarea){
+ min-width:0;max-width:100%}
+#pmAdminConsole .pm-sub,#pmAdminConsole .pm-baris,#pmAdminConsole .pm-invoice,
+#pmAdminConsole .pm-admin-empty,#pmAdminConsole .pm-admin-aman{
+ overflow-wrap:anywhere;word-break:break-word}
+#pmAdminConsole .pm-grid{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
+#pmAdminConsole .pm-grid>*{min-width:0}
+#pmAdminConsole .pm-admin-kpi{overflow-wrap:anywhere}
+#pmAdminConsole .pm-angka{overflow-wrap:anywhere}
+#pmAdminConsole .pm-admin-alert>span{min-width:0;overflow-wrap:anywhere}
+#pmAdminConsole .pm-admin-alert>span:last-child{flex:none}
+#pmAdminConsole .pm-admin-chip-stat{max-width:100%;overflow-wrap:anywhere}
+#pmAdminConsole .pm-row{max-width:100%}
+#pmAdminConsole .pm-row>*{min-width:0;max-width:100%}
+#pmAdminConsole .pm-row .pm-input{flex:1 1 140px;width:auto}
+#pmAdminConsole .pm-row .pm-btn,#pmAdminConsole .pm-row .pm-btn2{flex:1 1 150px}
+#pmAdminConsole .pm-admin-aksi>*{min-width:0;max-width:100%}
+#pmAdminConsole .pm-btn,#pmAdminConsole .pm-btn2{
+ white-space:normal;overflow-wrap:anywhere}
+#pmAdminConsole .pm-baris .pm-btn,#pmAdminConsole .pm-baris .pm-btn2,
+#pmAdminConsole .pm-invoice .pm-btn,#pmAdminConsole .pm-invoice .pm-btn2{
+ margin-top:6px}
+.pm-admin-user-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.pm-admin-user-actions .pm-btn2{flex:1 1 104px;margin-top:0!important}
+@media(max-width:760px){
+ #pmAdminConsole .pm-main{padding-inline:12px}
+ #pmAdminConsole .pm-admin-toolbar{align-items:stretch}
+ #pmAdminConsole .pm-admin-toolbar>b{flex:1 1 auto}
+ #pmAdminConsole .pm-admin-toolbar>small{flex:1 1 100%}
+ #pmAdminConsole .pm-admin-toolbar .pm-btn2{flex:1 1 100%;margin-left:0}
+ .pm-admin-nav-mobile{width:100%;max-width:100%;box-sizing:border-box;
+  overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+  touch-action:pan-x pan-y;margin-inline:0;padding-inline:2px}
+ #pmAdminConsole .pm-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #pmAdminConsole .pm-card{padding:12px}
+ #pmAdminConsole .pm-admin-alert{align-items:flex-start}
+ #pmAdminConsole .pm-admin-aksi .pm-btn,
+ #pmAdminConsole .pm-admin-aksi .pm-btn2{flex:1 1 140px}
+ #pmAdminConsole .pm-row .pm-input{flex-basis:100%}
+ #pmAdminConsole .pm-row select.pm-input{flex:1 1 150px;min-width:0!important}
+}
+@media(max-width:380px){
+ #pmAdminConsole .pm-grid{grid-template-columns:minmax(0,1fr)}
+}
+
 /* ===== Dropdown custom PIN MEDIA (pengganti <select> native) =====
    Panel pilihan tidak lagi memakai popup bawaan HP/browser yang
    abu-abu dan font besar. Semua dropdown di semua menu tampil
@@ -3407,7 +3465,7 @@ if(!HALAMAN_ADMIN[view])view='ringkasan';
 masukApp();simpanScroll();halamanAktif='admin:'+view;el('pmPageTitle').textContent=HALAMAN_ADMIN[view][1];
 if(!lewatiHash)setHash('#/admin/'+HALAMAN_ADMIN[view][0]);
 document.title=HALAMAN_ADMIN[view][1]+' — Admin PIN MEDIA AI';
-document.querySelectorAll('[data-admin-view]').forEach(function(b){var a=b.dataset.adminView===view;if(a&&b.classList.contains('pm-admin-chip'))b.scrollIntoView({block:'nearest',inline:'center'});b.classList.toggle('aktif',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+document.querySelectorAll('[data-admin-view]').forEach(function(b){var a=b.dataset.adminView===view;if(a&&b.classList.contains('pm-admin-chip')){var navChip=b.parentElement;if(navChip)navChip.scrollLeft=Math.max(0,b.offsetLeft-(navChip.clientWidth-b.offsetWidth)/2)};b.classList.toggle('aktif',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 document.querySelectorAll('[data-admin-panel]').forEach(function(p){var a=p.dataset.adminPanel===view;p.style.display=a?'block':'none';p.setAttribute('aria-hidden',a?'false':'true')});
 tutupDrawer();tutupPopupModel();pulihkanScroll(halamanAktif);muatAdmin();
 }
@@ -3630,7 +3688,7 @@ el('pmAdminPengguna').innerHTML='<h4>Tambah / kurangi kredit manual</h4><p class
 +'<button id="pmKreditKirim" class="pm-btn">Sesuaikan Kredit</button></div>'
 +'<h4>Akun web terdaftar ('+((d.pengguna||[]).length)+')</h4><p class="pm-sub">Akun terbelah terlihat dari uid berbeda dengan saldo/order terpisah. Gabung memindah saldo, poin, order, dan identitas ke uid tujuan; data tidak dihapus.</p>'+'<div class="pm-admin-cari"><input id="pmAdminUserCari" class="pm-input" type="search" placeholder="Cari nama / email / uid…" aria-label="Cari pengguna"><p class="pm-admin-cari-info" id="pmAdminUserInfo"></p></div>'
 +((d.pengguna||[]).length?d.pengguna.map(function(x){
-return '<p class="pm-baris" data-cari="'+esc(((x.nama||'')+' '+x.email+' '+x.uid).toLowerCase())+'"><b>'+esc(x.nama||'-')+'</b> · '+esc(x.email)+' · uid '+x.uid+(x.via_google?' · Google':' · OTP/email')+' · <b>'+fmt(x.saldo||0)+' kredit</b> · '+fmt(x.poin||0)+' poin · '+fmt(x.orders||0)+' order ('+fmt(x.karya||0)+' karya)'+(x.verified?' <span class="pm-verified">✓ Terverifikasi</span>':'')+' <button class="pmVerifyUser pm-btn2" data-uid="'+x.uid+'" data-verified="'+(x.verified?'1':'0')+'" style="padding:6px 12px">'+(x.verified?'Cabut badge':'Beri badge ✓')+'</button> <button class="pmKreditUser pm-btn2" data-uid="'+x.uid+'" style="padding:6px 12px">Kredit…</button> <button class="pmGabungUser pm-btn2" data-uid="'+x.uid+'" style="padding:6px 12px">Gabung ke uid…</button></p>'}).join('')
+return '<p class="pm-baris" data-cari="'+esc(((x.nama||'')+' '+x.email+' '+x.uid).toLowerCase())+'"><b>'+esc(x.nama||'-')+'</b> · '+esc(x.email)+' · uid '+x.uid+(x.via_google?' · Google':' · OTP/email')+' · <b>'+fmt(x.saldo||0)+' kredit</b> · '+fmt(x.poin||0)+' poin · '+fmt(x.orders||0)+' order ('+fmt(x.karya||0)+' karya)'+(x.verified?' <span class="pm-verified">✓ Terverifikasi</span>':'')+'<span class="pm-admin-user-actions"><button class="pmVerifyUser pm-btn2" data-uid="'+x.uid+'" data-verified="'+(x.verified?'1':'0')+'" style="padding:6px 12px">'+(x.verified?'Cabut badge':'Beri badge ✓')+'</button> <button class="pmKreditUser pm-btn2" data-uid="'+x.uid+'" style="padding:6px 12px">Kredit…</button> <button class="pmGabungUser pm-btn2" data-uid="'+x.uid+'" style="padding:6px 12px">Gabung ke uid…</button></span></p>'}).join('')
 :'<div class="pm-admin-empty">Belum ada akun web terdaftar.</div>')
 +'<h4>Saldo teratas</h4>'+d.saldo_teratas.map(function(x){return '<p class="pm-baris">User '+x.user+' — '+fmt(x.kredit)+' kredit • '+fmt(x.poin)+' poin <button class="pmKreditUser pm-btn2" data-uid="'+x.user+'" style="padding:6px 12px">Kredit…</button></p>'}).join('');
 pasangCariAdmin('pmAdminUserCari','pmAdminUserInfo','#pmAdminPengguna [data-cari]','akun web');

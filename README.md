@@ -742,3 +742,31 @@ ikut memindah draft. Bot Telegram Faceless mengarahkan ke web
   Kreasi Omni Flash V7: mode Teks/foto, rasio 9:16, durasi
   10/15, resolusi 720p, biaya 560/700, tombol Generate aktif;
   model yang memang mati di supplier tidak tampil di katalog.
+
+## Pembaruan 18 Des 2026 — Layout mobile Panel Admin tidak melebar
+- Video rendi: semua tab Admin melebar horizontal, teks/kartu/form
+  terpotong kanan, chip menu dan baris pengguna tidak muat.
+  Penyebab utama: `.pm-main` Admin adalah flex item kolom dengan
+  `margin-inline:auto` tanpa width eksplisit, sehingga lebarnya
+  mengikuti konten terpanjang (URL callback, email, baris user).
+  Chip aktif juga memakai `scrollIntoView` yang ikut menggeser
+  halaman menyamping.
+- Perbaikan `dashboard.py`: lebar Admin dikunci 100% viewport,
+  `overflow-x:clip` di main, teks/URL/email panjang wrap, grid
+  KPI `minmax(0,1fr)` (2 kolom HP, 1 kolom <=380px), toolbar
+  stack, form Pengguna stack, tombol aksi pengguna jadi baris
+  flex wrap, chip stat/alert/invoice/tiket wrap, dan hanya chip
+  menu yang scroll horizontal terkendali (`overscroll-behavior-x:
+  contain`). Scroll chip aktif kini hanya mengubah `scrollLeft`
+  nav chip, bukan halaman.
+- Verifikasi harness data Admin panjang (URL/email/pesan tanpa
+  spasi) lebar 360px dan 320px, 7 tab (Ringkasan, Stok Supplier,
+  Order & Pembayaran, Pengguna, Tiket Support, Harga & Margin,
+  Pencairan Poin): document/body/main/panel scrollWidth sama
+  dengan clientWidth, nol elemen melewati tepi kanan di luar nav
+  chip, screenshot atas+bawah rapi. py_compile + node --check
+  2 script dashboard PASS.
+- Deploy bila rendi setuju: upload `dashboard.py` (+ README
+  opsional), restart satu kali. Jangan timpa `.env`, `bot.db`,
+  atau `storage/`. Setelah live cek HP semua tab Admin: tidak
+  bisa digeser menyamping, chip menu tetap bisa digeser sendiri.
