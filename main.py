@@ -4976,6 +4976,11 @@ def _katalog_publik():
     for k, v in sorted(MODELS.items(), key=lambda kv: (kv[1][1], kv[1][2])):
         if k.startswith("f_"):
             continue
+        if k == "m_omni15":
+            # Duplikat web m_omni: slug & varian sama persis (10/15
+            # detik), durasi 15 detik tetap bisa dipilih di m_omni.
+            # Kunci ini hanya dipakai menu bot.
+            continue
         meta = katalog.metadata(k)
         varian = katalog.varian(k)
         harga_mulai = min((x["harga"] for x in varian if x["tersedia"]),

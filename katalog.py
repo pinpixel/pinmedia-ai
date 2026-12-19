@@ -138,6 +138,15 @@ PENAWARAN = {
  # tanpa prompt). Durasi penawaran 1 = tarif 1 detik; total harga
  # dihitung server dari durasi video yang diupload user.
  "m_vupscale": ("video-upscaler-v13", "video", 1, 170),
+ # Tambahan audit 19 Des 2026: model gambar baru available +
+ # harga valid di katalog sistem render (150 kredit, per gambar).
+ # Model per-detik baru (genjutsu/lipsync) TIDAK dimasukkan:
+ # penagihan per detik video acuan/suara + batas minimumnya
+ # belum didukung alur generate web, harga flat akan kurang tagih.
+ "g_nb21v17": ("nano-banana-2-1-v17", "gambar", 0, 150),
+ "g_nb2v17": ("nano-banana-2-v17", "gambar", 0, 150),
+ "g_sd50v17": ("seedream-5-0-v17", "gambar", 0, 150),
+ "g_sd55v17": ("seedream-5-5-v17", "gambar", 0, 150),
 }
 
 
@@ -218,6 +227,10 @@ NAMA_TAMPIL = {
  "f_transform": "Transformasi Foto", "f_model": "Foto Model AI",
  "f_voice": "Studio Suara", "f_sharpen": "Video Upscaler",
  "m_vupscale": "Upscale Video",
+ "g_nb21v17": "Nano Banana 2.1 Hemat",
+ "g_nb2v17": "Nano Banana 2 Hemat",
+ "g_sd50v17": "Seedream 5.0 Hemat",
+ "g_sd55v17": "Seedream 5.5 Hemat",
  "downloader": "Video Downloader",
  "downloader_tiktok": "Downloader TikTok",
  "downloader_youtube": "Downloader YouTube",
